@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הבוט של הבניין</title>
+<meta name="description" content="הדגמה של שלוש דקות: דייר שואל, הבוט מנסח תשובה מהמסמכים של המשרד, אדם מאשר, הדייר מקבל.">
+<style>
+:root{
+  --bg:#f6f7f9; --card:#fff; --ink:#15181d; --soft:#5b6472; --line:#dfe3e9;
+  --accent:#0b5c4d; --accent-soft:#e6f2ef; --warn:#8a5a00; --warn-soft:#fdf3e0;
+  --stop:#8a2b2b; --stop-soft:#fbeceb;
+  --bubble-in:#eef1f5; --bubble-out:#d8f1e4;
+  --on-accent:#fff;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06);
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#101317; --card:#171b21; --ink:#eef1f5; --soft:#9aa5b4; --line:#262c35;
+    --accent:#4ec9ad; --accent-soft:#12271f; --warn:#e3b15f; --warn-soft:#2a2112;
+    --stop:#f08a84; --stop-soft:#2d1917;
+    --bubble-in:#222932; --bubble-out:#15362b;
+    --on-accent:#06120e;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101317; --card:#171b21; --ink:#eef1f5; --soft:#9aa5b4; --line:#262c35;
+  --accent:#4ec9ad; --accent-soft:#12271f; --warn:#e3b15f; --warn-soft:#2a2112;
+  --stop:#f08a84; --stop-soft:#2d1917;
+  --bubble-in:#222932; --bubble-out:#15362b;
+  --on-accent:#06120e;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);
+  font-family:"Assistant","Heebo",-apple-system,"Segoe UI",system-ui,sans-serif;
+  font-size:17px;line-height:1.55;-webkit-text-size-adjust:100%}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px 80px}
+header.top{padding:20px 0 6px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:-.2px}
+.brand span{color:var(--soft);font-weight:600}
+.top .sep{color:var(--line)}
+.top h1{font-size:1.15rem;margin:0;font-weight:700}
+.lede{color:var(--soft);margin:2px 0 12px;font-size:.98rem}
+
+.demo-note{background:var(--warn-soft);color:var(--warn);border:1px solid var(--line);
+  border-radius:10px;padding:9px 12px;font-size:.85rem;margin:0 0 16px;font-weight:600}
+
+.setup{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:12px 14px;margin:0 0 16px;box-shadow:var(--shadow);
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.setup label{font-size:.85rem;color:var(--soft);font-weight:700}
+.setup input{font:inherit;font-size:.95rem;padding:7px 10px;border:1px solid var(--line);
+  border-radius:9px;background:var(--bg);color:var(--ink);min-width:200px;flex:1}
+.setup .tiny{font-size:.78rem;color:var(--soft);font-weight:400;width:100%;margin:0}
+
+.tabs{display:flex;flex-wrap:wrap;gap:6px;background:var(--card);border:1px solid var(--line);
+  border-radius:22px;padding:5px;margin:0 0 18px;box-shadow:var(--shadow);width:fit-content;max-width:100%}
+.tabs button{appearance:none;border:0;background:transparent;color:var(--soft);
+  font:inherit;font-weight:700;padding:8px 15px;border-radius:999px;cursor:pointer;position:relative}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--on-accent)}
+@media (max-width:560px){.tabs{width:100%;justify-content:center}
+  .tabs button{padding:8px 12px;font-size:.95rem}}
+.tabs .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--stop);
+  margin-inline-start:6px;vertical-align:middle}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:18px;margin:0 0 16px;box-shadow:var(--shadow)}
+.card > h2{margin:0 0 4px;font-size:1.02rem;letter-spacing:-.2px}
+.card > p.hint{color:var(--soft);font-size:.9rem;margin:0 0 14px}
+
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+
+/* phone */
+.phone{border:1px solid var(--line);border-radius:20px;background:var(--bg);overflow:hidden;max-width:460px;margin:0 auto}
+.phone .bar{background:var(--accent);color:var(--on-accent);padding:10px 14px;font-weight:700;font-size:.9rem}
+.phone .bar small{display:block;font-weight:400;opacity:.85;font-size:.76rem}
+.thread{padding:12px;min-height:220px;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:86%;padding:8px 11px;border-radius:12px;font-size:.93rem;white-space:pre-line}
+.msg.t{background:var(--bubble-out);align-self:flex-end;border-end-end-radius:4px}
+.msg.b{background:var(--bubble-in);align-self:flex-start;border-end-start-radius:4px}
+.msg .meta{display:block;font-size:.72rem;color:var(--soft);margin-top:4px}
+.msg.wait{background:transparent;border:1px dashed var(--line);color:var(--soft);font-size:.82rem;align-self:flex-start}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+.chips button{appearance:none;font:inherit;font-size:.84rem;padding:6px 10px;border-radius:999px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-align:start}
+.chips button:hover{border-color:var(--accent)}
+.chips button:disabled{opacity:.45;cursor:default}
+
+/* desk */
+.pending{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+.pending .q{font-weight:700;margin:0 0 10px}
+.draft{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;
+  font-size:.93rem;white-space:pre-line;margin:0 0 10px}
+.draft[contenteditable="true"]{outline:2px solid var(--accent)}
+.src{display:inline-block;font-size:.8rem;background:var(--accent-soft);color:var(--accent);
+  border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;font-weight:700;
+  margin:0 0 12px}
+.src:hover{text-decoration:underline}
+.nosrc{background:var(--stop-soft);color:var(--stop);border-radius:10px;padding:10px 12px;
+  font-size:.88rem;margin:0 0 12px;font-weight:600}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{appearance:none;font:inherit;font-size:.9rem;font-weight:700;padding:9px 14px;
+  border-radius:10px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.acts button.go{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.acts button:disabled{opacity:.4;cursor:default}
+.empty{color:var(--soft);font-size:.92rem;padding:18px 0}
+
+.tally{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.tally div{flex:1;min-width:110px;background:var(--bg);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px}
+.tally b{display:block;font-size:1.4rem;line-height:1.2}
+.tally span{font-size:.78rem;color:var(--soft)}
+
+/* docs */
+.doc{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px;background:var(--bg)}
+.doc h3{margin:0 0 2px;font-size:.96rem}
+.doc .when{font-size:.78rem;color:var(--soft);margin:0 0 10px}
+.doc ol{margin:0;padding-inline-start:20px;font-size:.9rem}
+.doc li{margin:0 0 6px;scroll-margin-top:90px}
+.doc li.hit{background:var(--accent-soft);border-radius:6px;padding:3px 6px;margin-inline-start:-6px;
+  font-weight:700;box-shadow:0 0 0 2px var(--accent)}
+
+ul.plain{margin:0;padding-inline-start:20px;font-size:.93rem}
+ul.plain li{margin:0 0 7px}
+.flow{width:100%;height:auto;display:block;margin:4px 0 12px}
+.srcline{font-size:.8rem;color:var(--soft);margin:10px 0 0}
+footer.foot{border-top:1px solid var(--line);margin-top:22px;padding-top:14px;
+  font-size:.86rem;color:var(--soft)}
+footer.foot b{color:var(--ink)}
+.reset{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--soft);
+  font:inherit;font-size:.82rem;padding:6px 12px;border-radius:9px;cursor:pointer;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="brand">Atidilabs <span>· הדגמה</span></div>
+  <div class="sep">|</div>
+  <h1>הבוט של הבניין</h1>
+</header>
+<p class="lede">דייר שואל. הבוט מנסח תשובה מהמסמכים של המשרד. אדם אצלכם מאשר. הדייר מקבל.</p>
+
+<div class="demo-note">הדגמה עם נתוני דוגמה, רצה בדפדפן. אין חיבור ל-GetStatus, אין מסד נתונים, ואף הודעה לא נשלחת לאף אחד.</div>
+
+<div class="setup">
+  <label for="proj">שם הפרויקט</label>
+  <input id="proj" type="text" placeholder="בניין לדוגמה, רחוב הדוגמה 12">
+  <p class="tiny">כתבו כאן את שם הפרויקט האמיתי לפני השיחה. הוא מופיע בראש השיחה עם הדייר.</p>
+</div>
+
+<div class="tabs" role="tablist">
+  <button role="tab" id="t-tenant" aria-controls="p-tenant" aria-selected="true">דייר</button>
+  <button role="tab" id="t-desk" aria-controls="p-desk" aria-selected="false">משרד<span class="dot" id="deskdot" hidden></span></button>
+  <button role="tab" id="t-docs" aria-controls="p-docs" aria-selected="false">מסמכים</button>
+  <button role="tab" id="t-how" aria-controls="p-how" aria-selected="false">איך זה עובד</button>
+</div>
+
+<!-- TENANT -->
+<section id="p-tenant" role="tabpanel" aria-labelledby="t-tenant">
+  <div class="card">
+    <h2>הדייר</h2>
+    <p class="hint">לחצו על שאלה. היא נכנסת לווטסאפ של הבניין, ומחכה לאישור במשרד.</p>
+    <div class="phone">
+      <div class="bar">הבניין שלי <small id="barproj">בניין לדוגמה, רחוב הדוגמה 12</small></div>
+      <div class="thread" id="thread"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <button class="reset" id="reset">התחלה מחדש</button>
+  </div>
+</section>
+
+<!-- DESK -->
+<section id="p-desk" role="tabpanel" aria-labelledby="t-desk" hidden>
+  <div class="card">
+    <h2>המשרד</h2>
+    <p class="hint">כל תשובה עוברת דרך אדם. לחצו על המקור כדי לראות מאיפה הבוט לקח אותה.</p>
+    <div id="desk"></div>
+    <div class="tally">
+      <div><b id="n-auto">0</b><span>נענו מהמסמכים</span></div>
+      <div><b id="n-edit">0</b><span>נענו אחרי עריכה</span></div>
+      <div><b id="n-human">0</b><span>עברו לאדם</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- DOCS -->
+<section id="p-docs" role="tabpanel" aria-labelledby="t-docs" hidden>
+  <div class="card">
+    <h2>המסמכים</h2>
+    <p class="hint">אלה המסמכים שהמשרד כותב בכל מקרה. הבוט קורא רק אותם, ושום דבר אחר.</p>
+    <div id="docs"></div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section id="p-how" role="tabpanel" aria-labelledby="t-how" hidden>
+  <div class="card">
+    <h2>מקור אחד, שני פלטים</h2>
+    <p class="hint">העדכון שאתם כותבים פעם אחת ממשיך לשני מקומות.</p>
+    <svg class="flow" viewBox="0 0 560 190" role="img" aria-label="תרשים: דוח פיקוח, פרוטוקול ועדכון סטטוס נכנסים למקור אחד, שיוצא לגט-סטטוס בהעלאה ידנית ולבוט בוואטסאפ">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+        </marker>
+      </defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.6" color="#8a93a3" opacity=".75">
+        <path d="M150,38 H230" marker-end="url(#ar)"/>
+        <path d="M150,95 H230" marker-end="url(#ar)"/>
+        <path d="M150,152 H230" marker-end="url(#ar)"/>
+        <path d="M345,95 H400 V48 H420" marker-end="url(#ar)"/>
+        <path d="M345,95 H400 V142 H420" marker-end="url(#ar)"/>
+      </g>
+      <g font-family="Assistant,Heebo,system-ui,sans-serif" font-size="12.5" fill="currentColor">
+        <g opacity=".85">
+          <text x="145" y="42" text-anchor="end">דוח פיקוח שבועי</text>
+          <text x="145" y="99" text-anchor="end">פרוטוקול אסיפת דיירים</text>
+          <text x="145" y="156" text-anchor="end">עדכון סטטוס לדיירים</text>
+        </g>
+        <rect x="235" y="72" width="110" height="46" rx="9" fill="none" stroke="currentColor" opacity=".55"/>
+        <text x="290" y="92" text-anchor="middle" font-weight="700">המסמכים</text>
+        <text x="290" y="108" text-anchor="middle" font-size="11" opacity=".75">של המשרד</text>
+        <text x="428" y="52" font-weight="700">GetStatus</text>
+        <text x="428" y="68" font-size="11" opacity=".75">העלאה ידנית, כמו היום</text>
+        <text x="428" y="146" font-weight="700">הבוט בוואטסאפ</text>
+        <text x="428" y="162" font-size="11" opacity=".75">עונה לדייר אחרי אישור</text>
+      </g>
+    </svg>
+    <p class="srcline">לפי תנאי השימוש של GetStatus (עודכנו 7.10.2026, סעיף 6.4) אסור להתחבר למערכת בלי אישור, ולכן הבוט לא נוגע בה. הוא עובד לידה, על המסמכים שלכם.</p>
+  </div>
+
+  <div class="card">
+    <h2>שני שלבים, לא אחד</h2>
+    <ul class="plain">
+      <li><b>שלב 1, מהיום הראשון.</b> הבוט מנסח, אדם אצלכם מאשר ושולח. ככה אנחנו עובדים בעצמנו.</li>
+      <li><b>שלב 2, אחרי שרואים שזה מדויק.</b> שאלות מסוג שכבר אושר נענות בלי אדם. שאר השאלות ממשיכות לעבור אישור.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>מה הוא לא עושה</h2>
+    <ul class="plain">
+      <li>לא עונה על מה שאין במסמכים. אומר שאין לו מקור, ומעביר לאדם.</li>
+      <li>לא מתחבר ל-GetStatus ולא קורא ממנו נתונים.</li>
+      <li>לא מחליף את המפקח. הוא חוסך את ההקלדה החוזרת.</li>
+      <li>לא שולח כלום לפני שאדם אצלכם אישר, בשלב הראשון.</li>
+    </ul>
+    <p class="srcline">למה זה חשוב: דייר שלא מקבל תשובה יכול לפנות לממונה על פניות הדיירים ברשות להתחדשות עירונית. מקור: gov.il, יחידת הממונה על פניות הדיירים.</p>
+  </div>
+</section>
+
+<footer class="foot">
+  <b>Atidilabs</b> · הבוט של הבניין · הדגמה, נתוני דוגמה · לילה 1/5
+</footer>
+
+</div>
+<script>
+(function(){
+"use strict";
+
+var DOCS = [
+  { id:"report", title:"דוח פיקוח שבועי", when:"20.11.2026 · מפקח: א. כהן",
+    lines:[
+      "ביקור באתר בוצע ב-19.11. נכחו: המפקח, מנהל העבודה מטעם הקבלן.",
+      "בוצעה בדיקת יציקת רצפת מרתף בציר 4 עד 7. הממצאים תקינים.",
+      "נמצאה חריגה בכיסוי הברזל בעמוד ג-2. נשלחה דרישת תיקון לקבלן, מועד לביצוע 26.11.",
+      "העבודה באתר מתעכבת בכארבעה שבועות מהלוח המאושר, בהמתנה לאישור יועץ בטיחות לתוכנית הדיפון.",
+      "מועד הביקור הבא: 26.11."
+    ]},
+  { id:"protocol", title:"פרוטוקול אסיפת דיירים", when:"4.11.2026 · נציגות הבניין",
+    lines:[
+      "נכחו 14 מתוך 18 בעלי דירות. יו\"ר האסיפה: נציג הבניין.",
+      "הוצג לוח זמנים משוער: תחילת עבודות הריסה כשלושה חודשים לאחר קבלת היתר בנייה.",
+      "הוסכם כי הודעת פינוי תישלח לכל בעל דירה 60 יום לפני מועד הפינוי בפועל.",
+      "נושא דמי השכירות בתקופת הפינוי נמצא בטיפול עורך הדין של הדיירים מול היזם, ואינו באחריות המפקח.",
+      "האסיפה הבאה תיקבע לאחר קבלת ההיתר."
+    ]},
+  { id:"status", title:"עדכון סטטוס לדיירים", when:"24.11.2026 · המשרד",
+    lines:[
+      "בקשת היתר הבנייה הוגשה לוועדה המקומית ב-4.11.2026.",
+      "הבקשה נמצאת בבדיקת הוועדה. לא התקבלה החלטה עד מועד העדכון הזה.",
+      "לאחר קבלת ההיתר יתואם מועד לתחילת עבודות, ותישלח הודעה לכל הדיירים.",
+      "העדכון הזה הועלה גם לאזור האישי בגט-סטטוס."
+    ]}
+];
+
+var QUESTIONS = [
+  { q:"מתי מתחילים לבנות?",
+    a:"בקשת ההיתר הוגשה לוועדה המקומית ב-4.11.2026 והיא עוד בבדיקה, כך שאין עדיין מועד התחלה.\nלפי לוח הזמנים שהוצג באסיפה, עבודות ההריסה מתחילות כשלושה חודשים אחרי קבלת ההיתר. ברגע שההיתר יתקבל נשלח הודעה לכל הדיירים.",
+    src:{doc:"status", line:0, label:"עדכון סטטוס 24.11, שורה 1"} },
+  { q:"באיזה שלב ההיתר?",
+    a:"הבקשה הוגשה ב-4.11.2026 ונמצאת בבדיקת הוועדה המקומית. עד העדכון האחרון, 24.11, לא התקבלה החלטה.",
+    src:{doc:"status", line:1, label:"עדכון סטטוס 24.11, שורה 2"} },
+  { q:"מתי אני צריך לפנות את הדירה?",
+    a:"אין עדיין תאריך. באסיפה מ-4.11 הוסכם שהודעת פינוי נשלחת לכל בעל דירה 60 יום לפני מועד הפינוי בפועל, כך שתקבלו הודעה מוקדמת.",
+    src:{doc:"protocol", line:2, label:"פרוטוקול 4.11, סעיף 3"} },
+  { q:"מה בדקתם השבוע באתר?",
+    a:"בביקור ב-19.11 נבדקה יציקת רצפת המרתף בצירים 4 עד 7, והממצאים תקינים.\nנמצאה חריגה בכיסוי הברזל בעמוד ג-2, נשלחה לקבלן דרישת תיקון לביצוע עד 26.11. הביקור הבא ב-26.11.",
+    src:{doc:"report", line:1, label:"דוח פיקוח 20.11, סעיף 2"} },
+  { q:"למה יש עיכוב?",
+    a:"העבודה באתר מתעכבת בכארבעה שבועות מהלוח המאושר. הסיבה הרשומה בדוח הפיקוח: המתנה לאישור יועץ בטיחות לתוכנית הדיפון.",
+    src:{doc:"report", line:3, label:"דוח פיקוח 20.11, סעיף 4"} },
+  { q:"מתי אקבל את דמי השכירות לחודש הבא?",
+    a:"",
+    nosrc:"אין לי מקור לתשובה הזאת. דמי השכירות בתקופת הפינוי מטופלים על ידי עורך הדין של הדיירים מול היזם, ולא נמצאים במסמכי הפיקוח. לפי הפרוטוקול מ-4.11 זה לא באחריות המפקח." }
+];
+
+var $ = function(id){ return document.getElementById(id); };
+var state = { pending:null, asked:[], tally:{auto:0, edit:0, human:0}, editing:false };
+
+/* ---------- tabs ---------- */
+var TABS = ["tenant","desk","docs","how"];
+function show(name){
+  TABS.forEach(function(n){
+    var t = $("t-"+n), p = $("p-"+n);
+    var on = (n === name);
+    t.setAttribute("aria-selected", on ? "true" : "false");
+    p.hidden = !on;
+  });
+  if(name === "desk"){ $("deskdot").hidden = true; }
+}
+TABS.forEach(function(n){
+  $("t-"+n).addEventListener("click", function(){ show(n); });
+});
+
+/* ---------- project name ---------- */
+var DEFAULT_PROJ = "בניין לדוגמה, רחוב הדוגמה 12";
+function setProj(v){
+  var name = (v && v.trim()) ? v.trim() : DEFAULT_PROJ;
+  $("barproj").textContent = name;
+}
+$("proj").addEventListener("input", function(){
+  setProj(this.value);
+  try{ localStorage.setItem("tenantbot.proj", this.value); }catch(e){}
+});
+try{
+  var saved = localStorage.getItem("tenantbot.proj");
+  if(saved){ $("proj").value = saved; }
+}catch(e){}
+setProj($("proj").value);
+
+/* ---------- thread ---------- */
+function bubble(cls, text, meta){
+  var d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.textContent = text;
+  if(meta){
+    var s = document.createElement("span");
+    s.className = "meta";
+    s.textContent = meta;
+    d.appendChild(s);
+  }
+  $("thread").appendChild(d);
+  $("thread").scrollTop = $("thread").scrollHeight;
+  return d;
+}
+function waitRow(){
+  var d = document.createElement("div");
+  d.className = "msg wait";
+  d.id = "waitrow";
+  d.textContent = "ממתין לאישור במשרד";
+  $("thread").appendChild(d);
+  $("thread").scrollTop = $("thread").scrollHeight;
+}
+function clearWait(){
+  var w = $("waitrow");
+  if(w && w.parentNode){ w.parentNode.removeChild(w); }
+}
+
+/* ---------- chips ---------- */
+function renderChips(){
+  var box = $("chips");
+  box.textContent = "";
+  QUESTIONS.forEach(function(item, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = item.q;
+    b.disabled = (state.asked.indexOf(i) !== -1) || (state.pending !== null);
+    b.addEventListener("click", function(){ ask(i); });
+    box.appendChild(b);
+  });
+}
+
+function ask(i){
+  if(state.pending !== null){ return; }
+  var item = QUESTIONS[i];
+  state.asked.push(i);
+  state.pending = i;
+  state.editing = false;
+  bubble("t", item.q, "דייר · עכשיו");
+  waitRow();
+  $("deskdot").hidden = false;
+  renderChips();
+  renderDesk();
+}
+
+/* ---------- desk ---------- */
+function renderDesk(){
+  var box = $("desk");
+  box.textContent = "";
+  if(state.pending === null){
+    var e = document.createElement("p");
+    e.className = "empty";
+    e.textContent = "אין שאלה שמחכה. פתחו את הלשונית ״דייר״ ושאלו משהו.";
+    box.appendChild(e);
+    return;
+  }
+  var item = QUESTIONS[state.pending];
+
+  var card = document.createElement("div");
+  card.className = "pending";
+
+  var q = document.createElement("p");
+  q.className = "q";
+  q.textContent = "שאלת הדייר: " + item.q;
+  card.appendChild(q);
+
+  var acts = document.createElement("div");
+  acts.className = "acts";
+
+  if(item.nosrc){
+    var n = document.createElement("div");
+    n.className = "nosrc";
+    n.textContent = item.nosrc;
+    card.appendChild(n);
+
+    var toHuman = document.createElement("button");
+    toHuman.type = "button";
+    toHuman.className = "go";
+    toHuman.textContent = "העבר לאדם";
+    toHuman.addEventListener("click", function(){ resolveHuman(); });
+    acts.appendChild(toHuman);
+  }else{
+    var d = document.createElement("div");
+    d.className = "draft";
+    d.id = "draftbox";
+    d.textContent = item.a;
+    card.appendChild(d);
+
+    var s = document.createElement("button");
+    s.className = "src";
+    s.type = "button";
+    s.textContent = "מקור: " + item.src.label;
+    s.addEventListener("click", function(){ jumpToSource(item.src); });
+    card.appendChild(s);
+
+    var send = document.createElement("button");
+    send.type = "button";
+    send.className = "go";
+    send.textContent = "אשר ושלח";
+    send.addEventListener("click", function(){ resolveSend(); });
+    acts.appendChild(send);
+
+    var edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "ערוך";
+    edit.addEventListener("click", function(){
+      var box2 = $("draftbox");
+      if(!box2){ return; }
+      state.editing = true;
+      box2.setAttribute("contenteditable", "true");
+      box2.focus();
+      edit.disabled = true;
+    });
+    acts.appendChild(edit);
+
+    var human = document.createElement("button");
+    human.type = "button";
+    human.textContent = "העבר לאדם";
+    human.addEventListener("click", function(){ resolveHuman(); });
+    acts.appendChild(human);
+  }
+
+  card.appendChild(acts);
+  box.appendChild(card);
+}
+
+function resolveSend(){
+  var item = QUESTIONS[state.pending];
+  var box = $("draftbox");
+  var text = box ? box.textContent : item.a;
+  clearWait();
+  bubble("b", text, "המשרד · אושר ונשלח");
+  if(state.editing){ state.tally.edit++; } else { state.tally.auto++; }
+  finish();
+}
+function resolveHuman(){
+  clearWait();
+  bubble("b", "השאלה הועברה לאדם מהמשרד. נחזור אליך עם תשובה.", "המשרד · הועבר לאדם");
+  state.tally.human++;
+  finish();
+}
+function finish(){
+  state.pending = null;
+  state.editing = false;
+  $("n-auto").textContent = state.tally.auto;
+  $("n-edit").textContent = state.tally.edit;
+  $("n-human").textContent = state.tally.human;
+  renderChips();
+  renderDesk();
+}
+
+/* ---------- docs ---------- */
+function renderDocs(){
+  var box = $("docs");
+  box.textContent = "";
+  DOCS.forEach(function(doc){
+    var d = document.createElement("div");
+    d.className = "doc";
+    var h = document.createElement("h3");
+    h.textContent = doc.title;
+    d.appendChild(h);
+    var w = document.createElement("p");
+    w.className = "when";
+    w.textContent = doc.when;
+    d.appendChild(w);
+    var ol = document.createElement("ol");
+    doc.lines.forEach(function(line, i){
+      var li = document.createElement("li");
+      li.textContent = line;
+      li.id = "L-" + doc.id + "-" + i;
+      ol.appendChild(li);
+    });
+    d.appendChild(ol);
+    box.appendChild(d);
+  });
+}
+function jumpToSource(src){
+  show("docs");
+  var all = document.querySelectorAll("#docs li");
+  for(var i = 0; i < all.length; i++){ all[i].classList.remove("hit"); }
+  var li = $("L-" + src.doc + "-" + src.line);
+  if(li){
+    li.classList.add("hit");
+    if(li.scrollIntoView){ li.scrollIntoView({block:"center"}); }
+  }
+}
+
+/* ---------- reset ---------- */
+$("reset").addEventListener("click", function(){
+  state = { pending:null, asked:[], tally:{auto:0, edit:0, human:0}, editing:false };
+  $("thread").textContent = "";
+  $("n-auto").textContent = "0";
+  $("n-edit").textContent = "0";
+  $("n-human").textContent = "0";
+  $("deskdot").hidden = true;
+  renderChips();
+  renderDesk();
+  seed();
+});
+
+function seed(){
+  bubble("b", "שלום, כאן הבניין שלי. אפשר לשאול כאן כל שאלה על הפרויקט. תשובה מגיעה אחרי שאדם מהמשרד מאשר אותה.", "המשרד");
+}
+
+renderChips();
+renderDesk();
+renderDocs();
+seed();
+})();
+</script>
+</body>
+</html>
