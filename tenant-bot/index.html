@@ -135,6 +135,53 @@ footer.foot{border-top:1px solid var(--line);margin-top:22px;padding-top:14px;
 footer.foot b{color:var(--ink)}
 .reset{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--soft);
   font:inherit;font-size:.82rem;padding:6px 12px;border-radius:9px;cursor:pointer;margin-top:10px}
+
+/* the number */
+.srcchip{display:inline-block;font-size:.78rem;font-weight:700;border-radius:999px;
+  padding:4px 11px;border:1px solid var(--line);margin:0 0 12px}
+.srcchip.sample{background:var(--warn-soft);color:var(--warn)}
+.srcchip.theirs{background:var(--accent-soft);color:var(--accent)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:0 0 16px}
+.nums label{display:block;font-size:.82rem;color:var(--ink);font-weight:700;margin:0 0 5px}
+.nums label i{display:block;font-size:.72rem;color:var(--soft);font-weight:400;font-style:normal;
+  margin-top:1px;line-height:1.35}
+.nums input{font:inherit;font-size:1rem;width:100%;padding:8px 10px;border:1px solid var(--line);
+  border-radius:9px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+.big{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 16px}
+.big div{flex:1;min-width:132px;background:var(--accent-soft);border:1px solid var(--line);
+  border-radius:12px;padding:12px 13px}
+.big b{display:block;font-size:1.45rem;line-height:1.15;color:var(--accent);
+  font-variant-numeric:tabular-nums}
+.big span{font-size:.77rem;color:var(--soft)}
+table.n{width:100%;border-collapse:collapse;font-size:.9rem;margin:0}
+table.n th,table.n td{text-align:start;padding:9px 6px;border-bottom:1px solid var(--line);
+  vertical-align:top}
+table.n th{font-size:.76rem;color:var(--soft);font-weight:700}
+table.n td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+table.n td small{display:block;font-size:.76rem;color:var(--soft);font-weight:400}
+table.n tr.dim td{color:var(--soft)}
+table.n td b{color:var(--accent)}
+@media (max-width:560px){
+  table.n th:nth-child(3),table.n td:nth-child(3){display:none}
+}
+.bar2{width:100%;height:auto;display:block;margin:14px 0 6px;direction:ltr}
+#bar2 rect{fill:currentColor;opacity:.28}
+#bar2 rect.b1{fill:var(--accent);opacity:1}
+#bar2 text{fill:currentColor}
+#bar2 text.lab{opacity:.72}
+#bar2 text.lab.b1{opacity:1;font-weight:700}
+#bar2 text.val{opacity:.8}
+.say{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 15px;
+  font-size:1rem;line-height:1.65;margin:0 0 10px;white-space:pre-line}
+.cpy{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);
+  font:inherit;font-size:.86rem;font-weight:700;padding:8px 14px;border-radius:9px;cursor:pointer}
+.cpy.done{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.pay{background:var(--warn-soft);color:var(--warn);border:1px solid var(--line);border-radius:12px;
+  padding:12px 14px;font-size:.92rem;margin:14px 0 0}
+.pay b{color:inherit}
+.sure{font-size:.86rem;margin:0}
+.sure dt{font-weight:700;margin:0 0 2px}
+.sure dd{margin:0 0 11px;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -158,6 +205,7 @@ footer.foot b{color:var(--ink)}
 <div class="tabs" role="tablist">
   <button role="tab" id="t-tenant" aria-controls="p-tenant" aria-selected="true">דייר</button>
   <button role="tab" id="t-desk" aria-controls="p-desk" aria-selected="false">משרד<span class="dot" id="deskdot" hidden></span></button>
+  <button role="tab" id="t-num" aria-controls="p-num" aria-selected="false">מה זה חוסך</button>
   <button role="tab" id="t-docs" aria-controls="p-docs" aria-selected="false">מסמכים</button>
   <button role="tab" id="t-how" aria-controls="p-how" aria-selected="false">איך זה עובד</button>
 </div>
@@ -186,7 +234,80 @@ footer.foot b{color:var(--ink)}
       <div><b id="n-auto">0</b><span>נענו מהמסמכים</span></div>
       <div><b id="n-edit">0</b><span>נענו אחרי עריכה</span></div>
       <div><b id="n-human">0</b><span>עברו לאדם</span></div>
+      <div><b id="n-saved">0</b><span>דקות שנשמרו</span></div>
     </div>
+    <p class="srcline" id="savedline">הדקות נספרות לפי המספרים שבלשונית ״מה זה חוסך״: כל תשובה שיש לה מקור הופכת מהקלדה לאישור.</p>
+  </div>
+</section>
+
+<!-- NUMBER -->
+<section id="p-num" role="tabpanel" aria-labelledby="t-num" hidden>
+  <div class="card">
+    <h2>מה זה חוסך</h2>
+    <p class="hint">שלושת המספרים הראשונים יוצאים משאלה 2 בשיחה. כתבו אותם כאן, והחשבון נעשה מולכם.</p>
+    <span class="srcchip sample" id="numchip">נתוני דוגמה</span>
+    <div class="nums">
+      <div><label for="qpw">פניות דיירים בשבוע<i>שאלה 2: כמה פניות מגיעות, ומי עונה</i></label>
+        <input id="qpw" type="number" min="0" step="1" value="40" inputmode="numeric"></div>
+      <div><label for="qmin">דקות לפנייה<i>כולל ההפרעה, לא רק ההקלדה</i></label>
+        <input id="qmin" type="number" min="0" step="1" value="6" inputmode="numeric"></div>
+      <div><label for="qrate">עלות שעה, ₪<i>של מי שעונה היום</i></label>
+        <input id="qrate" type="number" min="0" step="1" value="170" inputmode="numeric"></div>
+      <div><label for="qbld">מכמה בניינים<i>הפניות מגיעות מכמה פרויקטים</i></label>
+        <input id="qbld" type="number" min="1" step="1" value="30" inputmode="numeric"></div>
+      <div><label for="qappr">שניות לאישור<i>לקרוא תשובה מוכנה וללחוץ אישור</i></label>
+        <input id="qappr" type="number" min="0" step="5" value="30" inputmode="numeric"></div>
+    </div>
+
+    <div class="big">
+      <div><b id="k-week">—</b><span>שעות בשבוע, היום</span></div>
+      <div><b id="k-month">—</b><span>שעות בחודש, היום</span></div>
+      <div><b id="k-cost">—</b><span>בחודש</span></div>
+      <div><b id="k-year">—</b><span>בשנה</span></div>
+    </div>
+
+    <table class="n">
+      <thead><tr><th>מצב</th><th>שעות בשבוע</th><th>שעות בחודש</th><th>עלות בחודש</th><th>נחסך בחודש</th></tr></thead>
+      <tbody id="numrows"></tbody>
+    </table>
+
+    <svg class="bar2" id="bar2" viewBox="0 0 560 128" role="img" aria-labelledby="bar2t"></svg>
+    <p class="srcline" id="shareline"></p>
+  </div>
+
+  <div class="card">
+    <h2>תגידו את זה בקול</h2>
+    <p class="hint">שלב 3 בשיחה: להחזיר להם את המספר שלהם במשפט אחד.</p>
+    <div class="say" id="sayit"></div>
+    <button class="cpy" id="saycopy" type="button">העתק</button>
+  </div>
+
+  <div class="card">
+    <h2>בניין אחד, או כולם</h2>
+    <p class="hint">הפניות מגיעות מכל הפרויקטים. פיילוט הוא בניין אחד.</p>
+    <table class="n">
+      <thead><tr><th>היקף</th><th>נחסך בחודש</th><th>נחסך בשנה</th></tr></thead>
+      <tbody id="scoperows"></tbody>
+    </table>
+    <div class="nums" style="margin:16px 0 0">
+      <div><label for="qprice">מחיר, ₪<i>ריק כברירת מחדל. מלאו רק לעצמכם</i></label>
+        <input id="qprice" type="number" min="0" step="100" value="" inputmode="numeric"></div>
+    </div>
+    <div class="pay" id="payline" hidden></div>
+  </div>
+
+  <div class="card">
+    <h2>מה מהמספרים האלה בטוח</h2>
+    <dl class="sure">
+      <dt>שלכם, ולכן בטוח</dt>
+      <dd>מספר הפניות, הדקות לפנייה, עלות השעה, מספר הבניינים. כל השאר נגזר מהם.</dd>
+      <dt>מההדגמה הזאת, ולכן לא שלכם</dt>
+      <dd id="sure-share">—</dd>
+      <dt>נמדד בשבוע הראשון של הפיילוט</dt>
+      <dd>החלק האמיתי של השאלות שיש להן מקור אצלכם. הוא זה שקובע את החיסכון, והוא יכול לצאת גבוה או נמוך מההדגמה.</dd>
+      <dt>לא נכלל בחשבון</dt>
+      <dd>ההקלדה לגט-סטטוס, שיחות טלפון שלא מגיעות לוואטסאפ, ושאלות שהבוט מעביר לאדם. אלה נשארות כמו שהן.</dd>
+    </dl>
   </div>
 </section>
 
@@ -256,7 +377,7 @@ footer.foot b{color:var(--ink)}
 </section>
 
 <footer class="foot">
-  <b>Atidilabs</b> · הבוט של הבניין · הדגמה, נתוני דוגמה · לילה 1/5
+  <b>Atidilabs</b> · הבוט של הבניין · הדגמה, נתוני דוגמה · לילה 2/5
 </footer>
 
 </div>
@@ -315,7 +436,7 @@ var $ = function(id){ return document.getElementById(id); };
 var state = { pending:null, asked:[], tally:{auto:0, edit:0, human:0}, editing:false };
 
 /* ---------- tabs ---------- */
-var TABS = ["tenant","desk","docs","how"];
+var TABS = ["tenant","desk","num","docs","how"];
 function show(name){
   TABS.forEach(function(n){
     var t = $("t-"+n), p = $("p-"+n);
@@ -504,6 +625,244 @@ function finish(){
   $("n-human").textContent = state.tally.human;
   renderChips();
   renderDesk();
+  renderNum();
+}
+
+
+/* ---------- the number ----------
+   Night 2. The office side of the same thread, counted.
+   The month formula is first-number's, unchanged (52/12 weeks, round then
+   total), so the two tools can never give Dani two different numbers for
+   the same sentence. Source of the sentence itself: the call card of
+   26.11.2026, section 4 step 3. */
+
+var WEEKS = 52/12;                        /* 4.333 weeks in a month */
+var NUMIDS = ["qpw","qmin","qrate","qbld","qappr","qprice"];
+var numTouched = false;
+
+function r1(x){ return Math.round(x*10)/10; }
+function h1(x){ var v = r1(x); return (v === Math.round(v)) ? String(Math.round(v)) : v.toFixed(1); }
+function nis(x){
+  var n = Math.round(x);
+  return "₪" + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+function nv(id){
+  var el = $(id);
+  if(!el){ return 0; }
+  var x = parseFloat(el.value);
+  return (isFinite(x) && x > 0) ? x : 0;
+}
+
+/* How many of the questions have a source in the office documents.
+   Live from the desk once anything has been handled there; before that,
+   from this demo's own catalogue. Never from the firm — they have not
+   measured it, and the page says so. */
+function shareNow(){
+  var t = state.tally, done = t.auto + t.edit + t.human;
+  if(done > 0){
+    return { answered:t.auto + t.edit, total:done, share:(t.auto + t.edit)/done,
+             basis:"מה שנשאל כאן עד כה" };
+  }
+  var withSrc = 0;
+  QUESTIONS.forEach(function(q){ if(!q.nosrc){ withSrc++; } });
+  return { answered:withSrc, total:QUESTIONS.length, share:withSrc/QUESTIONS.length,
+           basis:"קטלוג ההדגמה" };
+}
+
+function numModel(){
+  var qpw  = nv("qpw"), qmin = nv("qmin"), rate = nv("qrate"),
+      bld  = Math.max(1, nv("qbld")), appr = nv("qappr"), price = nv("qprice");
+  var sh   = shareNow();
+  var ans  = qpw * sh.share;                 /* answerable, a week */
+  var no   = qpw - ans;                      /* no source, a week  */
+
+  /* hours a week in each of the three states */
+  var wNow = qpw * (qmin/60);
+  var wS1  = ans * (appr/3600) + no * (qmin/60);
+  var wS2  = no * (qmin/60);
+
+  function row(label, week, note){
+    var hours = r1(week * WEEKS);
+    var cost  = Math.round(hours * rate);
+    return { label:label, note:note, week:r1(week), hours:hours, cost:cost };
+  }
+  var rows = [ row("היום", wNow), row("שלב 1, מהיום הראשון", wS1), row("שלב 2, תקרה", wS2) ];
+  rows[1].saved = rows[0].cost - rows[1].cost;
+  rows[2].saved = rows[0].cost - rows[2].cost;
+
+  return {
+    qpw:qpw, qmin:qmin, rate:rate, bld:bld, appr:appr, price:price,
+    share:sh, ans:r1(ans), no:r1(no), rows:rows,
+    savedMonth:rows[1].saved, savedYear:rows[1].saved * 12,
+    savedMinPerQ: Math.max(0, qmin - appr/60)
+  };
+}
+
+function renderNum(){
+  if(!$("numrows")){ return; }
+  var m = numModel();
+
+  $("numchip").textContent = numTouched ? "המספרים שלהם" : "נתוני דוגמה";
+  $("numchip").className = "srcchip " + (numTouched ? "theirs" : "sample");
+
+  $("k-week").textContent  = h1(m.rows[0].week);
+  $("k-month").textContent = h1(m.rows[0].hours);
+  $("k-cost").textContent  = nis(m.rows[0].cost);
+  $("k-year").textContent  = nis(m.rows[0].cost * 12);
+
+  var tb = $("numrows");
+  tb.textContent = "";
+  var NOTE = ["כל פנייה נכתבת מחדש",
+              "תשובה שיש לה מקור הופכת לאישור של " + h1(m.appr) + " שניות",
+              "שאלות מאושרות נענות בלי אדם. השאר כמו בשלב 1"];
+  m.rows.forEach(function(r, i){
+    var tr = document.createElement("tr");
+    if(i !== 1){ tr.className = "dim"; }
+    function td(txt, cls, sub){
+      var c = document.createElement("td");
+      if(cls){ c.className = cls; }
+      c.textContent = txt;
+      if(sub){ var sm = document.createElement("small"); sm.textContent = sub; c.appendChild(sm); }
+      return c;
+    }
+    tr.appendChild(td(r.label, "", NOTE[i]));
+    tr.appendChild(td(h1(r.week), "num"));
+    tr.appendChild(td(h1(r.hours), "num"));
+    tr.appendChild(td(nis(r.cost), "num"));
+    var last = document.createElement("td");
+    last.className = "num";
+    if(i === 0){ last.textContent = "—"; }
+    else { var b = document.createElement("b"); b.textContent = nis(r.saved); last.appendChild(b); }
+    tr.appendChild(last);
+    tb.appendChild(tr);
+  });
+
+  drawBar(m);
+
+  $("shareline").textContent =
+    "החלק שיש לו מקור במסמכים: " + m.share.answered + " מתוך " + m.share.total +
+    " שאלות, כ-" + Math.round(m.share.share * 100) + "%. מקור: " + m.share.basis +
+    ". זה לא החלק שלכם. אותו מודדים בשבוע הראשון של הפיילוט.";
+
+  $("sure-share").textContent =
+    "החלק של השאלות שיש להן מקור, כ-" + Math.round(m.share.share * 100) +
+    "%, לפי " + m.share.basis + ". על המסמכים של ההדגמה, לא שלכם.";
+
+  $("sayit").textContent = sentence(m);
+
+  var sc = $("scoperows");
+  sc.textContent = "";
+  [ { l:"בניין אחד, פיילוט", f:1/m.bld },
+    { l:"כל " + Math.round(m.bld) + " הבניינים", f:1 } ].forEach(function(x){
+    var tr = document.createElement("tr");
+    [ x.l, nis(m.savedMonth * x.f), nis(m.savedYear * x.f) ].forEach(function(v, i){
+      var c = document.createElement("td");
+      if(i){ c.className = "num"; }
+      c.textContent = v;
+      tr.appendChild(c);
+    });
+    sc.appendChild(tr);
+  });
+
+  var pay = $("payline");
+  if(m.price > 0 && m.savedMonth > 0){
+    var one = m.savedMonth / m.bld, all = m.savedMonth;
+    pay.textContent =
+      "במחיר " + nis(m.price) + ": בניין אחד חוסך כ-" + nis(one) +
+      " בחודש, כלומר " + Math.round(m.price / one) + " חודשים עד שהוא מחזיר את עצמו. " +
+      "על כל הבניינים אותו סכום חוזר בכ-" + Math.max(1, Math.round(m.price / all)) +
+      " חודשים. אל תמכרו את הפיילוט על החיסכון שלו. הוא קונה את ההוכחה שהתשובות מדויקות, " +
+      "לפני ההרחבה שבה החיסכון באמת נמצא.";
+    pay.hidden = false;
+  } else {
+    pay.hidden = true;
+    pay.textContent = "";
+  }
+
+  renderSavedMinutes(m);
+}
+
+/* the desk's own counter: what the approvals handled so far already saved */
+function renderSavedMinutes(m){
+  if(!$("n-saved")){ return; }
+  var handled = state.tally.auto + state.tally.edit;
+  $("n-saved").textContent = h1(handled * m.savedMinPerQ);
+}
+
+function sentence(m){
+  var pct = Math.round(m.share.share * 100);
+  return "לפי מה שאמרתם: כ-" + h1(m.qpw) + " פניות בשבוע, כ-" + h1(m.qmin) +
+    " דקות כל אחת.\n" +
+    "זה כ-" + h1(m.rows[0].week) + " שעות בשבוע, כ-" + h1(m.rows[0].hours) +
+    " שעות בחודש, כ-" + nis(m.rows[0].cost) + " בחודש וכ-" + nis(m.rows[0].cost * 12) +
+    " בשנה.\n" +
+    "בהדגמה שראיתם, לכ-" + pct + "% מהשאלות כבר יש תשובה במסמכים שאתם כותבים בכל מקרה. " +
+    "אם אדם אצלכם רק מאשר תשובה מוכנה במקום לכתוב אותה, נשארות כ-" +
+    h1(m.rows[1].week) + " שעות בשבוע.\n" +
+    "את החלק האמיתי אצלכם נמדוד בשבוע הראשון, לא בהדגמה.";
+}
+
+/* The chart is laid out left to right on purpose. The page is RTL, and in an
+   RTL box text-anchor="end" lands on the LEFT, which pushed every label off
+   the canvas on night 2's first draw. The bars still grow leftward from the
+   right gutter, so it reads right to left on screen. */
+var BARLAB = ["היום", "שלב 1", "שלב 2, תקרה"];
+function drawBar(m){
+  var svg = $("bar2");
+  if(!svg){ return; }
+  var max = Math.max(m.rows[0].week, 0.001);
+  var W = 560, R = 118, PAD = 54, BW = W - R - PAD, BH = 20, GAP = 18, TOP = 20;
+  var out = ['<title id="bar2t">שעות בשבוע: היום, שלב 1, שלב 2</title>'];
+  out.push('<g font-family="Assistant,Heebo,system-ui,sans-serif" font-size="12.5">');
+  m.rows.forEach(function(r, i){
+    var y = TOP + i * (BH + GAP);
+    var w = Math.max(2, BW * (r.week / max));
+    var cls = (i === 1) ? " b1" : "";
+    out.push('<text class="lab' + cls + '" x="' + (W - 6) + '" y="' + (y + 14) +
+             '" text-anchor="end">' + esc(BARLAB[i]) + '</text>');
+    out.push('<rect class="b' + i + '" x="' + (W - R - w) + '" y="' + y + '" width="' + w +
+             '" height="' + BH + '" rx="5"/>');
+    out.push('<text class="val" x="' + (W - R - w - 8) + '" y="' + (y + 14) +
+             '" text-anchor="end" font-size="12">' + esc(h1(r.week) + " ש׳") + '</text>');
+  });
+  out.push('</g>');
+  svg.innerHTML = out.join("");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + (TOP + 3 * (BH + GAP) - 4));
+}
+function esc(t){ return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+NUMIDS.forEach(function(id){
+  var el = $(id);
+  if(!el){ return; }
+  el.addEventListener("input", function(){
+    if(id !== "qprice"){ numTouched = true; }
+    renderNum();
+  });
+});
+
+$("saycopy").addEventListener("click", function(){
+  var btn = this, txt = $("sayit").textContent;
+  function done(){
+    btn.textContent = "הועתק";
+    btn.className = "cpy done";
+    setTimeout(function(){ btn.textContent = "העתק"; btn.className = "cpy"; }, 1600);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done, function(){ fallback(txt, done); });
+  } else { fallback(txt, done); }
+});
+function fallback(txt, cb){
+  var ta = document.createElement("textarea");
+  ta.value = txt;
+  ta.setAttribute("readonly", "readonly");
+  ta.style.position = "fixed";
+  ta.style.inset = "0 auto auto 0";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  document.body.removeChild(ta);
+  cb();
 }
 
 /* ---------- docs ---------- */
@@ -549,9 +908,11 @@ $("reset").addEventListener("click", function(){
   $("n-auto").textContent = "0";
   $("n-edit").textContent = "0";
   $("n-human").textContent = "0";
+  $("n-saved").textContent = "0";
   $("deskdot").hidden = true;
   renderChips();
   renderDesk();
+  renderNum();
   seed();
 });
 
@@ -562,6 +923,7 @@ function seed(){
 renderChips();
 renderDesk();
 renderDocs();
+renderNum();
 seed();
 })();
 </script>
