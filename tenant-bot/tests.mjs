@@ -49,7 +49,7 @@ const SAMPLE = { qpw: 40, qmin: 6, qrate: 170, qbld: 30, qappr: 30 };
   const { ctx, page, errs } = await fresh();
   ok('1.1 tenant tab is the one that opens', await page.locator('#p-tenant').isVisible());
   eq('1.2 six questions on the chip row', await page.locator('#chips button').count(), 6);
-  ok('1.3 five tabs now', (await page.locator('.tabs button').count()) === 5);
+  ok('1.3 six tabs now', (await page.locator('.tabs button').count()) === 6);
 
   await page.locator('#chips button').first().click();
   ok('1.4 asking shows the waiting row', await page.locator('#waitrow').isVisible());
@@ -295,7 +295,231 @@ for (const scheme of ['light', 'dark']) {
   await setNums(page, SAMPLE);
   await page.locator('#t-tenant').click();
   await page.locator('#chips button').first().click();
+  await page.locator('#t-report').click();
+  await page.locator('#v-new').fill('בדיקה');
+  await page.locator('#updgo').click();
   eq('12.1 no network request of any kind', out.length, 0, out.join(' | '));
+  await ctx.close();
+}
+
+/* ───────────── 13. the weekly report: facts in, three drafts out ───────────── */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'report' });
+  eq('13.1 ten fields for one visit', await page.locator('#visit .fld').count(), 10);
+  eq('13.2 three drafts', await page.locator('#drafts .drafted').count(), 3);
+
+  const report = await page.locator('#d-report .body').textContent();
+  ok('13.3 the report carries the visit date', report.includes('26.11.2026'));
+  ok('13.4 the report carries the finding', report.includes('יציקת קירות מרתף'));
+
+  const update = await page.locator('#d-tenant .body').textContent();
+  ok('13.5 the tenant update names the building',
+     update.includes('בניין לדוגמה, רחוב הדוגמה 12'));
+
+  /* the new-defect fields are empty on purpose: the line must not exist, and
+     the page must say which field is missing rather than invent one */
+  ok('13.6 no invented defect line', !report.includes('נמצא ליקוי חדש'));
+  ok('13.7 no invented "nothing was found" line',
+     !/לא נמצאו ליקויים/.test(await page.locator('#drafts').textContent()));
+  const gap = await page.locator('#d-report .gapbox').textContent();
+  ok('13.8 the gap names both missing fields',
+     gap.includes('ליקוי חדש') && gap.includes('מועד לתיקון הליקוי'));
+  eq('13.9 two lines not written at the start',
+     await page.locator('#n-gaps').textContent(), '2');
+  eq('13.10 fourteen lines written at the start',
+     await page.locator('#n-lines').textContent(), '14');
+
+  /* fill them: the line appears in the report and in the tenant update,
+     and nothing is left in the gap box */
+  await page.locator('#v-new').fill('סדק בקיר תמך בציר ד');
+  await page.locator('#v-due').fill('10.12.2026');
+  ok('13.11 filling both fields writes the report line',
+     (await page.locator('#d-report .body').textContent()).includes('סדק בקיר תמך בציר ד'));
+  ok('13.12 and the tenant line, with the deadline',
+     (await page.locator('#d-tenant .body').textContent()).includes('10.12.2026'));
+  eq('13.13 nothing is missing now', await page.locator('#n-gaps').textContent(), '0');
+  eq('13.14 sixteen lines written', await page.locator('#n-lines').textContent(), '16');
+  eq('13.15 the gap boxes are gone', await page.locator('.gapbox').count(), 0);
+
+  /* half a fact is not a fact: one field alone writes nothing */
+  await page.locator('#v-due').fill('');
+  ok('13.16 one half of the pair writes no line',
+     !(await page.locator('#d-report .body').textContent()).includes('סדק בקיר תמך'));
+  eq('13.17 and it is reported as missing',
+     await page.locator('#n-gaps').textContent(), '2');
+
+  /* clearing a fact removes its line everywhere it appeared */
+  await page.locator('#v-next').fill('');
+  ok('13.18 clearing the next visit removes it from the report',
+     !(await page.locator('#d-report .body').textContent()).includes('מועד הביקור הבא'));
+  ok('13.19 and from the GetStatus text',
+     !(await page.locator('#d-gs .body').textContent()).includes('הביקור הבא'));
+
+  eq('13.20 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ───────────── 14. every line points back at the field it came from ───────────── */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'report' });
+  await page.locator('#d-report .froms button', { hasText: 'סיבת העיכוב' }).click();
+  ok('14.1 the chip highlights the field it came from',
+     await page.locator('#F-v-why.lit').isVisible());
+  eq('14.2 exactly one field is highlighted',
+     await page.locator('#visit .fld.lit').count(), 1);
+  const used = await page.locator('#d-gs .froms button').count();
+  eq('14.3 the GetStatus text names its five fields', used, 5);
+  eq('14.4 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ───────────── 15. the approved update becomes a source the bot answers from ───────────── */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'docs' });
+  eq('15.1 three documents before approval', await page.locator('#docs .doc').count(), 3);
+  await page.locator('#t-tenant').click();
+  eq('15.2 six questions before approval', await page.locator('#chips button').count(), 6);
+
+  await page.locator('#t-report').click();
+  await page.locator('#updgo').click();
+  eq('15.3 one approved update is counted', await page.locator('#n-upd').textContent(), '1');
+  await page.locator('#t-docs').click();
+  eq('15.4 a fourth document is in the folder', await page.locator('#docs .doc').count(), 4);
+  ok('15.5 it is dated by the visit',
+     (await page.locator('#docs .doc').last().textContent()).includes('26.11.2026'));
+
+  await page.locator('#t-tenant').click();
+  eq('15.6 a seventh question is now answerable',
+     await page.locator('#chips button').count(), 7);
+  await page.locator('#chips button', { hasText: 'מה קרה בביקור האחרון' }).click();
+  await page.locator('#t-desk').click();
+  ok('15.7 the bot drafts an answer from it', await page.locator('#draftbox').isVisible());
+  await page.locator('.src').click();
+  eq('15.8 the source opens the approved update',
+     await page.locator('#docs li.hit').count(), 1);
+  ok('15.9 the highlighted line is in the new document',
+     (await page.locator('#docs li.hit').getAttribute('id')) === 'L-live-0');
+
+  /* approving again replaces, never piles up */
+  await page.locator('#t-report').click();
+  await page.locator('#updgo').click();
+  await page.locator('#t-docs').click();
+  eq('15.10 re-approving does not add a second document',
+     await page.locator('#docs .doc').count(), 4);
+  await page.locator('#t-tenant').click();
+  eq('15.11 nor a second question', await page.locator('#chips button').count(), 7);
+
+  /* reset puts the demo back to the three documents it started with */
+  await page.locator('#reset').click();
+  eq('15.12 reset removes the approved update', await page.locator('#chips button').count(), 6);
+  await page.locator('#t-docs').click();
+  eq('15.13 and the document with it', await page.locator('#docs .doc').count(), 3);
+  eq('15.14 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ───────────── 16. an empty visit approves nothing ───────────── */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'report' });
+  for (const f of ['v-date','v-who','v-check','v-find','v-prev','v-sched','v-why','v-next'])
+    await page.locator('#' + f).fill('');
+  eq('16.1 no lines are written', await page.locator('#n-lines').textContent(), '0');
+  ok('16.2 the approve button is refused', await page.locator('#updgo').isDisabled());
+  eq('16.3 every draft says it has nothing', await page.locator('.body.none').count(), 3);
+  ok('16.4 no NaN or undefined anywhere on the screen',
+     !/(NaN|Infinity|undefined)/.test(await page.locator('#p-report').textContent()));
+  eq('16.5 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ───────────── 17. the second leak: the repeated documents ───────────── */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'num' });
+  await setNums(page, { ...SAMPLE, dnum: 30, dmin: 25, drev: 10 });
+  const rows = page.locator('#docrows tr');
+  eq('17.1 two states', await rows.count(), 2);
+
+  /* 30 x 25min = 12.5 h a week; x 52/12 = 54.2 a month; x 170 = 9,214 */
+  near('17.2 hours a week today', flt(await rows.nth(0).locator('td').nth(1).textContent()), 12.5);
+  near('17.3 hours a month today', flt(await rows.nth(0).locator('td').nth(2).textContent()), 54.2);
+  eq('17.4 cost a month today', int(await rows.nth(0).locator('td').nth(3).textContent()), 9214);
+
+  for (let i = 0; i < 2; i++) {
+    const tds = rows.nth(i).locator('td');
+    const hrs = flt(await tds.nth(2).textContent());
+    const cost = int(await tds.nth(3).textContent());
+    eq(`17.5.${i} row ${i} cost equals hours x rate`, cost, Math.round(hrs * 170));
+  }
+  const d0 = int(await rows.nth(0).locator('td').nth(3).textContent());
+  const d1 = int(await rows.nth(1).locator('td').nth(3).textContent());
+  eq('17.6 saved equals today minus the drafted state',
+     int(await rows.nth(1).locator('td').nth(4).textContent()), d0 - d1);
+
+  /* the two legs add up to exactly what the two tables show */
+  const t0 = int(await page.locator('#numrows tr').nth(0).locator('td').nth(3).textContent());
+  const both = await page.locator('#bothline').textContent();
+  ok('17.7 the combined line is the sum of the two tables',
+     both.includes(String(d0 + t0).replace(/\B(?=(\d{3})+(?!\d))/g, ',')), both);
+  ok('17.8 it refuses to merge the two leaks into one price',
+     /אל תחברו את שתיהן למחיר אחד/.test(both));
+
+  const say = await page.locator('#saydoc').textContent();
+  ok('17.9 the out-loud sentence opens with their words', /לפי מה שאמרתם/.test(say));
+  ok('17.10 four short lines', say.trim().split('\n').length === 4);
+  ok('17.11 it names the assumption as ours', /הנחה שלנו/.test(say));
+  await page.locator('#doccopy').click();
+  await page.locator('#doccopy', { hasText: 'הועתק' }).waitFor({ timeout: 3000 });
+  eq('17.12 the copy button confirms', await page.locator('#doccopy').textContent(), 'הועתק');
+  eq('17.13 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ───────────── 18. the second leak stays honest ───────────── */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'num' });
+  await setNums(page, { ...SAMPLE, dnum: 30, dmin: 10, drev: 20 });
+  const line = await page.locator('#docline').textContent();
+  ok('18.1 a draft that costs more than writing is called out',
+     /הטיוטה לא חוסכת כלום/.test(line), line);
+  ok('18.2 and it says not to sell it', /אל תמכרו את זה/.test(line));
+
+  await setNums(page, { dnum: '', dmin: '', drev: '' });
+  ok('18.3 an empty form shows no NaN',
+     !/(NaN|Infinity|undefined)/.test(await page.locator('#docrows').textContent()));
+  ok('18.4 and the combined line survives it',
+     !/(NaN|Infinity|undefined)/.test(await page.locator('#bothline').textContent()));
+
+  eq('18.5 the document numbers open labelled as sample',
+     (await (await fresh({ tab: 'num' })).page.locator('#docchip').textContent()).trim(), 'נתוני דוגמה');
+  const { ctx: c2, page: p2 } = await fresh({ tab: 'num' });
+  await setNums(p2, { qpw: 55 });
+  eq('18.6 a tenant number does not relabel the document card',
+     (await p2.locator('#docchip').textContent()).trim(), 'נתוני דוגמה');
+  await setNums(p2, { dnum: 12 });
+  eq('18.7 a document number does', (await p2.locator('#docchip').textContent()).trim(), 'המספרים שלהם');
+  eq('18.8 and it leaves the tenant card alone',
+     (await p2.locator('#numchip').textContent()).trim(), 'המספרים שלהם');
+  eq('18.9 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close(); await c2.close();
+}
+
+/* ───────────── 19. the report screen, phone and desktop, both themes ───────────── */
+for (const [scheme, width] of [['light',390],['dark',390],['light',820],['dark',1200]]) {
+  const { ctx, page, errs } = await fresh({
+    viewport: { width, height: 900 }, colorScheme: scheme, tab: 'report' });
+  const over = await page.evaluate(() =>
+    document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok(`19.1 ${scheme} ${width}px: no sideways scroll on a phone`, over <= 1, 'overflow ' + over);
+  ok(`19.2 ${scheme} ${width}px: the three drafts are visible`,
+     await page.locator('#d-gs .body').isVisible());
+  ok(`19.3 ${scheme} ${width}px: the approve button is reachable`, await page.locator('#updgo').isVisible());
+  /* every fact must be readable in its own box: night 2 shipped a clipped
+     input, and a fact the office cannot see is a fact it cannot check */
+  const cut = await page.locator('#visit input, #visit textarea').evaluateAll(
+    els => els.filter(e => e.scrollWidth - e.clientWidth > 1 ||
+                           e.scrollHeight - e.clientHeight > 1).map(e => e.id));
+  ok(`19.4 ${scheme} ${width}px: no field is clipped`, cut.length === 0, 'clipped: ' + cut.join(','));
+  eq(`19.5 ${scheme} ${width}px: no console errors`, errs.length, 0, errs.join(' | '));
   await ctx.close();
 }
 

@@ -178,7 +178,43 @@ table.n td b{color:var(--accent)}
 .cpy.done{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .pay{background:var(--warn-soft);color:var(--warn);border:1px solid var(--line);border-radius:12px;
   padding:12px 14px;font-size:.92rem;margin:14px 0 0}
+#bothline{white-space:pre-line}
 .pay b{color:inherit}
+/* the weekly report (night 3) */
+.visit{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:0 0 6px}
+.visit .fld{display:flex;flex-direction:column}
+.visit .fld input,.visit .fld textarea{margin-top:auto}
+.visit .fld label{display:block;font-size:.82rem;font-weight:700;margin:0 0 5px}
+.visit .fld label i{display:block;font-size:.72rem;color:var(--soft);font-weight:400;font-style:normal;
+  margin-top:1px;line-height:1.35}
+.visit .fld input,.visit .fld textarea{font:inherit;font-size:.95rem;width:100%;padding:8px 10px;
+  border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);
+  resize:vertical;line-height:1.4}
+.visit .fld textarea{min-height:62px}
+.visit .fld.lit input,.visit .fld.lit textarea{outline:2px solid var(--accent);background:var(--accent-soft)}
+.visit .fld.gap label{color:var(--warn)}
+.visit .fld{scroll-margin-top:90px}
+.drafted{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px;background:var(--bg)}
+.drafted h3{margin:0 0 2px;font-size:.96rem}
+.drafted .sub{font-size:.78rem;color:var(--soft);margin:0 0 10px}
+.drafted .body{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;
+  font-size:.93rem;white-space:pre-line;margin:0 0 10px}
+.drafted .body.none{color:var(--soft);font-style:italic}
+.fromline{font-size:.78rem;color:var(--soft);margin:0 0 6px}
+.froms{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}
+.froms button{appearance:none;font:inherit;font-size:.76rem;font-weight:700;padding:4px 9px;
+  border-radius:999px;border:1px solid var(--line);background:var(--accent-soft);color:var(--accent);cursor:pointer}
+.froms button:hover{text-decoration:underline}
+.approw{display:flex;gap:8px;flex-wrap:wrap}
+.approw button.apprbtn{appearance:none;font:inherit;font-size:.9rem;font-weight:700;padding:9px 14px;
+  border-radius:10px;cursor:pointer;background:var(--accent);color:var(--on-accent);border:1px solid var(--accent)}
+.approw button.apprbtn:disabled{opacity:.4;cursor:default}
+.gapbox{background:var(--warn-soft);color:var(--warn);border:1px solid var(--line);border-radius:10px;
+  padding:9px 11px;font-size:.84rem;font-weight:600;margin:0 0 10px}
+.okbox{background:var(--accent-soft);color:var(--accent);border:1px solid var(--line);border-radius:10px;
+  padding:9px 11px;font-size:.86rem;font-weight:600;margin:10px 0 0}
+.okbox button{appearance:none;font:inherit;font-size:.82rem;font-weight:700;padding:5px 11px;border-radius:9px;
+  border:1px solid var(--accent);background:var(--card);color:var(--accent);cursor:pointer;margin-inline-start:8px}
 .sure{font-size:.86rem;margin:0}
 .sure dt{font-weight:700;margin:0 0 2px}
 .sure dd{margin:0 0 11px;color:var(--soft)}
@@ -205,6 +241,7 @@ table.n td b{color:var(--accent)}
 <div class="tabs" role="tablist">
   <button role="tab" id="t-tenant" aria-controls="p-tenant" aria-selected="true">דייר</button>
   <button role="tab" id="t-desk" aria-controls="p-desk" aria-selected="false">משרד<span class="dot" id="deskdot" hidden></span></button>
+  <button role="tab" id="t-report" aria-controls="p-report" aria-selected="false">הדוח השבועי</button>
   <button role="tab" id="t-num" aria-controls="p-num" aria-selected="false">מה זה חוסך</button>
   <button role="tab" id="t-docs" aria-controls="p-docs" aria-selected="false">מסמכים</button>
   <button role="tab" id="t-how" aria-controls="p-how" aria-selected="false">איך זה עובד</button>
@@ -237,6 +274,37 @@ table.n td b{color:var(--accent)}
       <div><b id="n-saved">0</b><span>דקות שנשמרו</span></div>
     </div>
     <p class="srcline" id="savedline">הדקות נספרות לפי המספרים שבלשונית ״מה זה חוסך״: כל תשובה שיש לה מקור הופכת מהקלדה לאישור.</p>
+  </div>
+</section>
+
+<!-- REPORT -->
+<section id="p-report" role="tabpanel" aria-labelledby="t-report" hidden>
+  <div class="card">
+    <h2>העובדות של הביקור</h2>
+    <p class="hint">שאלה 4 בשיחה: חוץ משאלות דיירים, איזו עבודה חוזרת כל שבוע ואוכלת הכי הרבה שעות. רושמים את העובדות פעם אחת, כאן.</p>
+    <div class="visit" id="visit"></div>
+    <p class="srcline">שדה ריק לא מייצר שורה. העדר רישום הוא לא קביעה שלא נמצא כלום, ולכן הבוט לא כותב ״לא נמצאו ליקויים״ אם לא רשמתם את זה.</p>
+  </div>
+
+  <div class="card">
+    <h2>שלושת הטקסטים שחוזרים כל שבוע</h2>
+    <p class="hint">כולם נכתבים מהשדות שלמעלה, ומשום מקום אחר. לחצו על שם שדה כדי לראות מאיפה שורה באה.</p>
+    <div id="drafts"></div>
+    <div class="tally">
+      <div><b id="n-lines">0</b><span>שורות שנכתבו</span></div>
+      <div><b id="n-gaps">0</b><span>שורות שלא נכתבו</span></div>
+      <div><b id="n-upd">0</b><span>עדכונים שאושרו</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>מי חותם</h2>
+    <ul class="plain">
+      <li><b>הדוח הוא מסמך מקצועי.</b> הבוט מנסח טיוטה מהעובדות שרשמתם. המפקח עובר, מתקן וחותם.</li>
+      <li><b>העדכון לדיירים יוצא רק אחרי אישור</b>, כמו כל תשובה בלשונית ״משרד״.</li>
+      <li><b>הטקסט לגט-סטטוס מועלה בידיים</b>, כמו היום. הבוט לא מתחבר למערכת ולא מעלה כלום בשמכם.</li>
+      <li><b>העדכון שאושר הופך למקור.</b> הוא נכנס ללשונית ״מסמכים״, ומאותו רגע הבוט יכול לענות ממנו לדיירים.</li>
+    </ul>
   </div>
 </section>
 
@@ -280,6 +348,28 @@ table.n td b{color:var(--accent)}
     <p class="hint">שלב 3 בשיחה: להחזיר להם את המספר שלהם במשפט אחד.</p>
     <div class="say" id="sayit"></div>
     <button class="cpy" id="saycopy" type="button">העתק</button>
+  </div>
+
+  <div class="card">
+    <h2>הרגל השני: המסמכים החוזרים</h2>
+    <p class="hint">אותו חשבון, על העבודה שבלשונית ״הדוח השבועי״. שאלה 4 בשיחה היא זו שמחליפה את המספרים האלה בשלהם.</p>
+    <span class="srcchip sample" id="docchip">נתוני דוגמה</span>
+    <div class="nums">
+      <div><label for="dnum">מסמכים חוזרים בשבוע<i>דוחות פיקוח, עדכונים, פרוטוקולים</i></label>
+        <input id="dnum" type="number" min="0" step="1" value="30" inputmode="numeric"></div>
+      <div><label for="dmin">דקות לכתיבת אחד<i>מאפס, כמו היום</i></label>
+        <input id="dmin" type="number" min="0" step="1" value="25" inputmode="numeric"></div>
+      <div><label for="drev">דקות לבדיקה ולחתימה<i>על טיוטה מוכנה. הנחה שלנו</i></label>
+        <input id="drev" type="number" min="0" step="1" value="10" inputmode="numeric"></div>
+    </div>
+    <table class="n">
+      <thead><tr><th>מצב</th><th>שעות בשבוע</th><th>שעות בחודש</th><th>עלות בחודש</th><th>נחסך בחודש</th></tr></thead>
+      <tbody id="docrows"></tbody>
+    </table>
+    <p class="srcline" id="docline"></p>
+    <div class="say" id="saydoc"></div>
+    <button class="cpy" id="doccopy" type="button">העתק</button>
+    <div class="pay" id="bothline"></div>
   </div>
 
   <div class="card">
@@ -377,7 +467,7 @@ table.n td b{color:var(--accent)}
 </section>
 
 <footer class="foot">
-  <b>Atidilabs</b> · הבוט של הבניין · הדגמה, נתוני דוגמה · לילה 2/5
+  <b>Atidilabs</b> · הבוט של הבניין · הדגמה, נתוני דוגמה · לילה 3/5
 </footer>
 
 </div>
@@ -436,7 +526,7 @@ var $ = function(id){ return document.getElementById(id); };
 var state = { pending:null, asked:[], tally:{auto:0, edit:0, human:0}, editing:false };
 
 /* ---------- tabs ---------- */
-var TABS = ["tenant","desk","num","docs","how"];
+var TABS = ["tenant","desk","report","num","docs","how"];
 function show(name){
   TABS.forEach(function(n){
     var t = $("t-"+n), p = $("p-"+n);
@@ -452,9 +542,15 @@ TABS.forEach(function(n){
 
 /* ---------- project name ---------- */
 var DEFAULT_PROJ = "בניין לדוגמה, רחוב הדוגמה 12";
+function projName(){
+  var v = $("proj").value;
+  return (v && v.trim()) ? v.trim() : DEFAULT_PROJ;
+}
 function setProj(v){
-  var name = (v && v.trim()) ? v.trim() : DEFAULT_PROJ;
-  $("barproj").textContent = name;
+  $("barproj").textContent = (v && v.trim()) ? v.trim() : DEFAULT_PROJ;
+  /* the tenant update names the building, so a new project name redraws it.
+     Guarded: setProj also runs before FIELDS is evaluated. */
+  if(typeof FIELDS !== "undefined"){ renderDrafts(); }
 }
 $("proj").addEventListener("input", function(){
   setProj(this.value);
@@ -629,6 +725,265 @@ function finish(){
 }
 
 
+/* ---------- the repeated document ----------
+   Night 3. Question 4 on the call card (26.11.2026, section 4) asks what
+   repeated work eats the most hours besides tenant questions, and names
+   reports, protocols and specs. The supervisor records the facts of one
+   visit once; the three texts that repeat every week are drafted from those
+   facts and from nothing else.
+
+   The rule the screen exists to prove: a line with an empty field is not
+   written. Absence of a record is not a statement that nothing was found,
+   so the bot never writes "no defects were found" on its own. */
+
+var FIELDS = [
+  { id:"v-date",  label:"תאריך הביקור",         val:"26.11.2026" },
+  { id:"v-who", long:true,   label:"מי נכח חוץ מהמפקח",     val:"מנהל העבודה מטעם הקבלן" },
+  { id:"v-check", long:true, label:"מה נבדק",              val:"יציקת קירות מרתף, צירים 7 עד 9" },
+  { id:"v-find",  label:"הממצא",                val:"תקין" },
+  { id:"v-prev", long:true,  label:"הליקוי מהביקור הקודם",  val:"כיסוי הברזל בעמוד ג-2, תוקן ונבדק" },
+  { id:"v-new", long:true,   label:"ליקוי חדש",            val:"",
+    hint:"ריק בכוונה. מלאו, וראו את השורה נכנסת לשלוש הטיוטות" },
+  { id:"v-due",   label:"מועד לתיקון הליקוי",    val:"" },
+  { id:"v-sched", long:true, label:"מצב לוח הזמנים",        val:"עיכוב של כארבעה שבועות" },
+  { id:"v-why", long:true,   label:"סיבת העיכוב",          val:"המתנה לאישור יועץ בטיחות לתוכנית הדיפון" },
+  { id:"v-next",  label:"מועד הביקור הבא",       val:"3.12.2026" }
+];
+
+var DRAFTS = [
+  { id:"d-report", title:"דוח פיקוח שבועי", sub:"טיוטה. המפקח עובר, מתקן וחותם.",
+    lines:[
+      { need:["v-date"],           t:function(f){ return "ביקור באתר בוצע ב-" + f["v-date"] + "."; } },
+      { need:["v-who"],            t:function(f){ return "נכחו: המפקח, " + f["v-who"] + "."; } },
+      { need:["v-check","v-find"], t:function(f){ return "נבדק: " + f["v-check"] + ". הממצא: " + f["v-find"] + "."; } },
+      { need:["v-prev"],           t:function(f){ return "הליקוי מהביקור הקודם: " + f["v-prev"] + "."; } },
+      { need:["v-new","v-due"],    t:function(f){ return "נמצא ליקוי חדש: " + f["v-new"] + ". נשלחה דרישת תיקון לקבלן, מועד לביצוע " + f["v-due"] + "."; } },
+      { need:["v-sched","v-why"],  t:function(f){ return "לוח הזמנים: " + f["v-sched"] + ". הסיבה הרשומה: " + f["v-why"] + "."; } },
+      { need:["v-next"],           t:function(f){ return "מועד הביקור הבא: " + f["v-next"] + "."; } }
+    ]},
+  { id:"d-tenant", title:"עדכון לדיירים", sub:"בשפה של דייר. יוצא רק אחרי אישור.", approve:true,
+    lines:[
+      { need:["v-date"],           t:function(f){ return "עדכון מהביקור ב-" + f["v-date"] + " ב" + projName() + "."; } },
+      { need:["v-check","v-find"], t:function(f){ return "בביקור נבדק: " + f["v-check"] + ". הממצא: " + f["v-find"] + "."; } },
+      { need:["v-prev"],           t:function(f){ return "הליקוי שדווח בביקור הקודם: " + f["v-prev"] + "."; } },
+      { need:["v-new","v-due"],    t:function(f){ return "נמצא ליקוי חדש: " + f["v-new"] + ". הקבלן נדרש לתקן עד " + f["v-due"] + "."; } },
+      { need:["v-sched","v-why"],  t:function(f){ return "לוח הזמנים: " + f["v-sched"] + ". הסיבה: " + f["v-why"] + "."; } },
+      { need:["v-next"],           t:function(f){ return "הביקור הבא: " + f["v-next"] + ". עדכון נוסף יישלח אחריו."; } }
+    ]},
+  { id:"d-gs", title:"טקסט לגט-סטטוס", sub:"העלאה ידנית, כמו היום. הבוט לא מתחבר למערכת.",
+    lines:[
+      { need:["v-date","v-check","v-find"], t:function(f){ return f["v-date"] + ". נבדק: " + f["v-check"] + ". הממצא: " + f["v-find"] + "."; } },
+      { need:["v-sched"],                   t:function(f){ return "לוח זמנים: " + f["v-sched"] + "."; } },
+      { need:["v-next"],                    t:function(f){ return "הביקור הבא: " + f["v-next"] + "."; } }
+    ]}
+];
+
+var LIVE_DOC = "live";          /* the approved update, once it exists */
+var updCount = 0;
+
+function labelOf(id){
+  for(var i = 0; i < FIELDS.length; i++){ if(FIELDS[i].id === id){ return FIELDS[i].label; } }
+  return id;
+}
+function fieldVals(){
+  var f = {};
+  FIELDS.forEach(function(x){
+    var el = $(x.id);
+    f[x.id] = el ? el.value.trim() : "";
+  });
+  return f;
+}
+
+function buildVisit(){
+  var box = $("visit");
+  if(!box){ return; }
+  box.textContent = "";
+  FIELDS.forEach(function(x){
+    var d = document.createElement("div");
+    d.className = "fld";
+    d.id = "F-" + x.id;
+    var lab = document.createElement("label");
+    lab.setAttribute("for", x.id);
+    lab.textContent = x.label;
+    if(x.hint){
+      var i = document.createElement("i");
+      i.textContent = x.hint;
+      lab.appendChild(i);
+    }
+    var inp;
+    if(x.long){
+      inp = document.createElement("textarea");
+      inp.rows = 2;
+    } else {
+      inp = document.createElement("input");
+      inp.type = "text";
+    }
+    inp.id = x.id;
+    inp.value = x.val;
+    inp.addEventListener("input", function(){ renderDrafts(); });
+    d.appendChild(lab);
+    d.appendChild(inp);
+    box.appendChild(d);
+  });
+}
+
+/* Build one draft out of the fields. A line whose fields are not all filled
+   is skipped and reported, never guessed. */
+function draftOf(def, f){
+  var written = [], gaps = {}, used = {};
+  def.lines.forEach(function(ln){
+    var missing = ln.need.filter(function(id){ return !f[id]; });
+    if(missing.length){
+      missing.forEach(function(id){ gaps[id] = true; });
+      return;
+    }
+    ln.need.forEach(function(id){ used[id] = true; });
+    written.push(ln.t(f));
+  });
+  return { text:written.join("\n"), lines:written,
+           gaps:Object.keys(gaps), used:Object.keys(used) };
+}
+
+function renderDrafts(){
+  var box = $("drafts");
+  if(!box){ return; }
+  var f = fieldVals(), nLines = 0, nGaps = 0;
+  box.textContent = "";
+
+  FIELDS.forEach(function(x){
+    var w = $("F-" + x.id);
+    if(w){ w.classList.remove("lit"); }
+  });
+
+  DRAFTS.forEach(function(def){
+    var d = draftOf(def, f);
+    nLines += d.lines.length;
+    nGaps  += def.lines.length - d.lines.length;
+
+    var card = document.createElement("div");
+    card.className = "drafted";
+    card.id = def.id;
+
+    var h = document.createElement("h3");
+    h.textContent = def.title;
+    card.appendChild(h);
+    var sb = document.createElement("p");
+    sb.className = "sub";
+    sb.textContent = def.sub;
+    card.appendChild(sb);
+
+    var body = document.createElement("div");
+    body.className = "body" + (d.lines.length ? "" : " none");
+    body.textContent = d.lines.length ? d.text : "אין אף שדה מלא, ולכן אין טיוטה.";
+    card.appendChild(body);
+
+    if(d.used.length){
+      var fl = document.createElement("p");
+      fl.className = "fromline";
+      fl.textContent = "מאיפה זה בא:";
+      card.appendChild(fl);
+      var fr = document.createElement("div");
+      fr.className = "froms";
+      d.used.forEach(function(id){
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = labelOf(id);
+        b.addEventListener("click", function(){ jumpToField(id); });
+        fr.appendChild(b);
+      });
+      card.appendChild(fr);
+    }
+
+    if(d.gaps.length){
+      var g = document.createElement("div");
+      g.className = "gapbox";
+      g.textContent = "שורה שלא נכתבה, כי חסר: " + d.gaps.map(labelOf).join(" · ");
+      card.appendChild(g);
+    }
+
+    if(def.approve){
+      var acts = document.createElement("div");
+      acts.className = "approw";
+      var go = document.createElement("button");
+      go.type = "button";
+      go.className = "apprbtn";
+      go.id = "updgo";
+      go.textContent = updCount ? "אישור העדכון מחדש" : "אישור ושליחה לדיירים";
+      go.disabled = !d.lines.length;
+      go.addEventListener("click", function(){ approveUpdate(); });
+      acts.appendChild(go);
+      card.appendChild(acts);
+
+      if(updCount){
+        var okb = document.createElement("div");
+        okb.className = "okbox";
+        okb.id = "updok";
+        okb.textContent = "העדכון אושר ונכנס למסמכים. מעכשיו הבוט עונה ממנו לדיירים.";
+        var open = document.createElement("button");
+        open.type = "button";
+        open.id = "updopen";
+        open.textContent = "פתחו את המסמך";
+        open.addEventListener("click", function(){ jumpToSource({doc:LIVE_DOC, line:0}); });
+        okb.appendChild(open);
+        card.appendChild(okb);
+      }
+    }
+
+    box.appendChild(card);
+  });
+
+  $("n-lines").textContent = nLines;
+  $("n-gaps").textContent  = nGaps;
+  $("n-upd").textContent   = updCount;
+
+  FIELDS.forEach(function(x){
+    var w = $("F-" + x.id);
+    if(w){ if(f[x.id]){ w.classList.remove("gap"); } else { w.classList.add("gap"); } }
+  });
+}
+
+function jumpToField(id){
+  show("report");
+  FIELDS.forEach(function(x){
+    var w = $("F-" + x.id);
+    if(w){ w.classList.remove("lit"); }
+  });
+  var box = $("F-" + id);
+  if(box){
+    box.classList.add("lit");
+    if(box.scrollIntoView){ box.scrollIntoView({block:"center"}); }
+  }
+}
+
+/* The approved update becomes a source document, and the bot can answer a
+   new tenant question from it. That is the whole point of the screen: one
+   set of facts, written once, feeding both directions. */
+function approveUpdate(){
+  var f = fieldVals();
+  var d = draftOf(DRAFTS[1], f);
+  if(!d.lines.length){ return; }
+
+  var when = (f["v-date"] || "ללא תאריך") + " · המשרד";
+  var doc = { id:LIVE_DOC, title:"עדכון לדיירים, אושר בהדגמה", when:when, lines:d.lines };
+  var at = -1;
+  for(var i = 0; i < DOCS.length; i++){ if(DOCS[i].id === LIVE_DOC){ at = i; } }
+  if(at === -1){ DOCS.push(doc); } else { DOCS[at] = doc; }
+
+  var q = { q:"מה קרה בביקור האחרון?", a:d.text,
+            src:{ doc:LIVE_DOC, line:0,
+                  label:"עדכון לדיירים " + (f["v-date"] || "") + ", שורה 1" } };
+  var qat = -1;
+  for(var j = 0; j < QUESTIONS.length; j++){ if(QUESTIONS[j].fromUpdate){ qat = j; } }
+  q.fromUpdate = true;
+  if(qat === -1){ QUESTIONS.push(q); } else { QUESTIONS[qat] = q; }
+
+  updCount++;
+  renderDocs();
+  renderDrafts();
+  renderChips();
+  renderNum();
+}
+
 /* ---------- the number ----------
    Night 2. The office side of the same thread, counted.
    The month formula is first-number's, unchanged (52/12 weeks, round then
@@ -780,6 +1135,88 @@ function renderNum(){
   }
 
   renderSavedMinutes(m);
+  renderDoc(m);
+}
+
+/* ---------- the second leak: the repeated documents ----------
+   Same arithmetic as the first leg and as first-number: round the hours to
+   one decimal, then multiply by the rate, so every row checks by hand.
+   The review-and-sign minutes are OUR assumption until question 4 replaces
+   them, and the page says so. */
+var DOCIDS = ["dnum","dmin","drev"];
+var docTouched = false;
+
+function docModel(){
+  var n = nv("dnum"), mn = nv("dmin"), rv = nv("drev"), rate = nv("qrate");
+  function row(label, week, note){
+    var hours = r1(week * WEEKS);
+    return { label:label, note:note, week:r1(week), hours:hours,
+             cost:Math.round(hours * rate) };
+  }
+  var rows = [ row("היום", n * (mn/60), "כל מסמך נכתב מאפס"),
+               row("עם טיוטה מהעובדות", n * (rv/60), "המפקח עובר, מתקן וחותם") ];
+  rows[1].saved = rows[0].cost - rows[1].cost;
+  return { n:n, mn:mn, rv:rv, rate:rate, rows:rows, saved:rows[1].saved };
+}
+
+function renderDoc(m1){
+  if(!$("docrows")){ return; }
+  var d = docModel();
+
+  $("docchip").textContent = docTouched ? "המספרים שלהם" : "נתוני דוגמה";
+  $("docchip").className = "srcchip " + (docTouched ? "theirs" : "sample");
+
+  var tb = $("docrows");
+  tb.textContent = "";
+  d.rows.forEach(function(r, i){
+    var tr = document.createElement("tr");
+    if(i === 0){ tr.className = "dim"; }
+    function td(txt, cls, sub){
+      var c = document.createElement("td");
+      if(cls){ c.className = cls; }
+      c.textContent = txt;
+      if(sub){ var sm = document.createElement("small"); sm.textContent = sub; c.appendChild(sm); }
+      return c;
+    }
+    tr.appendChild(td(r.label, "", r.note));
+    tr.appendChild(td(h1(r.week), "num"));
+    tr.appendChild(td(h1(r.hours), "num"));
+    tr.appendChild(td(nis(r.cost), "num"));
+    var last = document.createElement("td");
+    last.className = "num";
+    if(i === 0){ last.textContent = "—"; }
+    else { var bb = document.createElement("b"); bb.textContent = nis(r.saved); last.appendChild(bb); }
+    tr.appendChild(last);
+    tb.appendChild(tr);
+  });
+
+  var warn = (d.saved <= 0 && d.n > 0 && d.mn > 0)
+    ? "לפי המספרים האלה הטיוטה לא חוסכת כלום, כי הבדיקה לוקחת כמו הכתיבה. אל תמכרו את זה. "
+    : "";
+  $("docline").textContent = warn +
+    h1(d.n) + " מסמכים, " + h1(d.mn) + " דקות ו-" + h1(d.rv) +
+    " דקות הם נתוני דוגמה עד שתכתבו את שלכם. שאלה 4 בשיחה היא זו שמחליפה אותם. " +
+    "זמן הבדיקה והחתימה הוא הנחה שלנו, ולא נמדד אצל אף אחד.";
+
+  $("saydoc").textContent = docSentence(d);
+
+  var both = $("bothline");
+  var wk = r1(m1.rows[0].week + d.rows[0].week);
+  var cost = m1.rows[0].cost + d.rows[0].cost;
+  both.textContent =
+    "שני הרגלים יחד, היום: כ-" + h1(wk) + " שעות בשבוע וכ-" + nis(cost) + " בחודש.\n" +
+    "אלה שתי דליפות שונות. הפיילוט על בניין אחד נוגע רק בשאלות הדיירים. " +
+    "אל תחברו את שתיהן למחיר אחד.";
+}
+
+function docSentence(d){
+  return "לפי מה שאמרתם: כ-" + h1(d.n) + " מסמכים חוזרים בשבוע, כ-" + h1(d.mn) +
+    " דקות כל אחד.\n" +
+    "זה כ-" + h1(d.rows[0].week) + " שעות בשבוע, כ-" + h1(d.rows[0].hours) +
+    " שעות בחודש, כ-" + nis(d.rows[0].cost) + " בחודש.\n" +
+    "אם הבוט מנסח את הטיוטה מהעובדות שרשמתם, והמפקח רק עובר וחותם, נשארות כ-" +
+    h1(d.rows[1].week) + " שעות בשבוע.\n" +
+    "זמן הבדיקה הוא הנחה שלנו. המספר שלכם מחליף אותו.";
 }
 
 /* the desk's own counter: what the approvals handled so far already saved */
@@ -840,17 +1277,32 @@ NUMIDS.forEach(function(id){
   });
 });
 
-$("saycopy").addEventListener("click", function(){
-  var btn = this, txt = $("sayit").textContent;
-  function done(){
-    btn.textContent = "הועתק";
-    btn.className = "cpy done";
-    setTimeout(function(){ btn.textContent = "העתק"; btn.className = "cpy"; }, 1600);
-  }
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(txt).then(done, function(){ fallback(txt, done); });
-  } else { fallback(txt, done); }
+DOCIDS.forEach(function(id){
+  var el = $(id);
+  if(!el){ return; }
+  el.addEventListener("input", function(){
+    docTouched = true;
+    renderNum();
+  });
 });
+
+function wireCopy(btnId, srcId){
+  var btn = $(btnId);
+  if(!btn){ return; }
+  btn.addEventListener("click", function(){
+    var txt = $(srcId).textContent;
+    function done(){
+      btn.textContent = "הועתק";
+      btn.className = "cpy done";
+      setTimeout(function(){ btn.textContent = "העתק"; btn.className = "cpy"; }, 1600);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ fallback(txt, done); });
+    } else { fallback(txt, done); }
+  });
+}
+wireCopy("saycopy", "sayit");
+wireCopy("doccopy", "saydoc");
 function fallback(txt, cb){
   var ta = document.createElement("textarea");
   ta.value = txt;
@@ -904,6 +1356,14 @@ function jumpToSource(src){
 /* ---------- reset ---------- */
 $("reset").addEventListener("click", function(){
   state = { pending:null, asked:[], tally:{auto:0, edit:0, human:0}, editing:false };
+  /* the approved update is part of the demo session: it goes too, so the
+     next run starts from the same three documents as the first one. */
+  for(var i = DOCS.length - 1; i >= 0; i--){ if(DOCS[i].id === LIVE_DOC){ DOCS.splice(i, 1); } }
+  for(var j = QUESTIONS.length - 1; j >= 0; j--){ if(QUESTIONS[j].fromUpdate){ QUESTIONS.splice(j, 1); } }
+  updCount = 0;
+  buildVisit();
+  renderDrafts();
+  renderDocs();
   $("thread").textContent = "";
   $("n-auto").textContent = "0";
   $("n-edit").textContent = "0";
@@ -920,6 +1380,8 @@ function seed(){
   bubble("b", "שלום, כאן הבניין שלי. אפשר לשאול כאן כל שאלה על הפרויקט. תשובה מגיעה אחרי שאדם מהמשרד מאשר אותה.", "המשרד");
 }
 
+buildVisit();
+renderDrafts();
 renderChips();
 renderDesk();
 renderDocs();
