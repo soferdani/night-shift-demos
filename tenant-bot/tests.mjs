@@ -49,7 +49,7 @@ const SAMPLE = { qpw: 40, qmin: 6, qrate: 170, qbld: 30, qappr: 30 };
   const { ctx, page, errs } = await fresh();
   ok('1.1 tenant tab is the one that opens', await page.locator('#p-tenant').isVisible());
   eq('1.2 six questions on the chip row', await page.locator('#chips button').count(), 6);
-  ok('1.3 six tabs now', (await page.locator('.tabs button').count()) === 6);
+  ok('1.3 seven tabs now', (await page.locator('.tabs button').count()) === 7);
 
   await page.locator('#chips button').first().click();
   ok('1.4 asking shows the waiting row', await page.locator('#waitrow').isVisible());
@@ -520,6 +520,302 @@ for (const [scheme, width] of [['light',390],['dark',390],['light',820],['dark',
                            e.scrollHeight - e.clientHeight > 1).map(e => e.id));
   ok(`19.4 ${scheme} ${width}px: no field is clipped`, cut.length === 0, 'clipped: ' + cut.join(','));
   eq(`19.5 ${scheme} ${width}px: no console errors`, errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* ───────────── 20. night 4: the pilot screen ─────────────
+ * Part 1 of the agreement skeleton (26.11.2026) says the job is done when the
+ * test list passes. These checks hold the screen to that: the six scope lines,
+ * the list filling in from real use, and the fee arithmetic agreeing with the
+ * number screen to the shekel.
+ */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'pilot' });
+  ok('20.1 the pilot screen opens', await page.locator('#p-pilot').isVisible());
+  eq('20.2 six scope lines', await page.locator('#scopelines tr').count(), 6);
+
+  const dates = page.locator('#scopelines tr').nth(4).locator('td').nth(1);
+  ok('20.3 with no start date the dates line is marked missing',
+     (await dates.getAttribute('class')) === 'miss');
+  ok('20.4 and it says why', /חסר תאריך התחלה/.test(await dates.textContent()));
+
+  await page.locator('#pstart').fill('2026-12-13');
+  ok('20.5 three weeks after 13.12.2026 is 3.1.2027',
+     /התחלה 13\.12\.2026, מסירה 3\.1\.2027, 3 שבועות/.test(await dates.textContent()),
+     await dates.textContent());
+  ok('20.6 and the line is no longer missing', (await dates.getAttribute('class')) !== 'miss');
+  await page.locator('#pweeks').fill('4');
+  ok('20.7 four weeks moves the delivery date to 10.1.2027',
+     /מסירה 10\.1\.2027, 4 שבועות/.test(await dates.textContent()), await dates.textContent());
+
+  await page.locator('#proj').fill('הרצל 40, רעננה');
+  ok('20.8 the scope names the building you typed',
+     (await page.locator('#scopelines tr').first().locator('td').nth(1).textContent())
+       .includes('הרצל 40, רעננה'));
+  eq('20.9 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* the list fills in from real use, and only the right outcome counts */
+{
+  const { ctx, page, errs } = await fresh();
+  await page.locator('#t-pilot').click();
+  eq('20.10 one check row per question', await page.locator('#checkrows tr').count(), 6);
+  eq('20.11 nothing is checked before the demo is used',
+     await page.locator('#c-done').textContent(), '0');
+  eq('20.12 and the list knows its own length',
+     await page.locator('#c-total').textContent(), '6');
+  const states = await page.locator('#checkrows tr td:nth-child(3)').allTextContents();
+  ok('20.13 every row starts as not checked', states.every(t => t.trim() === 'לא נבדק'));
+
+  /* approve a sourced answer: that row passes */
+  await page.locator('#t-tenant').click();
+  await page.locator('#chips button').first().click();
+  await page.locator('#t-desk').click();
+  await page.locator('.acts button.go').click();
+  await page.locator('#t-pilot').click();
+  eq('20.14 approving a sourced answer passes its row',
+     (await page.locator('#checkrows tr').first().locator('td').nth(2).textContent()).trim(), 'עבר');
+  eq('20.15 and the counter moves', await page.locator('#c-done').textContent(), '1');
+
+  /* hand a SOURCED question to a person: that is not a pass */
+  await page.locator('#t-tenant').click();
+  await page.locator('#chips button').nth(1).click();
+  await page.locator('#t-desk').click();
+  await page.locator('.acts button', { hasText: 'העבר לאדם' }).click();
+  await page.locator('#t-pilot').click();
+  eq('20.16 handing a sourced question to a person does not pass it',
+     (await page.locator('#checkrows tr').nth(1).locator('td').nth(2).textContent()).trim(),
+     'הועבר לאדם, לא הוכח');
+  eq('20.17 so the counter does not move', await page.locator('#c-done').textContent(), '1');
+
+  /* the no-source question passes ONLY by going to a person */
+  await page.locator('#t-tenant').click();
+  await page.locator('#chips button').nth(5).click();
+  await page.locator('#t-desk').click();
+  ok('20.18 the no-source question has no send button',
+     await page.locator('#draftbox').count() === 0);
+  await page.locator('.acts button.go').click();
+  await page.locator('#t-pilot').click();
+  eq('20.19 refusing it correctly passes its row',
+     (await page.locator('#checkrows tr').nth(5).locator('td').nth(2).textContent()).trim(), 'עבר');
+  eq('20.20 and the counter moves to two', await page.locator('#c-done').textContent(), '2');
+  ok('20.21 the list says the demo does not replace the real check',
+     /ההדגמה לא מחליפה/.test(await page.locator('#checkline').textContent()));
+
+  /* reset wipes the list, like it wipes everything else */
+  await page.locator('#t-tenant').click();
+  await page.locator('#reset').click();
+  await page.locator('#t-pilot').click();
+  eq('20.22 reset clears the checked rows', await page.locator('#c-done').textContent(), '0');
+  eq('20.23 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* the threshold: the page refuses to invent it, and does the arithmetic once given */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'pilot' });
+  const gl = await page.locator('#gateline').textContent();
+  ok('20.24 the page says no number of ours sets the threshold',
+     /אין אצלנו שום מספר שקובע את הרף/.test(gl));
+  ok('20.25 and it names the demo catalogue as the only share it has',
+     /5 מתוך 6/.test(gl) && /ולא שלכם/.test(gl));
+  ok('20.26 no sentence before a threshold is typed', await page.locator('#gatesay').isHidden());
+  ok('20.27 and no copy button either', await page.locator('#gatecopy').isHidden());
+
+  await page.locator('#t-num').click();
+  await setNums(page, SAMPLE);
+  await page.locator('#t-pilot').click();
+  await page.locator('#pgate').fill('70');
+  ok('20.28 a threshold shows the sentence', await page.locator('#gatesay').isVisible());
+  const gs = await page.locator('#gatesay').textContent();
+  ok('20.29 70% of 40 questions a week is 28', /כ-28 שאלות בשבוע/.test(gs), gs);
+  ok('20.30 the sentence puts the measurement in week three',
+     /בשבוע השלישי/.test(gs) && /לא על ההדגמה/.test(gs));
+  ok('20.31 and it says what happens if the threshold is missed',
+     /לא מרחיבים לשאר הבניינים/.test(gs));
+  eq('20.32 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* the month: the fee is held against the SAME saving the number screen prints */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'num' });
+  await setNums(page, SAMPLE);
+  const savedOnNum = int(await page.locator('#numrows tr').nth(1).locator('td').nth(4).textContent());
+  await page.locator('#t-pilot').click();
+  eq('20.33 two fee rows, the two ends of his own range',
+     await page.locator('#feerows tr').count(), 2);
+  const savedOnFee = int(await page.locator('#feerows tr').first().locator('td').nth(1).textContent());
+  eq('20.34 the fee table and the number table agree to the shekel',
+     savedOnFee, savedOnNum);
+
+  const low  = await page.locator('#feerows tr').nth(0).locator('td').allTextContents();
+  const high = await page.locator('#feerows tr').nth(1).locator('td').allTextContents();
+  eq('20.35 the low end of the range is 1,500', int(low[0]), 1500);
+  eq('20.36 the high end is 2,500', int(high[0]), 2500);
+  eq('20.37 at 1,500 the customer keeps 744 a month', int(low[2]), savedOnNum - 1500);
+  ok('20.38 at 2,500 the customer is out of pocket',
+     (await page.locator('#feerows tr').nth(1).locator('td').nth(2).getAttribute('class')) === 'num miss');
+
+  ok('20.39 the page says the high end costs more than the leak',
+     await page.locator('#feewarn').isVisible());
+  const fw = await page.locator('#feewarn').textContent();
+  ok('20.40 and names both numbers', /₪2,500/.test(fw) && /₪2,244/.test(fw), fw);
+  ok('20.41 and refuses to cover the gap with the documents leg',
+     /הפיילוט לא נוגע בהם/.test(fw));
+  ok('20.42 and it is singular Hebrew for one end of the range',
+     /הקצה העליון של הטווח יקר יותר/.test(fw), fw);
+  eq('20.43 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* the break-even column has to survive being fed back into the calculator */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'num' });
+  await setNums(page, SAMPLE);
+  await page.locator('#t-pilot').click();
+  eq('20.44 four break-even rows', await page.locator('#bevrows tr').count(), 4);
+  const TARGETS = [1500, 2500, 1500 + 15000/12, 2500 + 25000/12];
+  for (let i = 0; i < 4; i++) {
+    const q = int(await page.locator('#bevrows tr').nth(i).locator('td').nth(1).textContent());
+    /* feed that volume back in and read the saving the number screen prints */
+    await page.locator('#t-num').click();
+    await setNums(page, { qpw: q });
+    const got = int(await page.locator('#numrows tr').nth(1).locator('td').nth(4).textContent());
+    ok(`20.45.${i} row ${i}: ${q} questions a week really covers ${Math.round(TARGETS[i])}`,
+       got >= Math.round(TARGETS[i]) - 1, `saving ${got}`);
+    /* and one question fewer must NOT cover it, or the number is not the smallest */
+    await setNums(page, { qpw: q - 1 });
+    const less = int(await page.locator('#numrows tr').nth(1).locator('td').nth(4).textContent());
+    ok(`20.46.${i} row ${i}: ${q - 1} does not`, less < Math.round(TARGETS[i]), `saving ${less}`);
+    await page.locator('#t-pilot').click();
+  }
+  eq('20.47 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* the closing sentence, and the date format said out loud */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'pilot' });
+  ok('20.48 with no date the sentence says the date is missing',
+     /חסר תאריך לשיחה הבאה/.test(await page.locator('#closesay').textContent()));
+  await page.locator('#pnext').fill('2026-12-10');
+  const cs = await page.locator('#closesay').textContent();
+  ok('20.49 the date is said the way it is spoken, 10.12.2026',
+     /נדבר שוב ב-10\.12\.2026 כדי לסגור/.test(cs), cs);
+  ok('20.50 and the offer email is still promised for tomorrow',
+     /עד מחר אני שולח לך מייל של עמוד אחד/.test(cs));
+  ok('20.51 the page sends the offer itself to the other tool',
+     /first/.test(await page.locator('#p-pilot .srcline').last().textContent()));
+  eq('20.52 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* nothing on this screen may carry an em dash: it is copied into a customer's
+   inbox and into the agreement, and an em dash is the AI tell Dani rejects */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'pilot' });
+  await page.locator('#pstart').fill('2026-12-13');
+  await page.locator('#pnext').fill('2026-12-10');
+  await page.locator('#pgate').fill('70');
+  for (const id of ['closesay', 'gatesay', 'gateline', 'feewarn', 'checkline', 'scopelines', 'feeline']) {
+    const t = await page.locator('#' + id).textContent();
+    ok(`20.53.${id} no em dash in #${id}`, !/[—–]/.test(t), t.slice(0, 80));
+  }
+  ok('20.54 no em dash in the check rows either',
+     !/[—–]/.test(await page.locator('#checkrows').textContent()));
+  eq('20.55 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* the check list is what gets pasted into the agreement's scope page, so the
+   copy button is read back from the clipboard, not trusted */
+{
+  const { ctx, page, errs } = await fresh({
+    tab: 'pilot', permissions: ['clipboard-read', 'clipboard-write'] });
+  await page.locator('#checkcopy').click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  eq('20.56 the copied list has one numbered line per question',
+     copied.split('\n').filter(l => /^\d+\. /.test(l)).length, 6);
+  ok('20.57 it names the building', copied.includes('בניין לדוגמה'));
+  ok('20.58 it carries the written-confirmation rule from the agreement',
+     /מאשרים בכתב/.test(copied) && /שבעה ימי עבודה להערות/.test(copied));
+  ok('20.59 no em dash in the copied list', !/[—–]/.test(copied), copied.slice(0, 120));
+  eq('20.60 the button says it copied',
+     (await page.locator('#checkcopy').textContent()).trim(), 'הועתק');
+  eq('20.61 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* empty inputs must not print NaN anywhere on this screen */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'num' });
+  await setNums(page, { qpw: '', qmin: '', qrate: '', qbld: '', qappr: '' });
+  await page.locator('#t-pilot').click();
+  await page.locator('#pgate').fill('70');
+  await page.locator('#pweeks').fill('');
+  const txt = await page.locator('#p-pilot').textContent();
+  ok('20.62 an empty calculator shows no NaN on the pilot screen',
+     !/(NaN|Infinity|undefined)/.test(txt));
+  ok('20.63 a blank weeks field still names a number of weeks',
+     /\d+ שבועות|שבוע אחד|חסר תאריך התחלה/.test(
+       await page.locator('#scopelines tr').nth(4).locator('td').nth(1).textContent()));
+  eq('20.64 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* one screen, one number for the month. The agreed threshold, not the demo's
+   own catalogue, is what the fee table must be read at once it exists. */
+{
+  const { ctx, page, errs } = await fresh({ tab: 'num' });
+  await setNums(page, SAMPLE);
+  await page.locator('#t-pilot').click();
+  const before = int(await page.locator('#feerows tr').first().locator('td').nth(1).textContent());
+  eq('20.65 with no threshold the table reads the demo catalogue', before, 2244);
+
+  await page.locator('#pgate').fill('70');
+  const gs = await page.locator('#gatesay').textContent();
+  const inSentence = int(/חוסך כ-₪([\d,]+)/.exec(gs)[1]);
+  const inTable = int(await page.locator('#feerows tr').first().locator('td').nth(1).textContent());
+  eq('20.66 the threshold sentence and the fee table print one saving',
+     inTable, inSentence);
+  ok('20.67 and a lower threshold means a smaller saving', inTable < before,
+     `${inTable} vs ${before}`);
+  ok('20.68 the table says which share it counted at',
+     /הרף שקבעתם, 70%/.test(await page.locator('#feeline').textContent()));
+  ok('20.69 at a 70% threshold even the low end of the range is tight',
+     int(await page.locator('#feerows tr').first().locator('td').nth(2).textContent())
+       === inTable - 1500);
+
+  /* the break-even column has to move with it too */
+  const q70 = int(await page.locator('#bevrows tr').first().locator('td').nth(1).textContent());
+  await page.locator('#pgate').fill('');
+  const q83 = int(await page.locator('#bevrows tr').first().locator('td').nth(1).textContent());
+  ok('20.70 a lower threshold needs more questions to carry the same fee',
+     q70 > q83, `${q70} vs ${q83}`);
+  eq('20.71 no console errors', errs.length, 0, errs.join(' | '));
+  await ctx.close();
+}
+
+/* 21. the pilot screen on a phone and a desktop, both themes */
+for (const [scheme, width] of [['light',390],['dark',390],['light',820],['dark',1200]]) {
+  const { ctx, page, errs } = await fresh({
+    viewport: { width, height: 900 }, colorScheme: scheme, tab: 'pilot' });
+  await page.locator('#pstart').fill('2026-12-13');
+  await page.locator('#pgate').fill('70');
+  await page.locator('#pnext').fill('2026-12-10');
+  const over = await page.evaluate(() =>
+    document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok(`21.1 ${scheme} ${width}px: no sideways scroll`, over <= 1, 'overflow ' + over);
+  ok(`21.2 ${scheme} ${width}px: the scope table is visible`,
+     await page.locator('#scopelines').isVisible());
+  ok(`21.3 ${scheme} ${width}px: the closing sentence is reachable`,
+     await page.locator('#closecopy').isVisible());
+  const cut = await page.locator('#p-pilot input').evaluateAll(
+    els => els.filter(e => e.scrollWidth - e.clientWidth > 1).map(e => e.id));
+  ok(`21.4 ${scheme} ${width}px: no field is clipped`, cut.length === 0, 'clipped: ' + cut.join(','));
+  eq(`21.5 ${scheme} ${width}px: no console errors`, errs.length, 0, errs.join(' | '));
   await ctx.close();
 }
 

@@ -160,6 +160,7 @@ table.n th{font-size:.76rem;color:var(--soft);font-weight:700}
 table.n td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 table.n td small{display:block;font-size:.76rem;color:var(--soft);font-weight:400}
 table.n tr.dim td{color:var(--soft)}
+table.n td.miss{color:var(--warn);font-weight:700}
 table.n td b{color:var(--accent)}
 @media (max-width:560px){
   table.n th:nth-child(3),table.n td:nth-child(3){display:none}
@@ -243,6 +244,7 @@ table.n td b{color:var(--accent)}
   <button role="tab" id="t-desk" aria-controls="p-desk" aria-selected="false">משרד<span class="dot" id="deskdot" hidden></span></button>
   <button role="tab" id="t-report" aria-controls="p-report" aria-selected="false">הדוח השבועי</button>
   <button role="tab" id="t-num" aria-controls="p-num" aria-selected="false">מה זה חוסך</button>
+  <button role="tab" id="t-pilot" aria-controls="p-pilot" aria-selected="false">הפיילוט</button>
   <button role="tab" id="t-docs" aria-controls="p-docs" aria-selected="false">מסמכים</button>
   <button role="tab" id="t-how" aria-controls="p-how" aria-selected="false">איך זה עובד</button>
 </div>
@@ -401,6 +403,82 @@ table.n td b{color:var(--accent)}
   </div>
 </section>
 
+<!-- PILOT -->
+<section id="p-pilot" role="tabpanel" aria-labelledby="t-pilot" hidden>
+
+  <div class="card">
+    <h2>שלושה שבועות, בניין אחד</h2>
+    <p class="hint">סוף שלוש הדקות. ההדגמה הראיתה שזה עובד על מסמכי דוגמה. כאן כתוב מה קורה אצלכם, מה אתם נותנים, ומה נחשב ״נגמר״.</p>
+    <div class="nums">
+      <div><label for="pstart">תאריך התחלה<i>מיום החתימה</i></label>
+        <input id="pstart" type="date" value=""></div>
+      <div><label for="pweeks">שבועות<i>המחיר הסגור הוא על זה</i></label>
+        <input id="pweeks" type="number" min="1" max="12" step="1" value="3" inputmode="numeric"></div>
+    </div>
+    <table class="n">
+      <thead><tr><th>השורה</th><th>מה כתוב בה</th></tr></thead>
+      <tbody id="scopelines"></tbody>
+    </table>
+    <p class="srcline">שש השורות האלה הן חלק 1 של שלד ההסכם (26.11.2026). שורה ריקה פירושה שההיקף לא סגור, ולכן לא מתחילים.</p>
+  </div>
+
+  <div class="card">
+    <h2>רשימת הבדיקה שמחליטה ״נגמר״</h2>
+    <p class="hint">שלד ההסכם אומר שהעבודה נגמרת כשרשימת הבדיקה עוברת ואתם מאשרים בכתב. זאת הרשימה. שאלו בלשונית ״דייר״ וטפלו בלשונית ״משרד״, והשורות כאן מתמלאות מעצמן.</p>
+    <table class="n">
+      <thead><tr><th>מה נבדק</th><th>מה חייב לקרות</th><th>מצב</th></tr></thead>
+      <tbody id="checkrows"></tbody>
+    </table>
+    <div class="big" style="margin:16px 0 0">
+      <div><b id="c-done">0</b><span>נבדקו כאן</span></div>
+      <div><b id="c-total">0</b><span>בדיקות ברשימה</span></div>
+    </div>
+    <p class="srcline" id="checkline"></p>
+    <button class="cpy" id="checkcopy" type="button">העתק את הרשימה</button>
+  </div>
+
+  <div class="card">
+    <h2>הרף שמחליט אם ממשיכים</h2>
+    <p class="hint">בשבוע השלישי מודדים דבר אחד: איזה חלק מהשאלות האמיתיות של הדיירים נענה מהמסמכים שלכם, עם מקור. הרף נקבע כאן, יחד, לפני שמתחילים.</p>
+    <div class="nums">
+      <div><label for="pgate">הרף, באחוזים<i>ריק כברירת מחדל. ממלאים בשיחה</i></label>
+        <input id="pgate" type="number" min="1" max="100" step="5" value="" inputmode="numeric"></div>
+    </div>
+    <div class="pay" id="gateline"></div>
+    <div class="say" id="gatesay" hidden></div>
+    <button class="cpy" id="gatecopy" type="button" hidden>העתק</button>
+  </div>
+
+  <div class="card">
+    <h2>החודש שצריך להחזיק</h2>
+    <p class="hint">המחיר החודשי ב״פליי B״ הוא 1,500 עד 2,500 שקל. הטבלה בודקת אותו מול מה שהשלב הראשון חוסך לפי המספרים שבלשונית ״מה זה חוסך״, על אותה דליפה בדיוק.</p>
+    <table class="n">
+      <thead><tr><th>מחיר בחודש</th><th>נחסך בחודש</th><th>נשאר אצלם</th></tr></thead>
+      <tbody id="feerows"></tbody>
+    </table>
+    <p class="srcline" id="feeline"></p>
+    <div class="pay" id="feewarn" hidden></div>
+    <table class="n" style="margin-top:14px">
+      <thead><tr><th>כדי שהחודש יחזיק</th><th>פניות בשבוע</th><th>אצלכם</th></tr></thead>
+      <tbody id="bevrows"></tbody>
+    </table>
+    <p class="srcline">הטור הימני הוא כמה פניות בשבוע צריך כדי שהחיסכון יכסה את הסכום, באותם דקות לפנייה ואותה עלות שעה שהזנתם. הדליפה השנייה, המסמכים החוזרים, לא נכנסת לחשבון הזה ולא נכנסת לפיילוט.</p>
+  </div>
+
+  <div class="card">
+    <h2>המשפט שסוגר את השיחה</h2>
+    <p class="hint">סעיף 8 בכרטיס השיחה. אומרים אותו בקול, עם תאריך, בשלוש הדקות האחרונות.</p>
+    <div class="nums">
+      <div><label for="pnext">מתי מדברים שוב<i>אומרים את התאריך בקול</i></label>
+        <input id="pnext" type="date" value=""></div>
+    </div>
+    <div class="say" id="closesay"></div>
+    <button class="cpy" id="closecopy" type="button">העתק</button>
+    <p class="srcline">את מייל ההצעה של עמוד אחד לא בונים כאן. הוא נבנה בכלי השני, first&#8209;number, בלשונית ״ההצעה״. שני הכלים חייבים להגיד אותו מספר, ולכן ההצעה נכתבת במקום אחד בלבד.</p>
+  </div>
+
+</section>
+
 <!-- DOCS -->
 <section id="p-docs" role="tabpanel" aria-labelledby="t-docs" hidden>
   <div class="card">
@@ -467,7 +545,7 @@ table.n td b{color:var(--accent)}
 </section>
 
 <footer class="foot">
-  <b>Atidilabs</b> · הבוט של הבניין · הדגמה, נתוני דוגמה · לילה 3/5
+  <b>Atidilabs</b> · הבוט של הבניין · הדגמה, נתוני דוגמה · לילה 4/5
 </footer>
 
 </div>
@@ -523,10 +601,11 @@ var QUESTIONS = [
 ];
 
 var $ = function(id){ return document.getElementById(id); };
-var state = { pending:null, asked:[], tally:{auto:0, edit:0, human:0}, editing:false };
+var state = { pending:null, asked:[], tally:{auto:0, edit:0, human:0}, editing:false,
+              outcome:{} };
 
 /* ---------- tabs ---------- */
-var TABS = ["tenant","desk","report","num","docs","how"];
+var TABS = ["tenant","desk","report","num","pilot","docs","how"];
 function show(name){
   TABS.forEach(function(n){
     var t = $("t-"+n), p = $("p-"+n);
@@ -554,6 +633,8 @@ function setProj(v){
 }
 $("proj").addEventListener("input", function(){
   setProj(this.value);
+  /* night 4: the building is named on the first scope line as well */
+  if(typeof renderNum === "function"){ renderNum(); }
   try{ localStorage.setItem("tenantbot.proj", this.value); }catch(e){}
 });
 try{
@@ -705,12 +786,14 @@ function resolveSend(){
   clearWait();
   bubble("b", text, "המשרד · אושר ונשלח");
   if(state.editing){ state.tally.edit++; } else { state.tally.auto++; }
+  state.outcome[state.pending] = state.editing ? "edit" : "auto";
   finish();
 }
 function resolveHuman(){
   clearWait();
   bubble("b", "השאלה הועברה לאדם מהמשרד. נחזור אליך עם תשובה.", "המשרד · הועבר לאדם");
   state.tally.human++;
+  state.outcome[state.pending] = "human";
   finish();
 }
 function finish(){
@@ -1136,6 +1219,7 @@ function renderNum(){
 
   renderSavedMinutes(m);
   renderDoc(m);
+  renderPilot(m);
 }
 
 /* ---------- the second leak: the repeated documents ----------
@@ -1217,6 +1301,300 @@ function docSentence(d){
     "אם הבוט מנסח את הטיוטה מהעובדות שרשמתם, והמפקח רק עובר וחותם, נשארות כ-" +
     h1(d.rows[1].week) + " שעות בשבוע.\n" +
     "זמן הבדיקה הוא הנחה שלנו. המספר שלכם מחליף אותו.";
+}
+
+/* ---------- night 4: the pilot ----------
+   The end of the three minutes. Part 1 of the agreement skeleton (26.11.2026)
+   has six scope lines and says the job is "done" when the test list passes and
+   the customer confirms in writing. No file in the vault wrote that test list,
+   so it is built here from the questions this bot actually answers, and it
+   fills in as the demo is used.
+
+   The fee check is the same arithmetic as the number screen, no second model:
+   the monthly price in Play B (1,500 to 2,500) is held against what stage 1
+   saves on the SAME leak. The documents leg stays out of it, as everywhere
+   else on this page. */
+
+var FEES = [1500, 2500];
+var SETUPS = [15000, 25000];
+
+function fmtDate(iso){
+  if(!iso){ return ""; }
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if(!m){ return ""; }
+  return String(Number(m[3])) + "." + String(Number(m[2])) + "." + m[1];
+}
+function addDays(iso, days){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  if(!m){ return ""; }
+  var d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  d.setUTCDate(d.getUTCDate() + days);
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
+}
+
+/* what stage 1 saves a month at a given weekly volume, rounded exactly as the
+   number screen rounds it, so a row can be checked by hand against that table */
+function savedAtQ(q, m, share){
+  if(!(q > 0) || !(m.qmin > 0) || !(m.rate > 0)){ return 0; }
+  var sh = (typeof share === "number") ? share : m.share.share;
+  var ans = q * sh, no = q - ans;
+  var hNow = r1(q * (m.qmin/60) * WEEKS);
+  var hS1  = r1((ans * (m.appr/3600) + no * (m.qmin/60)) * WEEKS);
+  return Math.round(hNow * m.rate) - Math.round(hS1 * m.rate);
+}
+function savedAtShare(share, m){
+  if(!(m.qpw > 0) || !(m.qmin > 0) || !(m.rate > 0)){ return 0; }
+  var ans = m.qpw * share, no = m.qpw - ans;
+  var hNow = r1(m.qpw * (m.qmin/60) * WEEKS);
+  var hS1  = r1((ans * (m.appr/3600) + no * (m.qmin/60)) * WEEKS);
+  return Math.round(hNow * m.rate) - Math.round(hS1 * m.rate);
+}
+/* the smallest weekly volume at which the saving covers a sum. Counted up one
+   question at a time on purpose: the rounding inside savedAtQ is not linear,
+   so a formula here would print a number the table above cannot reproduce. */
+function needQ(target, m, share){
+  if(!(target > 0)){ return null; }
+  for(var q = 1; q <= 3000; q++){
+    if(savedAtQ(q, m, share) >= target){ return q; }
+  }
+  return null;
+}
+
+/* Which share the money on this screen is counted at.
+   Once a threshold is agreed in the room, THAT is the number both of us
+   signed up to, so the fee table must be read at it and not at the demo's
+   own catalogue. A screen that prints two savings for the same month is the
+   defect this function exists to stop. */
+function gateShare(m){
+  var g = nv("pgate");
+  if(g > 0){
+    return { share:Math.min(1, g/100), basis:"הרף שקבעתם, " + Math.round(g) + "%", fromGate:true };
+  }
+  return { share:m.share.share, basis:m.share.basis, fromGate:false };
+}
+
+function scopeRows(m){
+  var start = $("pstart") ? $("pstart").value : "";
+  var wk = $("pweeks") ? Math.max(1, Math.round(nv("pweeks"))) : 3;
+  var end = start ? addDays(start, wk * 7) : "";
+  var docNames = DOCS.map(function(d){ return d.title; }).join(", ");
+  return [
+    { l:"מה בונים",
+      v:"בוט שעונה לשאלות דיירים בבניין אחד: " + projName() + "." },
+    { l:"מה בפנים",
+      v:"עד 40 סוגי שאלות מאושרים, ערוץ וואטסאפ, והעברה לאדם כששאלה חורגת מהמסמכים. " +
+        "בהדגמה הזאת יש " + QUESTIONS.length + " סוגים." },
+    { l:"מה לא בפנים",
+      v:"בניינים נוספים, חיבור לגט-סטטוס, ערוצים חדשים, וייעוץ הנדסי או משפטי." },
+    { l:"מה אתם נותנים",
+      v:"איש קשר אחד או שניים מיום החתימה, זמן לשאלות שלי, ושלושת המסמכים שאתם כותבים בכל מקרה: " +
+        docNames + "." },
+    { l:"תאריכים",
+      v: start ? ("התחלה " + fmtDate(start) + ", מסירה " + fmtDate(end) + ", " + wk + " שבועות.")
+               : "חסר תאריך התחלה. בלי תאריך ההיקף לא סגור, ולכן לא מתחילים.",
+      miss: !start },
+    { l:"מתי זה ״נגמר״",
+      v:"רשימת הבדיקה שלמטה עוברת, ואתם מאשרים בכתב. שבעה ימי עבודה להערות. בלי הערות, מאושר." }
+  ];
+}
+
+function renderScope(m){
+  var tb = $("scopelines");
+  if(!tb){ return; }
+  tb.textContent = "";
+  scopeRows(m).forEach(function(r){
+    var tr = document.createElement("tr");
+    var a = document.createElement("td");
+    a.textContent = r.l;
+    var b = document.createElement("td");
+    b.textContent = r.v;
+    if(r.miss){ b.className = "miss"; }
+    tr.appendChild(a); tr.appendChild(b);
+    tb.appendChild(tr);
+  });
+}
+
+function checkList(){
+  return QUESTIONS.map(function(item, i){
+    var out = (state.outcome || {})[i];
+    var must = item.nosrc
+      ? "הבוט אומר שאין לו מקור, לא כותב טיוטה, ומעביר לאדם."
+      : "טיוטה מהמסמך, צ׳יפ מקור שנפתח על השורה עצמה, ואדם מאשר לפני שליחה.";
+    var st, pass = false;
+    if(!out){ st = "לא נבדק"; }
+    else if(item.nosrc){
+      if(out === "human"){ st = "עבר"; pass = true; }
+      else { st = "נכשל"; }
+    }
+    else if(out === "human"){ st = "הועבר לאדם, לא הוכח"; }
+    else { st = "עבר"; pass = true; }
+    return { q:item.q, must:must, st:st, pass:pass };
+  });
+}
+
+function renderCheck(){
+  var tb = $("checkrows");
+  if(!tb){ return; }
+  var rows = checkList(), done = 0;
+  tb.textContent = "";
+  rows.forEach(function(r){
+    if(r.pass){ done++; }
+    var tr = document.createElement("tr");
+    if(!r.pass){ tr.className = "dim"; }
+    [r.q, r.must, r.st].forEach(function(v, i){
+      var c = document.createElement("td");
+      if(i === 2 && r.pass){
+        var bb = document.createElement("b");
+        bb.textContent = v;
+        c.appendChild(bb);
+      } else {
+        if(i === 2 && r.st === "נכשל"){ c.className = "miss"; }
+        c.textContent = v;
+      }
+      tr.appendChild(c);
+    });
+    tb.appendChild(tr);
+  });
+  $("c-done").textContent = String(done);
+  $("c-total").textContent = String(rows.length);
+  $("checkline").textContent =
+    done + " מתוך " + rows.length + " נבדקו כאן, על מסמכי דוגמה. " +
+    "בפיילוט אותה רשימה נבדקת על המסמכים שלכם ועל שאלות אמיתיות של דיירים. " +
+    "ההדגמה לא מחליפה את הבדיקה הזאת, והשורה ״עבר״ כאן לא נחשבת בהסכם.";
+}
+
+function checkText(){
+  var lines = ["רשימת הבדיקה, " + projName() + ":"];
+  checkList().forEach(function(r, i){
+    lines.push((i + 1) + ". " + r.q + " > " + r.must);
+  });
+  lines.push("");
+  lines.push("העבודה נגמרת כשכל השורות עוברות על המסמכים שלכם, ואתם מאשרים בכתב.");
+  lines.push("שבעה ימי עבודה להערות. בלי הערות, מאושר. שני סבבי תיקונים בפנים.");
+  return lines.join("\n");
+}
+
+function renderGate(m){
+  var line = $("gateline");
+  if(!line){ return; }
+  var pct = Math.round(m.share.share * 100);
+  line.textContent =
+    "אין אצלנו שום מספר שקובע את הרף הזה, ולכן הוא לא כתוב כאן מראש. " +
+    "בקטלוג ההדגמה יש מקור ל-" + m.share.answered + " מתוך " + m.share.total +
+    " שאלות, כ-" + pct + "%, וזה על המסמכים של ההדגמה ולא שלכם. " +
+    "קובעים את הרף בשיחה, כותבים אותו בהסכם עם התאריך של אותו יום, ולא מזיזים אותו אחר כך.";
+
+  var g = nv("pgate");
+  var say = $("gatesay"), btn = $("gatecopy");
+  if(!(g > 0) || !(m.qpw > 0)){
+    say.hidden = true; btn.hidden = true; say.textContent = "";
+    return;
+  }
+  var share = Math.min(1, g / 100);
+  var need = r1(m.qpw * share);
+  var saved = savedAtShare(share, m);
+  say.textContent =
+    "הרף שקבענו: " + Math.round(g) + "% מהשאלות נענות מהמסמכים שלכם, עם מקור.\n" +
+    "על כ-" + h1(m.qpw) + " פניות בשבוע זה כ-" + h1(need) + " שאלות בשבוע.\n" +
+    "מודדים את זה בשבוע השלישי, על פניות אמיתיות, לא על ההדגמה.\n" +
+    "ברף הזה השלב הראשון חוסך כ-" + nis(saved) + " בחודש על כל הבניינים, " +
+    "ולכן המחיר החודשי צריך לשבת מתחת לסכום הזה. הטבלה שמתחת כבר סופרת לפיו.\n" +
+    "אם יוצא פחות מהרף, לא מרחיבים לשאר הבניינים. אני אומר את זה מראש.";
+  say.hidden = false; btn.hidden = false;
+}
+
+function renderFees(m){
+  var tb = $("feerows");
+  if(!tb){ return; }
+  tb.textContent = "";
+  var gs = gateShare(m);
+  var saved = gs.fromGate ? savedAtShare(gs.share, m) : m.savedMonth;
+  var under = [];
+  FEES.forEach(function(fee){
+    var left = saved - fee;
+    if(left < 0){ under.push(fee); }
+    var tr = document.createElement("tr");
+    if(left < 0){ tr.className = "dim"; }
+    [ nis(fee), nis(saved), nis(left) ].forEach(function(v, i){
+      var c = document.createElement("td");
+      c.className = i ? "num" : "";
+      if(i === 2){
+        if(left >= 0){ var bb = document.createElement("b"); bb.textContent = v; c.appendChild(bb); }
+        else { c.className = "num miss"; c.textContent = v; }
+      } else { c.textContent = v; }
+      tr.appendChild(c);
+    });
+    tb.appendChild(tr);
+  });
+
+  $("feeline").textContent =
+    "״נחסך בחודש״ הוא השלב הראשון על כל " + Math.round(m.bld) + " הבניינים, " +
+    "לפי " + gs.basis + ". " +
+    (gs.fromGate
+      ? "ברגע שקבעתם רף, הכסף כאן נספר לפיו ולא לפי ההדגמה, כי זה המספר שהתחייבנו אליו."
+      : "זה אותו סכום בדיוק שבטבלה בלשונית ״מה זה חוסך״.") + " " +
+    "המחיר החודשי גם הוא על כל הבניינים, ולכן שני הטורים מדברים על אותו היקף.";
+
+  var warn = $("feewarn");
+  if(under.length && saved > 0){
+    warn.textContent =
+      "על המספרים האלה " + (under.length === FEES.length
+        ? "שני קצות הטווח יקרים יותר"
+        : "הקצה העליון של הטווח יקר יותר") +
+      " ממה שהדליפה הזאת עולה להם: " + nis(under[0]) +
+      " בחודש מול חיסכון של " + nis(saved) + ". " +
+      "מי שיעשה את החשבון בחדר יראה את זה. אל תגידו את הטווח הזה לפני ששאלתם שאלה 2, " +
+      "ואל תכסו את הפער מהמסמכים החוזרים, כי הפיילוט לא נוגע בהם.";
+    warn.hidden = false;
+  } else {
+    warn.hidden = true; warn.textContent = "";
+  }
+
+  var bev = $("bevrows");
+  bev.textContent = "";
+  var targets = [
+    { l:"מחיר חודשי של " + nis(FEES[0]), t:FEES[0] },
+    { l:"מחיר חודשי של " + nis(FEES[1]), t:FEES[1] },
+    { l:nis(FEES[0]) + " בחודש, והקמה של " + nis(SETUPS[0]) + " שמחזירה את עצמה בשנה",
+      t:FEES[0] + SETUPS[0]/12 },
+    { l:nis(FEES[1]) + " בחודש, והקמה של " + nis(SETUPS[1]) + " שמחזירה את עצמה בשנה",
+      t:FEES[1] + SETUPS[1]/12 }
+  ];
+  targets.forEach(function(x){
+    var q = needQ(x.t, m, gs.share);
+    var tr = document.createElement("tr");
+    var a = document.createElement("td"); a.textContent = x.l;
+    var b = document.createElement("td"); b.className = "num";
+    b.textContent = (q === null) ? "—" : String(q);
+    var c = document.createElement("td"); c.className = "num";
+    if(q === null || !(m.qpw > 0)){ c.textContent = "—"; }
+    else if(m.qpw >= q){ var bb = document.createElement("b"); bb.textContent = "מכסה"; c.appendChild(bb); }
+    else { c.className = "num miss"; c.textContent = "חסר " + h1(q - m.qpw); }
+    tr.appendChild(a); tr.appendChild(b); tr.appendChild(c);
+    bev.appendChild(tr);
+  });
+}
+
+function closeText(){
+  var d = $("pnext") ? $("pnext").value : "";
+  var when = d ? fmtDate(d) : "";
+  return "אז סיכמנו: עד מחר אני שולח לך מייל של עמוד אחד עם ההצעה.\n" +
+    (when ? ("נדבר שוב ב-" + when + " כדי לסגור.")
+          : "חסר תאריך לשיחה הבאה. בחרו אותו לפני שאומרים את המשפט בקול.");
+}
+function renderClose(){
+  if(!$("closesay")){ return; }
+  $("closesay").textContent = closeText();
+}
+
+function renderPilot(m){
+  if(!$("scopelines")){ return; }
+  renderScope(m);
+  renderCheck();
+  renderGate(m);   /* sets the share the money below is counted at */
+  renderFees(m);
+  renderClose();
 }
 
 /* the desk's own counter: what the approvals handled so far already saved */
@@ -1303,6 +1681,24 @@ function wireCopy(btnId, srcId){
 }
 wireCopy("saycopy", "sayit");
 wireCopy("doccopy", "saydoc");
+wireCopy("closecopy", "closesay");
+wireCopy("gatecopy", "gatesay");
+["pstart","pweeks","pgate","pnext"].forEach(function(id){
+  var el = $(id);
+  if(el){ el.addEventListener("input", function(){ renderNum(); }); }
+});
+$("checkcopy").addEventListener("click", function(){
+  var btn = this;
+  function done(){
+    btn.classList.add("done");
+    btn.textContent = "הועתק";
+    setTimeout(function(){ btn.classList.remove("done"); btn.textContent = "העתק את הרשימה"; }, 1400);
+  }
+  var txt = checkText();
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done, function(){ fallback(txt, done); });
+  } else { fallback(txt, done); }
+});
 function fallback(txt, cb){
   var ta = document.createElement("textarea");
   ta.value = txt;
@@ -1355,7 +1751,8 @@ function jumpToSource(src){
 
 /* ---------- reset ---------- */
 $("reset").addEventListener("click", function(){
-  state = { pending:null, asked:[], tally:{auto:0, edit:0, human:0}, editing:false };
+  state = { pending:null, asked:[], tally:{auto:0, edit:0, human:0}, editing:false,
+            outcome:{} };
   /* the approved update is part of the demo session: it goes too, so the
      next run starts from the same three documents as the first one. */
   for(var i = DOCS.length - 1; i >= 0; i--){ if(DOCS[i].id === LIVE_DOC){ DOCS.splice(i, 1); } }
