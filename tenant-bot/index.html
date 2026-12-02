@@ -219,6 +219,53 @@ table.n td b{color:var(--accent)}
 .sure{font-size:.86rem;margin:0}
 .sure dt{font-weight:700;margin:0 0 2px}
 .sure dd{margin:0 0 11px;color:var(--soft)}
+/* their own document (night 5) */
+.dz{border:1px dashed var(--line);border-radius:12px;padding:12px;background:var(--bg);margin:0 0 12px}
+.dz.over{border-color:var(--accent);background:var(--accent-soft)}
+.dz textarea{font:inherit;font-size:.92rem;width:100%;min-height:118px;padding:10px;
+  border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);
+  resize:vertical;line-height:1.5}
+.dz .tiny{font-size:.78rem;color:var(--soft);margin:9px 0 0;display:flex;gap:9px;
+  align-items:center;flex-wrap:wrap}
+.dz input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.pick{appearance:none;font:inherit;font-size:.8rem;font-weight:700;padding:5px 12px;
+  border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.pick:hover{border-color:var(--accent)}
+.askrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.askrow input{font:inherit;font-size:.98rem;flex:1;min-width:190px;padding:9px 11px;
+  border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.askrow button{appearance:none;font:inherit;font-size:.9rem;font-weight:700;padding:9px 15px;
+  border-radius:10px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);
+  color:var(--on-accent)}
+.askrow button:disabled{opacity:.4;cursor:default}
+.seeds{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 4px}
+.seeds button{appearance:none;font:inherit;font-size:.78rem;padding:4px 10px;border-radius:999px;
+  border:1px solid var(--line);background:var(--card);color:var(--soft);cursor:pointer;text-align:start}
+.seeds button:hover{border-color:var(--accent);color:var(--ink)}
+.seedlab{width:100%;margin:0 0 2px;font-size:.78rem;color:var(--soft)}
+.near{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+  font-size:.86rem;margin:0 0 12px}
+.near > b{display:block;margin:0 0 4px}
+.near ol{margin:6px 0 0;padding-inline-start:20px}
+.near li{margin:0 0 6px;color:var(--soft)}
+.near li span{color:var(--ink)}
+.quoted{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;
+  font-size:.93rem;margin:0 0 8px;white-space:pre-line}
+.quoted.ed[contenteditable="true"]{outline:2px solid var(--accent)}
+.mk{background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:0 2px;font-weight:700}
+.srcs{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 12px}
+.ownlog{margin:12px 0 0;font-size:.88rem}
+.ownlog table.n td.ok{color:var(--accent);font-weight:700}
+.ownlog table.n td.no{color:var(--stop);font-weight:700}
+.oacts{display:flex;gap:8px;flex-wrap:wrap}
+.oacts button{appearance:none;font:inherit;font-size:.9rem;font-weight:700;padding:9px 14px;
+  border-radius:10px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.oacts button.ogo{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.osrc{display:inline-block;font-size:.8rem;background:var(--accent-soft);color:var(--accent);
+  border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;font-weight:700}
+.osrc:hover{text-decoration:underline}
+.onosrc{background:var(--stop-soft);color:var(--stop);border-radius:10px;padding:10px 12px;
+  font-size:.88rem;margin:0 0 12px;font-weight:600}
 </style>
 </head>
 <body>
@@ -242,6 +289,7 @@ table.n td b{color:var(--accent)}
 <div class="tabs" role="tablist">
   <button role="tab" id="t-tenant" aria-controls="p-tenant" aria-selected="true">דייר</button>
   <button role="tab" id="t-desk" aria-controls="p-desk" aria-selected="false">משרד<span class="dot" id="deskdot" hidden></span></button>
+  <button role="tab" id="t-own" aria-controls="p-own" aria-selected="false">המסמך שלכם</button>
   <button role="tab" id="t-report" aria-controls="p-report" aria-selected="false">הדוח השבועי</button>
   <button role="tab" id="t-num" aria-controls="p-num" aria-selected="false">מה זה חוסך</button>
   <button role="tab" id="t-pilot" aria-controls="p-pilot" aria-selected="false">הפיילוט</button>
@@ -276,6 +324,69 @@ table.n td b{color:var(--accent)}
       <div><b id="n-saved">0</b><span>דקות שנשמרו</span></div>
     </div>
     <p class="srcline" id="savedline">הדקות נספרות לפי המספרים שבלשונית ״מה זה חוסך״: כל תשובה שיש לה מקור הופכת מהקלדה לאישור.</p>
+  </div>
+</section>
+
+<!-- THEIR OWN DOCUMENT (night 5) -->
+<section id="p-own" role="tabpanel" aria-labelledby="t-own" hidden>
+  <div class="card">
+    <h2>המסמך שלכם</h2>
+    <p class="hint">עד כאן הבוט ענה משלושה מסמכי דוגמה, שהתשובות עליהם נכתבו מראש. כאן הוא מקבל מסמך שהוא לא ראה: הדביקו טקסט של דוח, פרוטוקול או עדכון שלכם, ושאלו עליו שאלה.</p>
+    <div class="dz" id="dz">
+      <textarea id="owntext" placeholder="הדביקו כאן את הטקסט של המסמך. ב-Word: Ctrl+A, אחר כך Ctrl+C, ואז Ctrl+V כאן."></textarea>
+      <p class="tiny">או גררו לכאן קובץ.
+        <label class="pick" for="ownfile">בחרו קובץ</label>
+        <input type="file" id="ownfile" accept=".docx,.txt,.md,.text,.csv">
+        <span id="ownfname">docx · txt · md</span></p>
+    </div>
+    <div class="oacts">
+      <button class="go" id="ownread">קרא את המסמך</button>
+      <button id="ownclear">נקה</button>
+    </div>
+    <p class="srcline" id="ownstat">הטקסט נקרא בדפדפן הזה בלבד. הוא לא נשלח לשום מקום, לא נשמר, ונעלם ברענון הדף.</p>
+  </div>
+
+  <div class="card" id="ownaskcard" hidden>
+    <h2>שאלה על המסמך הזה</h2>
+    <p class="hint">כתבו שאלה כמו שדייר שואל. השתמשו במילים שמופיעות במסמך.</p>
+    <div class="askrow">
+      <input id="ownq" type="text" placeholder="למשל: מה מצב לוח הזמנים?">
+      <button id="ownask">שאל</button>
+    </div>
+    <div class="seeds" id="ownseeds"></div>
+    <div id="ownout"></div>
+    <div class="ownlog" id="ownlogbox" hidden>
+      <table class="n"><thead><tr><th>השאלה</th><th>מה קרה</th><th>מאיפה</th></tr></thead>
+        <tbody id="ownrows"></tbody></table>
+      <div class="tally">
+        <div><b id="o-src">0</b><span>נענו מהמסמך</span></div>
+        <div><b id="o-ref">0</b><span>סורבו, אין מקור</span></div>
+        <div><b id="o-hum">0</b><span>הועברו לאדם</span></div>
+      </div>
+      <p class="srcline" id="ownshare"></p>
+    </div>
+  </div>
+
+  <div class="card" id="owndoccard" hidden>
+    <h2>המסמך שהדבקתם</h2>
+    <p class="hint">כל שורה ממוספרת. צ׳יפ מקור מסמן כאן את השורה עצמה.</p>
+    <div id="owndoc"></div>
+  </div>
+
+  <div class="card">
+    <h2>מה המסך הזה מוכיח, ומה לא</h2>
+    <dl class="sure">
+      <dt>מוכיח: תשובה קשורה לשורה שאפשר לפתוח.</dt>
+      <dd>על מסמך שאף אחד לא הכין מראש, הבוט מראה את השורה שממנה הוא ענה. אם השורה לא עונה, רואים את זה מיד.</dd>
+      <dt>מוכיח: כשאין שורה, לא נכתבת תשובה.</dt>
+      <dd>הבוט אומר שאין לו מקור, מראה אילו שורות הוא בדק ודחה, ומציע להעביר לאדם. זה אותו כלל כמו בלשונית ״משרד״, רק על הנייר שלכם.</dd>
+      <dt>מוכיח: הוא לא מנסח מחדש מסמך שהוא לא מכיר.</dt>
+      <dd>על מסמכי הדוגמה יש תשובה בשפה של דייר, כי אדם כתב את הניסוח מראש. על המסמך שלכם הבוט מצטט את השורה כמו שהיא, ואתם מתקנים את הניסוח לפני האישור. הוא לא שם מילים בפה של הנייר שלכם.</dd>
+      <dt>לא מוכיח: את איכות ההתאמה.</dt>
+      <dd>כאן ההתאמה היא לפי מילים, בדפדפן, בלי שום חיבור לרשת. במוצר יש במקום הזה מודל שפה, שמבין גם ניסוח אחר לגמרי. אם המסך דחה שאלה שהמסמך כן עונה עליה, זאת ההתאמה של ההדגמה ולא המוצר. ההפך, תשובה שאין לה שורה, הוא הליקוי שחשוב לנו, ולכן יש צ׳יפ מקור על כל שורה.</dd>
+      <dt>לא מוכיח: את הרף.</dt>
+      <dd>שלוש שאלות בחדר הן לא מדידה. המספרים כאן לא נכנסים לחשבון בלשונית ״מה זה חוסך״. הרף נמדד בשבוע השלישי של הפיילוט, על תנועה אמיתית, כמו שכתוב בלשונית ״הפיילוט״.</dd>
+    </dl>
   </div>
 </section>
 
@@ -545,7 +656,7 @@ table.n td b{color:var(--accent)}
 </section>
 
 <footer class="foot">
-  <b>Atidilabs</b> · הבוט של הבניין · הדגמה, נתוני דוגמה · לילה 4/5
+  <b>Atidilabs</b> · הבוט של הבניין · הדגמה, נתוני דוגמה · לילה 5/5
 </footer>
 
 </div>
@@ -605,7 +716,7 @@ var state = { pending:null, asked:[], tally:{auto:0, edit:0, human:0}, editing:f
               outcome:{} };
 
 /* ---------- tabs ---------- */
-var TABS = ["tenant","desk","report","num","pilot","docs","how"];
+var TABS = ["tenant","desk","own","report","num","pilot","docs","how"];
 function show(name){
   TABS.forEach(function(n){
     var t = $("t-"+n), p = $("p-"+n);
@@ -1749,6 +1860,660 @@ function jumpToSource(src){
   }
 }
 
+/* ---------- their own document (night 5) ----------
+   Nights 1 to 4 answered from three documents a person wrote in advance: the
+   question, the answer and the source line were all decided by hand. That is
+   the one thing a room can discount. This screen takes a document the build
+   has never seen and does the same job on it — find the line that answers the
+   question, quote it, show it, and when no line answers, say so and name the
+   lines it rejected.
+
+   It matches words, not meaning. The product puts a language model here. What
+   this screen proves is the shape: an answer is bound to a line you can open,
+   nothing is written when no line is found, and the words from the question
+   that are missing from the document are named instead of papered over.
+
+   It never paraphrases a document it has not seen. It quotes the line as it
+   is, and a person fixes the wording. An invented sentence about their own
+   paper is the one defect that would cost the pilot.
+
+   Nothing is stored. The text lives in this variable until the page is
+   reloaded or cleared — a document from a previous office appearing in front
+   of the next one is the defect class night 2 shipped. */
+
+var own = { lines:[], toks:[], df:{}, title:"", log:[], tally:{src:0, ref:0, hum:0} };
+
+var STOP = ("של את עם אל זה זאת זו אני אתה אתם אתן הוא היא הם הן אנחנו אנו מה מי מתי איך איפה למה מדוע כמה האם " +
+  "יש אין לא כן גם רק כל כבר עוד אבל או אם כי אז מאוד לי לך לו לה לנו לכם אותי אותו אותה אצל אחרי לפני בין תוך " +
+  "בלי בשביל בגלל כדי היה היתה היו להיות שלי שלך שלו שלה שלנו שלכם אפשר צריך צריכים רוצה יכול עד מתוך נא בבקשה " +
+  "תודה שלום אנא ככה כך שם פה כאן עכשיו היום אשר כאשר לכן ואם וגם הזה הזאת אולי איזה באיזה מהו מהי לגבי בנוגע " +
+  "אודות בעניין אמור אמורים בעצם בכלל כמו ממש אחד אחת שתי שני יותר פחות הכי שוב עדיין כרגע בערך")
+  .split(" ");
+var STOPSET = {};
+
+/* Words that mean the same thing in this field, written by hand. In the
+   product a language model does this job; here it is a short list, and the
+   screen says so out loud. Nothing here is a guess about their documents —
+   these are the words a supervision report and a tenant actually use. */
+var ROOTS = {};
+var ROOTWORDS = [ ["עכב", "עיכוב עיכובים העיכוב מתעכב מתעכבת מתעכבים התעכבות עוכב איחור איחורים נדחה נדחתה דחייה"],
+  ["היתר","היתר ההיתר היתרים רישוי רישיון רשיון להיתר"],
+  ["פנוי","פינוי הפינוי לפינוי לפנות פנות מפנים יפנו נפנה פינויים"],
+  ["תחל", "מתחילים מתחיל תתחיל יתחילו להתחיל התחלה תחילת תחילה"],
+  ["בדיק","בדיקה בדיקת בדיקות בדקתם בדקנו בדקת נבדק נבדקה נבדקו לבדוק בודקים בדיקתם"],
+  ["ליקוי","ליקוי ליקויים הליקוי תקלה תקלות חריגה חריגות פגם פגמים"],
+  ["בנה",  "בנייה בניה בניית לבנות בונים נבנה בנו הבנייה הבניה"],
+  ["הרס",  "הריסה להרוס הורסים ההריסה"],
+  ["דייר", "דייר דיירים הדיירים לדיירים תושב תושבים"],
+  ["דירה", "דירה דירות הדירה לדירה"],
+  ["קבלן", "קבלן הקבלן קבלנים לקבלן"],
+  ["יזם",  "יזם היזם יזמים ליזם"],
+  ["פקח",  "מפקח המפקח מפקחים פיקוח הפיקוח"],
+  ["ועדה", "ועדה הוועדה הועדה לוועדה בוועדה ועדת"],
+  ["אסיפה","אסיפה אסיפת האסיפה אספה אסיפות"],
+  ["מועד", "מועד מועדים המועד תאריך תאריכים לתאריך"],
+  ["שכר",  "שכירות השכירות שכ"],
+  ["עורך", "עורך עוה עורכי"],
+  ["פרויקט","פרויקט פרוייקט הפרויקט הפרוייקט"],
+  ["עדכון","עדכון עדכונים העדכון לעדכן עודכן"]
+];
+
+var FINALS = { "ך":"כ", "ם":"מ", "ן":"נ", "ף":"פ", "ץ":"צ" };
+var PREFIX = { "ה":1, "ו":1, "ב":1, "ל":1, "מ":1, "כ":1, "ש":1 };
+var SUFFIX = ["ויות","יות","ים","ות","יה","יי","נו","כם","הם","ה","ת","י","ו","מ","נ"];
+
+/* one spelling of a word: no niqqud, no quote marks, final letters folded */
+function fold(w){
+  var out = "";
+  for(var i = 0; i < w.length; i++){
+    var c = w.charAt(i), code = w.charCodeAt(i);
+    if(code >= 0x0591 && code <= 0x05c7){ continue; }        /* niqqud */
+    if(c === "׳" || c === "״" || c === "'" || c === '"'){ continue; }
+    out += (FINALS[c] || c);
+  }
+  return out;
+}
+/* both tables are keyed by the folded spelling: a stopword or a root that
+   still carries a final letter form never matches a token, and the whole
+   entry is dead weight. Night 5 shipped that defect once, in its first
+   version, where ליקויים and האם were both unreachable. */
+STOP.forEach(function(w){ STOPSET[fold(w)] = 1; });
+ROOTWORDS.forEach(function(pair){
+  var root = fold(pair[0]);
+  pair[1].split(" ").forEach(function(w){ ROOTS[fold(w)] = root; });
+});
+
+function noPrefix(w){
+  if(w.length >= 4 && PREFIX[w.charAt(0)]){
+    var r = w.slice(1);
+    if(r.length >= 3){ return r; }
+  }
+  return w;
+}
+function noSuffix(w){
+  for(var i = 0; i < SUFFIX.length; i++){
+    var s = SUFFIX[i];
+    if(w.length - s.length >= 3 && w.slice(-s.length) === s){ return w.slice(0, -s.length); }
+  }
+  return w;
+}
+/* every spelling this word could share with another one. A leading particle
+   may also be the word's own first letter (ביקור, בדיקה), so the stripped and
+   unstripped forms are both kept and either may match. */
+function variants(w){
+  var out = [], seen = {};
+  function add(x){ if(x && x.length >= 2 && !seen[x]){ seen[x] = 1; out.push(x); } }
+  if(ROOTS[w]){ add(ROOTS[w]); }
+  var p = noPrefix(w);
+  if(ROOTS[p]){ add(ROOTS[p]); }
+  add(w);
+  add(noSuffix(w));
+  add(p);
+  add(noSuffix(p));
+  return out;
+}
+/* two words count as the same word when any of their spellings agree, or
+   share four letters from the start */
+function same(a, b){
+  if(a === b){ return true; }
+  if(/^\d/.test(a) || /^\d/.test(b)){ return a === b; }
+  var A = variants(a), B = variants(b);
+  for(var i = 0; i < A.length; i++){
+    for(var j = 0; j < B.length; j++){
+      var x = A[i], y = B[j];
+      if(x === y){ return true; }
+      var n = Math.min(x.length, y.length), k = 0;
+      while(k < n && x.charAt(k) === y.charAt(k)){ k++; }
+      if(k >= 4){ return true; }
+    }
+  }
+  return false;
+}
+/* the folded form is what matching uses; the spelling as written is what
+   the screen shows, so a reader never sees לנכימ where they typed לנכים */
+function tokenPairs(s){
+  var raw = String(s).split(/[^֐-ת0-9a-zA-Z%]+/), out = [];
+  raw.forEach(function(w){
+    if(!w){ return; }
+    var f = fold(w);
+    if(/^\d/.test(f)){ out.push({ f:f, s:w }); return; }
+    if(f.length < 3){ return; }
+    if(STOPSET[f] || STOPSET[noPrefix(f)]){ return; }
+    out.push({ f:f, s:w });
+  });
+  return out;
+}
+function tokens(s){
+  return tokenPairs(s).map(function(p){ return p.f; });
+}
+
+/* ---------- reading a document ---------- */
+function splitDoc(text){
+  var out = [];
+  String(text).split(/\r?\n/).forEach(function(para){
+    var p = para.replace(/\s+/g, " ").trim();
+    if(!p){ return; }
+    if(p.length <= 240){ out.push(p); return; }
+    /* one long block with no line breaks: cut it into sentences */
+    var buf = "";
+    p.split(/(?<=[.!?;])\s+/).forEach(function(sn){
+      if((buf + " " + sn).trim().length > 240 && buf){ out.push(buf.trim()); buf = sn; }
+      else { buf = (buf ? buf + " " + sn : sn); }
+    });
+    if(buf.trim()){ out.push(buf.trim()); }
+  });
+  return out;
+}
+var OWN_MAX = 400;
+function loadOwn(text){
+  var lines = splitDoc(text), cut = false;
+  if(lines.length > OWN_MAX){ lines = lines.slice(0, OWN_MAX); cut = true; }
+  own.lines = lines;
+  own.log = [];
+  own.tally = { src:0, ref:0, hum:0 };
+  own.title = lines.length ? ((lines[0].length <= 70) ? lines[0] : "המסמך שהדבקתם") : "";
+  own.surf = {};
+  own.toks = lines.map(function(l){
+    return tokenPairs(l).map(function(pr){
+      if(!own.surf[pr.f]){ own.surf[pr.f] = pr.s; }
+      return pr.f;
+    });
+  });
+  /* exact counts, for the opener buttons only */
+  var seen = {};
+  own.toks.forEach(function(ts, i){
+    var once = {};
+    ts.forEach(function(t){
+      if(once[t]){ return; }
+      once[t] = 1;
+      (seen[t] = seen[t] || []).push(i);
+    });
+  });
+  own.exact = seen;
+  return { n:lines.length, cut:cut };
+}
+/* which lines hold this word at all */
+function linesWith(t){
+  var out = [];
+  own.toks.forEach(function(ts, i){
+    for(var k = 0; k < ts.length; k++){
+      if(same(ts[k], t)){ out.push(i); return; }
+    }
+  });
+  return out;
+}
+
+/* ---------- the match ----------
+   Three outcomes, not two. A line was found; or something near it was found
+   and is not an answer; or nothing in the document shares a word with the
+   question. The middle one is the honest state the night-1 catalogue never
+   had, because a hand-written question always had a hand-written answer. */
+var OWN_BAR = 0.34;
+function matchOwn(q){
+  var qt = [], seen = {}, surf = {};
+  tokenPairs(q).forEach(function(pr){
+    if(seen[pr.f]){ return; }
+    seen[pr.f] = 1;
+    surf[pr.f] = pr.s;
+    qt.push(pr.f);
+  });
+  if(!qt.length){
+    return { terms:[], rows:[], hits:[], miss:[], state:"empty", surf:surf };
+  }
+
+  var N = Math.max(1, own.lines.length);
+  var where = {}, df = {}, w = {}, total = 0;
+  qt.forEach(function(t){
+    var ls = linesWith(t);
+    where[t] = ls;
+    df[t] = ls.length;
+    w[t] = Math.log(1 + N / Math.max(1, ls.length));
+    total += w[t];
+  });
+  var miss = qt.filter(function(t){ return df[t] === 0; });
+  var rareMax = Math.max(2, Math.ceil(N * 0.25));
+
+  var rows = own.lines.map(function(_, i){
+    var got = [], score = 0, rare = false;
+    qt.forEach(function(t){
+      if(where[t].indexOf(i) === -1){ return; }
+      got.push(t);
+      score += w[t];
+      if(t.length >= 4 && df[t] <= rareMax){ rare = true; }
+    });
+    return { i:i, cover:(total ? score/total : 0), got:got, rare:rare };
+  });
+  var sorted = rows.slice().sort(function(a, b){
+    return (b.cover - a.cover) || (b.got.length - a.got.length) || (a.i - b.i);
+  });
+  var best = sorted[0];
+  if(!best || !best.got.length){
+    return { terms:qt, rows:sorted, hits:[], miss:miss, state:"none", df:df, surf:surf };
+  }
+  var strong = (best.got.length >= 2 || best.rare) && best.cover >= OWN_BAR;
+  if(!strong){ return { terms:qt, rows:sorted, hits:[], miss:miss, state:"near", df:df, surf:surf }; }
+
+  /* a weak top line does not get to drag two more in behind it */
+  var room = (best.cover >= 0.6) ? 3 : 2;
+  var hits = [best];
+  for(var k = 1; k < sorted.length && hits.length < room; k++){
+    var r = sorted[k];
+    if(r.cover >= Math.max(OWN_BAR, best.cover * 0.75) &&
+       (r.got.length >= 2 || r.rare)){ hits.push(r); }
+  }
+  hits.sort(function(a, b){ return a.i - b.i; });
+  return { terms:qt, rows:sorted, hits:hits, miss:miss, state:"found", df:df, surf:surf };
+}
+
+/* ---------- drawing it ---------- */
+function markLine(txt, terms){
+  var out = "";
+  String(txt).split(/([֐-ת0-9a-zA-Z%]+)/).forEach(function(p){
+    if(!p){ return; }
+    var on = false;
+    if(/^[֐-ת0-9a-zA-Z%]/.test(p)){
+      var f = fold(p);
+      for(var i = 0; i < terms.length; i++){ if(same(f, terms[i])){ on = true; break; } }
+    }
+    out += on ? ('<span class="mk">' + esc(p) + "</span>") : esc(p);
+  });
+  return out;
+}
+function renderOwnDoc(){
+  var box = $("owndoc");
+  if(!box){ return; }
+  box.textContent = "";
+  if(!own.lines.length){ return; }
+  var d = document.createElement("div");
+  d.className = "doc";
+  var h = document.createElement("h3");
+  h.textContent = own.title || "המסמך שהדבקתם";
+  d.appendChild(h);
+  var wn = document.createElement("p");
+  wn.className = "when";
+  wn.textContent = own.lines.length + " שורות · הודבק עכשיו · לא נשמר בשום מקום";
+  d.appendChild(wn);
+  var ol = document.createElement("ol");
+  own.lines.forEach(function(line, i){
+    var li = document.createElement("li");
+    li.textContent = line;
+    li.id = "O-" + i;
+    ol.appendChild(li);
+  });
+  d.appendChild(ol);
+  box.appendChild(d);
+}
+function paintOwn(hits, terms){
+  var all = document.querySelectorAll("#owndoc li");
+  for(var k = 0; k < all.length; k++){
+    all[k].classList.remove("hit");
+    all[k].innerHTML = esc(own.lines[k]);
+  }
+  (hits || []).forEach(function(r){
+    var li = $("O-" + r.i);
+    if(li){ li.classList.add("hit"); li.innerHTML = markLine(own.lines[r.i], terms || []); }
+  });
+}
+function jumpToOwnLine(i, terms){
+  paintOwn([{i:i}], terms);
+  var li = $("O-" + i);
+  if(li && li.scrollIntoView){ li.scrollIntoView({block:"center"}); }
+}
+function ownSeeds(){
+  var box = $("ownseeds");
+  if(!box){ return; }
+  box.textContent = "";
+  if(!own.lines.length){ return; }
+  /* three openers taken from the document itself, so the first question in
+     the room is never a guess about what is in there */
+  var cap = Math.max(2, Math.ceil(own.lines.length * 0.25)), picked = [], used = {};
+  /* the first line is usually the document's title, not something a tenant
+     asks about, so with a real document behind it we skip it */
+  own.toks.slice(own.lines.length > 2 ? 1 : 0).forEach(function(ts){
+    ts.forEach(function(t){
+      if(picked.length >= 3 || used[t] || /^\d/.test(t) || t.length < 5){ return; }
+      var d = (own.exact[t] || []).length;
+      if(d < 1 || d > cap){ return; }
+      /* and not a near-spelling of one already picked */
+      for(var i = 0; i < picked.length; i++){ if(same(picked[i], t)){ used[t] = 1; return; } }
+      used[t] = 1;
+      picked.push(t);
+    });
+  });
+  if(!picked.length){ return; }
+  var lab = document.createElement("span");
+  lab.className = "seedlab";
+  lab.textContent = "מילים מהמסמך שלכם, ללחיצה:";
+  box.appendChild(lab);
+  picked.forEach(function(t){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "מה כתוב על " + (own.surf[t] || t) + "?";
+    b.addEventListener("click", function(){ $("ownq").value = b.textContent; askOwn(); });
+    box.appendChild(b);
+  });
+}
+function asWritten(t, m){
+  return (m && m.surf && m.surf[t]) || (own.surf && own.surf[t]) || t;
+}
+function missLine(m){
+  var p = document.createElement("p");
+  p.className = "fromline";
+  p.id = "ownmiss";
+  var words = m.miss.map(function(t){ return asWritten(t, m); });
+  p.textContent = words.length
+    ? ("מילים מהשאלה שלא מופיעות במסמך: " + words.join(", ") + ".")
+    : "כל המילים מהשאלה מופיעות במסמך.";
+  return p;
+}
+function ownAnswer(q){
+  var m = matchOwn(q);
+  var box = $("ownout");
+  box.textContent = "";
+  var card = document.createElement("div");
+  card.className = "pending";
+  var qh = document.createElement("p");
+  qh.className = "q";
+  qh.textContent = q;
+  card.appendChild(qh);
+
+  if(m.state === "found"){
+    var quoted = document.createElement("div");
+    quoted.className = "quoted ed";
+    quoted.id = "ownquote";
+    quoted.setAttribute("contenteditable", "true");
+    quoted.textContent = m.hits.map(function(r){ return own.lines[r.i]; }).join("\n");
+    card.appendChild(quoted);
+
+    var note = document.createElement("p");
+    note.className = "fromline";
+    note.textContent = "מצוטט מהמסמך שלכם, מילה במילה. תקנו כאן את הניסוח לדייר לפני האישור.";
+    card.appendChild(note);
+    card.appendChild(missLine(m));
+
+    var srcs = document.createElement("div");
+    srcs.className = "srcs";
+    m.hits.forEach(function(r){
+      var b = document.createElement("span");
+      b.className = "osrc";
+      b.setAttribute("role", "button");
+      b.setAttribute("tabindex", "0");
+      b.textContent = "מקור: שורה " + (r.i + 1);
+      b.addEventListener("click", function(){ jumpToOwnLine(r.i, m.terms); });
+      srcs.appendChild(b);
+    });
+    card.appendChild(srcs);
+  } else {
+    var no = document.createElement("div");
+    no.className = "onosrc";
+    no.id = "ownrefuse";
+    no.textContent = (m.state === "empty")
+      ? "לא זיהיתי מילה לחפש. כתבו שאלה שלמה, עם מילה אחת לפחות באורך שלוש אותיות."
+      : (m.state === "none")
+      ? "אין במסמך הזה שורה שחולקת מילה עם השאלה. לא כותב תשובה."
+      : "יש שורות קרובות, אבל אין בהן תשובה לשאלה. לא כותב תשובה.";
+    card.appendChild(no);
+    if(m.state === "near"){ card.appendChild(missLine(m)); }
+
+    var near = document.createElement("div");
+    near.className = "near";
+    var nb = document.createElement("b");
+    nb.textContent = (m.state === "near") ? "השורות שבדקתי ודחיתי:" : "מה שחיפשתי:";
+    near.appendChild(nb);
+    var ol = document.createElement("ol");
+    var shown = 0;
+    m.rows.forEach(function(r){
+      if(shown >= 3 || !r.got.length){ return; }
+      shown++;
+      var li = document.createElement("li");
+      var sp = document.createElement("span");
+      sp.textContent = own.lines[r.i];
+      li.appendChild(sp);
+      li.appendChild(document.createTextNode(" · מילים משותפות: " +
+        r.got.map(function(t){ return asWritten(t, m); }).join(", ")));
+      li.className = "nearrow";
+      ol.appendChild(li);
+    });
+    if(!shown){
+      var li0 = document.createElement("li");
+      li0.className = "nearrow";
+      li0.textContent = m.terms.length
+        ? ("אף שורה במסמך לא חולקת מילה עם השאלה: " +
+           m.terms.map(function(t){ return asWritten(t, m); }).join(", ") + ".")
+        : "לא חיפשתי כלום, כי לא היתה מילה בשאלה.";
+      ol.appendChild(li0);
+    }
+    near.appendChild(ol);
+    card.appendChild(near);
+  }
+
+  var acts = document.createElement("div");
+  acts.className = "oacts";
+  if(m.state === "found"){
+    var go = document.createElement("button");
+    go.className = "ogo";
+    go.id = "ownapprove";
+    go.textContent = "אשר ושלח";
+    go.addEventListener("click", function(){ ownResolve(q, "src", m); });
+    acts.appendChild(go);
+  }
+  var hu = document.createElement("button");
+  hu.id = "ownhuman";
+  hu.textContent = (m.state === "found") ? "העבר לאדם" : "העבר לאדם מהמשרד";
+  hu.addEventListener("click", function(){
+    ownResolve(q, (m.state === "found") ? "hum" : "ref", m);
+  });
+  acts.appendChild(hu);
+  card.appendChild(acts);
+
+  box.appendChild(card);
+  paintOwn(m.hits, m.terms);
+  return m;
+}
+function ownResolve(q, kind, m){
+  if(kind === "src"){ own.tally.src++; }
+  else if(kind === "ref"){ own.tally.ref++; }
+  else { own.tally.hum++; }
+  own.log.push({
+    q:q, kind:kind, state:m.state,
+    where:(m.hits && m.hits.length)
+      ? ("שורה " + m.hits.map(function(r){ return r.i + 1; }).join(", ")) : "—"
+  });
+  $("ownout").textContent = "";
+  $("ownq").value = "";
+  paintOwn([], []);
+  renderOwnLog();
+}
+function renderOwnLog(){
+  var box = $("ownlogbox");
+  if(!box){ return; }
+  box.hidden = (own.log.length === 0);
+  var tb = $("ownrows");
+  tb.textContent = "";
+  own.log.forEach(function(r){
+    var tr = document.createElement("tr");
+    var what = (r.kind === "src") ? "נענה מהמסמך"
+             : (r.kind === "ref") ? ((r.state === "none") ? "סורב, אין מקור" : "סורב, רק שורות קרובות")
+             : "הועבר לאדם";
+    var cls = (r.kind === "src") ? "ok" : (r.kind === "ref") ? "no" : "";
+    [[r.q, ""], [what, cls], [r.where, "num"]].forEach(function(p){
+      var td = document.createElement("td");
+      if(p[1]){ td.className = p[1]; }
+      td.textContent = p[0];
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  $("o-src").textContent = String(own.tally.src);
+  $("o-ref").textContent = String(own.tally.ref);
+  $("o-hum").textContent = String(own.tally.hum);
+  var n = own.log.length;
+  $("ownshare").textContent = n
+    ? (own.tally.src + " מתוך " + n + " שאלות נענו מהמסמך שלכם. " +
+       "זאת לא מדידה של הרף: " + n + " שאלות בחדר הן מדגם קטן מדי, והמספר הזה לא נכנס " +
+       "לחשבון בלשונית ״מה זה חוסך״. הרף נמדד בשבוע השלישי של הפיילוט, על תנועה אמיתית.")
+    : "";
+}
+function askOwn(){
+  var q = ($("ownq").value || "").trim();
+  if(!q || !own.lines.length){ return null; }
+  return ownAnswer(q);
+}
+
+/* ---------- a .docx is a zip with one xml inside ----------
+   So the real file can be dragged in during the call instead of copied out of
+   Word. If anything about the file is not what we expect, the screen says so
+   and asks for the text — it never guesses at bytes it could not read. */
+function u16(b, o){ return b[o] | (b[o+1] << 8); }
+function u32(b, o){ return (b[o] | (b[o+1] << 8) | (b[o+2] << 16)) + b[o+3] * 16777216; }
+function zipFind(b, name){
+  for(var i = b.length - 22; i >= 0; i--){
+    if(u32(b, i) !== 0x06054b50){ continue; }
+    var n = u16(b, i + 10), p = u32(b, i + 16);
+    for(var k = 0; k < n; k++){
+      if(u32(b, p) !== 0x02014b50){ return null; }
+      var nl = u16(b, p + 28), el = u16(b, p + 30), cl = u16(b, p + 32);
+      var fn = new TextDecoder("utf-8").decode(b.subarray(p + 46, p + 46 + nl));
+      if(fn === name){
+        var lo = u32(b, p + 42), method = u16(b, p + 10), cs = u32(b, p + 20);
+        var lnl = u16(b, lo + 26), lel = u16(b, lo + 28), start = lo + 30 + lnl + lel;
+        return { method:method, data:b.subarray(start, start + cs) };
+      }
+      p += 46 + nl + el + cl;
+    }
+    return null;
+  }
+  return null;
+}
+function inflateRaw(bytes){
+  if(typeof DecompressionStream === "undefined"){
+    return Promise.reject(new Error("no DecompressionStream"));
+  }
+  var ds = new DecompressionStream("deflate-raw");
+  var w = ds.writable.getWriter();
+  w.write(bytes);
+  w.close();
+  return new Response(ds.readable).arrayBuffer().then(function(ab){ return new Uint8Array(ab); });
+}
+function docxText(xml){
+  var out = [];
+  xml.split(/<w:p[ >]/).forEach(function(p, idx){
+    if(idx === 0 && !/<w:t/.test(p)){ return; }
+    p = p.replace(/<w:tab\b[^>]*\/?>/g, " ").replace(/<w:br\b[^>]*\/?>/g, " ");
+    var txt = "", re = /<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g, m;
+    while((m = re.exec(p)) !== null){ txt += m[1]; }
+    txt = txt.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+             .replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+    if(txt){ out.push(txt); }
+  });
+  return out.join("\n");
+}
+function readDocx(buf){
+  var b = new Uint8Array(buf), e = zipFind(b, "word/document.xml");
+  if(!e){ return Promise.reject(new Error("not a docx")); }
+  if(e.method === 0){
+    return Promise.resolve(docxText(new TextDecoder("utf-8").decode(e.data)));
+  }
+  if(e.method !== 8){ return Promise.reject(new Error("method " + e.method)); }
+  return inflateRaw(e.data).then(function(x){
+    return docxText(new TextDecoder("utf-8").decode(x));
+  });
+}
+
+var OWN_PRIV = "הטקסט נקרא בדפדפן הזה בלבד. הוא לא נשלח לשום מקום, לא נשמר, ונעלם ברענון הדף.";
+function ownStat(msg){ $("ownstat").textContent = msg; }
+function takeOwn(text){
+  var r = loadOwn(text);
+  if(!r.n){
+    $("ownaskcard").hidden = true;
+    $("owndoccard").hidden = true;
+    ownStat("לא מצאתי טקסט. הדביקו את תוכן המסמך בתיבה. " + OWN_PRIV);
+    return r;
+  }
+  $("ownaskcard").hidden = false;
+  $("owndoccard").hidden = false;
+  $("ownout").textContent = "";
+  renderOwnDoc();
+  ownSeeds();
+  renderOwnLog();
+  ownStat("נקראו " + r.n + " שורות" + (r.cut ? " (נחתך ב-" + OWN_MAX + ")" : "") + ". " + OWN_PRIV);
+  return r;
+}
+function clearOwn(){
+  own = { lines:[], toks:[], df:{}, title:"", log:[], tally:{src:0, ref:0, hum:0} };
+  $("owntext").value = "";
+  $("ownq").value = "";
+  $("ownout").textContent = "";
+  $("ownseeds").textContent = "";
+  $("owndoc").textContent = "";
+  $("ownfile").value = "";
+  $("ownfname").textContent = "docx · txt · md";
+  $("ownaskcard").hidden = true;
+  $("owndoccard").hidden = true;
+  renderOwnLog();
+  ownStat(OWN_PRIV);
+}
+function readOwnFile(f){
+  if(!f){ return; }
+  var name = (f.name || "").toLowerCase();
+  if(/\.docx$/.test(name)){
+    ownStat("קורא את הקובץ...");
+    f.arrayBuffer().then(readDocx).then(function(t){
+      $("owntext").value = t;
+      takeOwn(t);
+    }, function(){
+      ownStat("לא הצלחתי לקרוא את הקובץ הזה. פתחו אותו, סמנו הכול והדביקו את הטקסט בתיבה. " + OWN_PRIV);
+    });
+    return;
+  }
+  if(/\.(doc|pdf)$/.test(name)){
+    ownStat("את הפורמט הזה אני לא קורא כאן. פתחו את המסמך, סמנו הכול והדביקו את הטקסט בתיבה. " + OWN_PRIV);
+    return;
+  }
+  f.text().then(function(t){ $("owntext").value = t; takeOwn(t); }, function(){
+    ownStat("לא הצלחתי לקרוא את הקובץ. הדביקו את הטקסט בתיבה. " + OWN_PRIV);
+  });
+}
+$("ownread").addEventListener("click", function(){ takeOwn($("owntext").value); });
+$("ownclear").addEventListener("click", clearOwn);
+$("ownask").addEventListener("click", askOwn);
+$("ownq").addEventListener("keydown", function(e){ if(e.key === "Enter"){ askOwn(); } });
+$("ownfile").addEventListener("change", function(){
+  var f = this.files && this.files[0];
+  $("ownfname").textContent = f ? f.name : "docx · txt · md";
+  readOwnFile(f);
+});
+["dragenter","dragover"].forEach(function(ev){
+  $("dz").addEventListener(ev, function(e){ e.preventDefault(); $("dz").classList.add("over"); });
+});
+["dragleave","drop"].forEach(function(ev){
+  $("dz").addEventListener(ev, function(e){ e.preventDefault(); $("dz").classList.remove("over"); });
+});
+$("dz").addEventListener("drop", function(e){
+  var dt = e.dataTransfer;
+  if(dt && dt.files && dt.files.length){ readOwnFile(dt.files[0]); }
+});
+
 /* ---------- reset ---------- */
 $("reset").addEventListener("click", function(){
   state = { pending:null, asked:[], tally:{auto:0, edit:0, human:0}, editing:false,
@@ -1770,6 +2535,7 @@ $("reset").addEventListener("click", function(){
   renderChips();
   renderDesk();
   renderNum();
+  clearOwn();
   seed();
 });
 
