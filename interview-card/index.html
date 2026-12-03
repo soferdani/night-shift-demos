@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>כרטיס הראיון</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --surface:#fff; --surface2:#eef0f8; --ink:#0b1026; --muted:#5b6070;
+    --line:#dfe2ec; --accent:#d95f00; --accent-soft:#fff0e3; --navy:#0b1026; --on-navy:#f6f7fb;
+    --ok:#1f7a4d; --ok-soft:#e8f5ee; --warn:#9a5b00; --warn-soft:#fff6e6; --bad:#b3261e; --bad-soft:#fdecea;
+    --sans:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+    --mono:ui-monospace,Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --bg:#0b1026; --surface:#151b38; --surface2:#1e2550; --ink:#eef0f8; --muted:#a3a9bf;
+    --line:#2a3157; --accent:#ff8a33; --accent-soft:#33210f; --navy:#050816; --on-navy:#eef0f8;
+    --ok:#5fd39a; --ok-soft:#10301f; --warn:#f0b35a; --warn-soft:#332513; --bad:#ff8a80; --bad-soft:#3a1512;
+    color-scheme:dark}}
+  :root[data-theme="dark"]{
+    --bg:#0b1026; --surface:#151b38; --surface2:#1e2550; --ink:#eef0f8; --muted:#a3a9bf;
+    --line:#2a3157; --accent:#ff8a33; --accent-soft:#33210f; --navy:#050816; --on-navy:#eef0f8;
+    --ok:#5fd39a; --ok-soft:#10301f; --warn:#f0b35a; --warn-soft:#332513; --bad:#ff8a80; --bad-soft:#3a1512;
+    color-scheme:dark}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5}
+  .wrap{max-width:720px;margin:0 auto;
+    padding:20px max(16px,env(safe-area-inset-right,0px)) 72px max(16px,env(safe-area-inset-left,0px))}
+  h1{font-size:1.35rem;font-weight:800;margin:0 0 2px}
+  h2{font-size:1.05rem;font-weight:800;margin:0 0 8px}
+  h3{font-size:.92rem;font-weight:700;margin:0 0 6px}
+  p{margin:0 0 10px}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 4px}
+  .sub{color:var(--muted);font-size:.9rem}
+  .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .en{direction:ltr;text-align:left;unicode-bidi:isolate}
+  .num.en{white-space:nowrap}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
+  .card.flat{background:transparent;border-style:dashed}
+  nav.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 16px;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+  nav.tabs button{flex:0 0 auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);
+    border-radius:99px;padding:8px 14px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+  nav.tabs button[aria-selected="true"]{background:var(--navy);color:var(--on-navy);border-color:var(--navy)}
+  .panel[hidden]{display:none}
+  label{display:block;font-size:.82rem;font-weight:700;color:var(--muted);margin:0 0 4px}
+  input[type=text],input[type=number],input[type=date],select,textarea{
+    width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;
+    padding:10px;font:inherit;font-size:1rem}
+  textarea{min-height:76px;resize:vertical}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1 1 150px;min-width:0}
+  @media (max-width:520px){ .row>*{flex:1 1 100%} }
+  button.go{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:13px 18px;
+    font:inherit;font-weight:800;font-size:1rem;cursor:pointer;width:100%}
+  button.go[disabled]{opacity:.45;cursor:not-allowed}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:10px;
+    padding:11px 16px;font:inherit;font-weight:600;cursor:pointer}
+  button.ghost.danger{color:var(--bad);border-color:var(--bad)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+  .chips button{background:var(--surface2);color:var(--ink);border:1px solid var(--line);border-radius:99px;
+    padding:7px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+  .chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .budget{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .brow{background:var(--surface);display:flex;align-items:center;gap:10px;padding:9px 12px}
+  .brow .nm{flex:1 1 auto;font-size:.92rem;font-weight:600;min-width:0}
+  .brow .was{font-size:.75rem;color:var(--muted);font-family:var(--mono)}
+  .brow .mins{font-family:var(--mono);font-weight:700;min-width:3.2em;text-align:center}
+  .brow button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);
+    color:var(--ink);font:inherit;font-size:1.1rem;font-weight:700;cursor:pointer;flex:0 0 auto}
+  .brow button[disabled]{opacity:.35;cursor:not-allowed}
+  .brow.locked{background:var(--navy);color:var(--on-navy)}
+  .brow.locked .was{color:var(--on-navy);opacity:.7}
+  .total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 2px;font-weight:700}
+  .total.over{color:var(--bad)}
+  .clock{background:var(--navy);color:var(--on-navy);border-radius:12px;padding:14px;margin:0 0 12px}
+  .clock .big{font-family:var(--mono);font-size:2.4rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  .clock .blk{font-size:.95rem;font-weight:700;opacity:.9}
+  .clock.over{background:var(--bad);color:#fff}
+  .bar{height:6px;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden;margin:10px 0 0}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+  .qtext{font-size:1.12rem;font-weight:700;line-height:1.45;margin:0 0 10px}
+  .say{background:var(--accent-soft);border-right:4px solid var(--accent);padding:11px 13px;border-radius:8px;
+    font-weight:600;margin:0 0 10px}
+  .note{font-size:.82rem;color:var(--muted)}
+  .flag{display:inline-block;font-size:.72rem;font-family:var(--mono);border-radius:99px;padding:2px 8px;border:1px solid}
+  .flag.ok{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+  .flag.warn{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+  .flag.bad{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+  .banner{border-radius:10px;padding:11px 13px;margin:0 0 12px;font-size:.92rem}
+  .banner.warn{background:var(--warn-soft);border:1px solid var(--warn);color:var(--ink)}
+  .banner.bad{background:var(--bad-soft);border:1px solid var(--bad);color:var(--ink)}
+  .banner.ok{background:var(--ok-soft);border:1px solid var(--ok);color:var(--ink)}
+  table{border-collapse:collapse;width:100%;font-size:.88rem}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:right;vertical-align:top}
+  th{background:var(--surface2);font-size:.74rem;font-family:var(--mono);color:var(--muted);
+    letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .meter{display:flex;gap:4px;margin:6px 0 0}
+  .meter i{flex:1 1 0;height:10px;border-radius:3px;background:var(--surface2);border:1px solid var(--line)}
+  .meter i.on{background:var(--ok);border-color:var(--ok)}
+  .meter i.part{background:var(--warn);border-color:var(--warn)}
+  pre{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:12px;
+    overflow-x:auto;font-family:var(--mono);font-size:.82rem;white-space:pre-wrap;word-break:break-word;margin:0 0 8px}
+  ul,ol{margin:0 0 10px;padding-inline-start:1.3em}
+  li{margin:0 0 5px}
+  .steps{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+  .steps i{width:10px;height:10px;border-radius:99px;background:var(--surface2);border:1px solid var(--line)}
+  .steps i.done{background:var(--ok);border-color:var(--ok)}
+  .steps i.now{background:var(--accent);border-color:var(--accent);transform:scale(1.35)}
+  footer{margin:26px 0 0;padding:14px 0 0;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Atidilabs · the intern</p>
+  <h1>כרטיס הראיון</h1>
+  <p class="sub">שמונה שאלות, שעון אחד, ומשפט סגירה שאי אפשר לדלג עליו.
+  הראיון נשמר במכשיר הזה בלבד. אפס בקשות רשת.</p>
+
+  <nav class="tabs" role="tablist" aria-label="מסכים">
+    <button role="tab" id="tab-call" aria-controls="p-call" aria-selected="true">השיחה</button>
+    <button role="tab" id="tab-board" aria-controls="p-board" aria-selected="false">המדד</button>
+    <button role="tab" id="tab-lines" aria-controls="p-lines" aria-selected="false">חמש שורות</button>
+    <button role="tab" id="tab-honest" aria-controls="p-honest" aria-selected="false">מה זה לא מוכיח</button>
+  </nav>
+
+  <!-- ===================== THE CALL ===================== -->
+  <section class="panel" id="p-call" role="tabpanel" aria-labelledby="tab-call">
+
+    <div id="pre">
+      <div class="card">
+        <h2>מי מולך</h2>
+        <div class="row">
+          <div>
+            <label for="f-vertical">ורטיקל</label>
+            <select id="f-vertical"></select>
+          </div>
+          <div>
+            <label for="f-company">המשרד / החברה</label>
+            <input type="text" id="f-company" placeholder="צ.ב. מפקחי בניין">
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div>
+            <label for="f-person">מי מדבר</label>
+            <input type="text" id="f-person" placeholder="עידן צפון">
+          </div>
+          <div>
+            <label for="f-date">תאריך השיחה</label>
+            <input type="date" id="f-date">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>שלושים דקות, ומה שהכרטיס מבקש</h2>
+        <p class="sub" id="budget-intro"></p>
+        <div class="budget" id="budget"></div>
+        <div class="total" id="budget-total"></div>
+        <p class="note" id="budget-note"></p>
+      </div>
+
+      <div class="banner warn">
+        <b>הכלל היחיד שנעול:</b> הסגירה היא שלוש דקות ולא פחות.
+        בוואלט רשום שב-11 מתוך 12 שיחות משפט הסגירה היה על הכרטיס ולא נאמר בקול.
+        זה מה שהכלי הזה בא למנוע.
+      </div>
+
+      <button class="go" id="start">מתחילים את השיחה</button>
+      <p class="note" style="margin-top:8px">אפשר להתחיל גם בלי למלא שם. השעון חשוב יותר.</p>
+    </div>
+
+    <div id="live" hidden>
+      <div class="clock" id="clock">
+        <div class="blk" id="clock-blk">—</div>
+        <div class="big" id="clock-big">0:00</div>
+        <div class="note" id="clock-sub" style="color:inherit;opacity:.8"></div>
+        <div class="bar"><i id="clock-bar" style="width:0%"></i></div>
+      </div>
+      <div class="steps" id="steps" aria-hidden="true"></div>
+      <div id="stage"></div>
+      <div class="row" style="margin-top:4px">
+        <button class="ghost" id="back">אחורה</button>
+        <button class="go" id="next" style="flex:2 1 200px">הבא</button>
+      </div>
+      <p class="note" style="margin-top:10px">
+        <button class="ghost" id="pause" style="padding:6px 12px;font-size:.82rem">עצור שעון</button>
+        <button class="ghost danger" id="abort" style="padding:6px 12px;font-size:.82rem">בטל את הראיון</button>
+      </p>
+    </div>
+
+  </section>
+
+  <!-- ===================== THE BOARD ===================== -->
+  <section class="panel" id="p-board" role="tabpanel" aria-labelledby="tab-board" hidden>
+    <div id="board"></div>
+  </section>
+
+  <!-- ===================== FIVE LINES ===================== -->
+  <section class="panel" id="p-lines" role="tabpanel" aria-labelledby="tab-lines" hidden>
+    <div id="lines"></div>
+  </section>
+
+  <!-- ===================== HONESTY ===================== -->
+  <section class="panel" id="p-honest" role="tabpanel" aria-labelledby="tab-honest" hidden>
+    <div class="card">
+      <h2>מה הכלי הזה מוכיח</h2>
+      <ul>
+        <li>שמונה השאלות נשאלו, ובאיזה סדר.</li>
+        <li>מה הם אמרו, במילים שלהם, כפי שהקלדת.</li>
+        <li>אם משפט הסגירה נאמר בקול, או לא נאמר.</li>
+        <li>כמה בעלי משרדים נתנו שם של בעל משרד אחר.</li>
+        <li>איפה הוורטיקל עומד מול שתי המדידות שנקבעו מראש ב-2026-12-02.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>מה הוא לא מוכיח</h2>
+      <ul>
+        <li><b>הקטגוריות של הבעיה הן ניחוש שלי.</b> שבע הקטגוריות נבנו מהוואלט,
+        לא מפי בעל משרד. אם הבעיה האמיתית לא ברשימה, הקטגוריה "אחר" היא התשובה הנכונה,
+        והטקסט החופשי הוא מה שקובע.</li>
+        <li><b>הספירה סופרת מה שלחצת, לא מה שנאמר.</b> אין פה הקלטה ואין תמלול.
+        אם לא סימנת קטגוריה, הראיון לא נספר במדידה הראשונה.</li>
+        <li><b>שאלה 4 לא יכולה להיחשב "בלי עזרה".</b> היא מונה בעצמה דוחות, פרוטוקולים
+        ומפרטים, כלומר היא מכניסה להם את התשובה לפה. לכן הקטגוריה שנסמנת בשאלה 4
+        מסומנת אוטומטית כ"אחרי שרמזתי" ולא נספרת. רק שאלה 5 נספרת, כי היא לא מציעה אף קטגוריה.</li>
+        <li><b>השעון לא מודד את השיחה, הוא מודד את התכנון.</b> הוא לא יודע אם חרגת
+        בפועל, רק אם חרגת מהבלוק שהוא הציג.</li>
+        <li><b>ארבעת הראיונות שמופיעים כבר בלוח הם מומצאים</b> והם מסומנים ככה.
+        מחק אותם לפני שאתה מסתכל על מספר אמיתי.</li>
+        <li><b>אין פה מחיר מחושב.</b> המספר החודשי בלוח ההצעה הוא טווח מהוואלט,
+        והאזהרה עליו היא מה שלילה 4 של tenant-bot מצא על המספרים שלהם. הכלי לא מחליט מחיר.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>איפה זה נשמר</h2>
+      <p class="sub">הכול ב-<span class="en num">localStorage</span> של הדפדפן הזה, במכשיר הזה.
+      לא נשלח כלום, אין שרת, אין בסיס נתונים. מכשיר אחר לא יראה את זה, ומחיקת נתוני אתר מוחקת הכול.
+      מה שחייב לשרוד הוא חמש השורות שאתה מעתיק לוואלט בסוף כל ראיון.</p>
+      <p><button class="ghost" id="reset-samples">החזר את ארבעת הראיונות המומצאים</button></p>
+      <p><button class="ghost danger" id="wipe">מחק הכול מהמכשיר הזה</button></p>
+    </div>
+  </section>
+
+  <footer>
+    <p>Night Shift · interview-card · night 1/5 ·
+    המדידה נקבעה ב-<span class="num en">2026-12-02</span> אחרי השיחה עם זיו פז · דדליין <span class="num en">2027-01-15</span></p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------ *
+ * interview-card — the instrument for Ziv's rule 6.
+ * One file, no dependencies, no network. State in localStorage.
+ * ------------------------------------------------------------------ */
+
+var STORE_KEY = "interview-card.v1";
+var DEADLINE = "2027-01-15";
+
+/* ---------- problem buckets (agent guess from the vault, see honesty tab) ---------- */
+var BUCKETS = [
+  { id:"tenant-q",  he:"שאלות דיירים חוזרות" },
+  { id:"reports",   he:"דוחות ופרוטוקולים" },
+  { id:"update",    he:"עדכון שבועי לדיירים" },
+  { id:"chase-doc", he:"מרדף אחרי מסמכים" },
+  { id:"schedule",  he:"תיאום פגישות וסיורים" },
+  { id:"billing",   he:"חשבונות וחיוב" },
+  { id:"other",     he:"אחר" }
+];
+function bucketName(id){
+  for (var i=0;i<BUCKETS.length;i++) if (BUCKETS[i].id===id) return BUCKETS[i].he;
+  return id || "—";
+}
+
+/* ---------- question sets ---------- */
+/* kind: text | numbers | problem | names
+   prompted:true  => the question itself names the categories, so the answer
+                     can never count as "named without help". */
+var SET_SUPERVISION = {
+  id:"supervision",
+  he:"משרדי פיקוח בנייה",
+  source:"כרטיס השיחה, סעיף 4 + סעיף 11",
+  closing:"אז סיכמנו: עד מחר אני שולח לך מייל של עמוד אחד עם ההצעה. מתי נוח לך שנדבר שוב כדי לסגור, ביום חמישי הבא?",
+  questions:[
+    { n:1, kind:"text", he:"איך דייר מקבל היום תשובה לשאלה? מה עובר דרך GetStatus, ומה עדיין מגיע בוואטסאפ ובטלפון?",
+      role:"tried", hint:"זה גם התשובה ל„מה ניסיתם כבר”. כתוב את המילים שלו." },
+    { n:2, kind:"numbers", he:"כמה פניות כאלה מגיעות בשבוע, ומי עונה עליהן?",
+      hint:"בלי שלושת המספרים האלה אין משפט „המספר בחזרה”, ואין מחיר." },
+    { n:3, kind:"text", he:"אילו שאלות חוזרות הכי הרבה?",
+      hint:"רשימה קצרה. אלה הכרטיסים שהבוט יענה ראשון." },
+    { n:4, kind:"problem", prompted:true,
+      he:"חוץ משאלות דיירים, איזו עבודה חוזרת כל שבוע ואוכלת הכי הרבה שעות? דוחות, פרוטוקולים, מפרטים?",
+      hint:"השאלה הזאת מונה קטגוריות בעצמה, לכן התשובה מסומנת „אחרי שרמזתי” ולא נספרת במדידה." },
+    { n:5, kind:"problem", prompted:false,
+      he:"אם הייתי מוריד לכם דבר אחד מהשולחן עד פברואר, מה הוא היה?",
+      hint:"זאת השאלה היחידה שנספרת. היא לא מציעה אף קטגוריה, אז מה שהוא אומר הוא שלו." },
+    { n:6, kind:"text", role:"supplier", he:"כשאתם בוחרים ספק חדש, על מי אתם סומכים? מי המליץ לכם על הספק האחרון?",
+      hint:"שאלה של זיו. איך הבעלים הזה מחליט." },
+    { n:7, kind:"names", role:"talks", he:"עם אילו משרדי פיקוח אחרים אתם מדברים? איפה אתם נפגשים?",
+      hint:"שם אחד כאן שווה יותר מכל השיחה. זאת המדידה השנייה." },
+    { n:8, kind:"text", role:"sells", he:"מי עוד מוכר למשרדים כמו שלכם? תוכנה, רואה חשבון, יועץ?",
+      hint:"מי שכבר מחזיק את הלקוח. הדלת הבאה." }
+  ],
+  blocks:[
+    { id:"open",  he:"פתיחה, מי אתה",     min:2, was:2,  lock:false },
+    { id:"ask",   he:"חמש השאלות",        min:13, was:15, lock:false, qs:[1,2,3,4,5] },
+    { id:"num",   he:"המספר בחזרה",       min:3, was:5,  lock:false, stage:"number" },
+    { id:"demo",  he:"דמו, שלוש דקות",    min:3, was:0,  lock:false, stage:"demo" },
+    { id:"offer", he:"הצעה, מסלול א או ב", min:3, was:5,  lock:false, stage:"offer" },
+    { id:"ziv",   he:"שלוש השאלות של זיו", min:3, was:0,  lock:false, qs:[6,7,8] },
+    { id:"close", he:"סגירה",             min:3, was:3,  lock:true,  stage:"close" }
+  ]
+};
+
+var SET_GENERIC = {
+  id:"generic",
+  he:"ורטיקל אחר, כרטיס זיו",
+  source:"GTM — lessons from Ziv Paz, סעיף 5",
+  closing:"אז סיכמנו: עד מחר אני שולח לך מייל של עמוד אחד. מתי נוח לך שנדבר שוב כדי לסגור?",
+  questions:[
+    { n:1, kind:"problem", prompted:false, he:"מה הדבר שהכי אוכל לכם זמן כל שבוע?",
+      hint:"לא מציעים קטגוריות. מה שהוא אומר הוא שלו, וזה מה שנספר." },
+    { n:2, kind:"text", role:"tried", he:"מה ניסיתם כבר כדי לפתור את זה?" },
+    { n:3, kind:"numbers", he:"כמה זה עולה לכם היום, בשעות או בכסף?" },
+    { n:4, kind:"text", role:"supplier", he:"כשאתם בוחרים ספק חדש, על מי אתם סומכים? מי המליץ לכם על הספק האחרון?" },
+    { n:5, kind:"names", role:"talks", he:"עם אילו בעלי משרדים אחרים אתם מדברים? איפה אתם נפגשים?" },
+    { n:6, kind:"text", role:"sells", he:"מי עוד מוכר למשרדים כמו שלכם? תוכנה, רואה חשבון, יועץ?" }
+  ],
+  blocks:[
+    { id:"open",  he:"פתיחה, מי אתה", min:2,  was:2,  lock:false },
+    { id:"ask",   he:"שש השאלות",     min:19, was:19, lock:false, qs:[1,2,3,4,5,6] },
+    { id:"num",   he:"המספר בחזרה",   min:3,  was:3,  lock:false, stage:"number" },
+    { id:"offer", he:"הצעה",          min:3,  was:3,  lock:false, stage:"offer" },
+    { id:"close", he:"סגירה",         min:3,  was:3,  lock:true,  stage:"close" }
+  ]
+};
+
+var SETS = [SET_SUPERVISION, SET_GENERIC];
+var VERTICALS = [
+  { id:"tzafon",      he:"פיקוח בנייה — צ.ב. מפקחי בניין", set:"supervision",
+    company:"צ.ב. מפקחי בניין", person:"עידן צפון" },
+  { id:"supervision", he:"פיקוח בנייה — משרד אחר",         set:"supervision", company:"", person:"" },
+  { id:"accounting",  he:"משרד ראיית חשבון",               set:"generic",     company:"", person:"" },
+  { id:"other",       he:"ורטיקל אחר",                     set:"generic",     company:"", person:"" }
+];
+function verticalById(id){
+  for (var i=0;i<VERTICALS.length;i++) if (VERTICALS[i].id===id) return VERTICALS[i];
+  return VERTICALS[0];
+}
+function setById(id){
+  for (var i=0;i<SETS.length;i++) if (SETS[i].id===id) return SETS[i];
+  return SET_SUPERVISION;
+}
+function setForVertical(id){ return setById(verticalById(id).set); }
+function questionByN(set,n){
+  for (var i=0;i<set.questions.length;i++) if (set.questions[i].n===n) return set.questions[i];
+  return null;
+}
+
+/* ---------- the four invented interviews, clearly flagged ---------- */
+function samples(){
+  return [
+  { id:"s1", sample:true, vertical:"supervision", company:"משרד פיקוח א׳ (מומצא)", person:"—",
+    date:"2026-11-10", set:"supervision",
+    answers:{1:"רוב השאלות בוואטסאפ ישר לנייד של המפקח. GetStatus פתוח אבל הדיירים לא נכנסים.",
+             3:"מתי מתחילים, למה יש רעש, איפה החניה שלי",
+             4:"הדוח השבועי לדיירים", 5:"הדוח השבועי. יושב עליו שעתיים כל חמישי.",
+             6:"עורך דין של הפרויקט המליץ על המערכת הנוכחית",
+             7:"נפגשים בוועדות ובסיורי קבלה", 8:"GetStatus, ורואה החשבון מוכר להם הנהלת חשבונות"},
+    buckets:{4:{id:"reports",prompted:true},5:{id:"reports",prompted:false}},
+    names:["משרד פיקוח ב׳ (מומצא)"],
+    numbers:{perWeek:35,minutes:6,who:"רכזת אחת"},
+    closed:true, nextDate:"2026-11-17" },
+  { id:"s2", sample:true, vertical:"supervision", company:"משרד פיקוח ב׳ (מומצא)", person:"—",
+    date:"2026-11-18", set:"supervision",
+    answers:{1:"טלפונים. אין פורטל בכלל.", 3:"לוחות זמנים",
+             4:"פרוטוקולים של ישיבות", 5:"הפרוטוקולים אחרי כל ישיבה",
+             6:"היזם אומר לנו עם מי לעבוד", 7:"כמעט לא מדברים עם אחרים", 8:"אין"},
+    buckets:{4:{id:"reports",prompted:true},5:{id:"reports",prompted:false}},
+    names:[],
+    numbers:{perWeek:20,minutes:8,who:"המפקח עצמו"},
+    closed:false, closeMiss:"נגמר הזמן", nextDate:"" },
+  { id:"s3", sample:true, vertical:"supervision", company:"משרד פיקוח ג׳ (מומצא)", person:"—",
+    date:"2026-11-25", set:"supervision",
+    answers:{1:"חצי בוואטסאפ חצי בטלפון", 3:"מתי מסירה",
+             4:"מפרטים", 5:"לרדוף אחרי אישורים וחתימות מהקבלן",
+             6:"חבר מהתואר", 7:"קבוצת וואטסאפ של מפקחים", 8:"יועץ בטיחות"},
+    buckets:{4:{id:"reports",prompted:true},5:{id:"chase-doc",prompted:false}},
+    names:["משרד פיקוח ד׳ (מומצא)","משרד פיקוח ה׳ (מומצא)"],
+    numbers:{perWeek:50,minutes:5,who:"שתי רכזות"},
+    closed:true, nextDate:"2026-12-02" },
+  { id:"s4", sample:true, vertical:"accounting", company:"משרד ראיית חשבון (מומצא)", person:"—",
+    date:"2026-11-27", set:"generic",
+    answers:{1:"לרדוף אחרי מסמכים מהלקוחות בסוף כל חודש", 2:"ווטסאפ ותזכורות ידניות",
+             3:"יומיים בחודש של עובדת", 4:"לקוח ותיק שהמליץ", 5:"נפגשים בכנסים של הלשכה",
+             6:"חברות התוכנה של הנהלת החשבונות"},
+    buckets:{1:{id:"chase-doc",prompted:false}},
+    names:["משרד ראיית חשבון אחר (מומצא)"],
+    numbers:{perWeek:0,minutes:0,who:"עובדת אחת"},
+    closed:true, nextDate:"2026-12-04" }
+  ];
+}
+
+/* ---------- storage ---------- */
+function load(){
+  try {
+    var raw = window.localStorage.getItem(STORE_KEY);
+    if (raw) {
+      var o = JSON.parse(raw);
+      if (o && Object.prototype.toString.call(o.interviews) === "[object Array]") return o;
+    }
+  } catch (e) { /* private mode, blocked storage, bad JSON — fall through */ }
+  return { interviews: samples() };
+}
+function save(){
+  try { window.localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+  catch (e) { /* nothing we can do; the page keeps working in memory */ }
+}
+var DB = load();
+
+/* ---------- live interview state ---------- */
+var LIVE = null;     /* the interview being run */
+var PLAN = null;     /* [{id,he,min,...}] after the budget edit */
+var STAGES = null;   /* flattened list of screens */
+var POS = 0;
+var T0 = 0, PAUSED_AT = 0, TICK = null;
+
+/* ---------- small helpers ---------- */
+function el(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function mmss(sec){
+  if (sec < 0) sec = 0;
+  var m = Math.floor(sec/60), s = Math.floor(sec%60);
+  return m + ":" + (s<10 ? "0"+s : s);
+}
+function todayISO(){
+  var d = new Date();
+  var m = d.getMonth()+1, day = d.getDate();
+  return d.getFullYear() + "-" + (m<10?"0":"") + m + "-" + (day<10?"0":"") + day;
+}
+function daysTo(iso){
+  var a = new Date(iso + "T00:00:00"), b = new Date(todayISO() + "T00:00:00");
+  return Math.round((a - b) / 86400000);
+}
+function hoursAWeek(n){
+  if (!n || !n.perWeek || !n.minutes) return null;
+  return (n.perWeek * n.minutes) / 60;
+}
+function fmt1(x){ return (Math.round(x*10)/10).toString(); }
+
+/* ================================================================== *
+ * TABS
+ * ================================================================== */
+var TABS = [["tab-call","p-call"],["tab-board","p-board"],["tab-lines","p-lines"],["tab-honest","p-honest"]];
+function showTab(id){
+  for (var i=0;i<TABS.length;i++){
+    var on = TABS[i][0] === id;
+    el(TABS[i][0]).setAttribute("aria-selected", on ? "true" : "false");
+    el(TABS[i][1]).hidden = !on;
+  }
+  if (id === "tab-board") renderBoard();
+  if (id === "tab-lines") renderLines();
+}
+for (var ti=0; ti<TABS.length; ti++){
+  (function(id){ el(id).addEventListener("click", function(){ showTab(id); }); })(TABS[ti][0]);
+}
+
+/* ================================================================== *
+ * PRE-CALL: who + the 30-minute budget
+ * ================================================================== */
+function fillVerticals(){
+  var sel = el("f-vertical"), html = "";
+  for (var i=0;i<VERTICALS.length;i++) html += '<option value="'+VERTICALS[i].id+'">'+esc(VERTICALS[i].he)+'</option>';
+  sel.innerHTML = html;
+}
+function planFromSet(set){
+  var out = [];
+  for (var i=0;i<set.blocks.length;i++){
+    var b = set.blocks[i];
+    out.push({ id:b.id, he:b.he, min:b.min, was:b.was, lock:b.lock, qs:b.qs||null, stage:b.stage||null });
+  }
+  return out;
+}
+function planTotal(p){ var t=0; for (var i=0;i<p.length;i++) t += p[i].min; return t; }
+function planWas(p){ var t=0; for (var i=0;i<p.length;i++) t += (p[i].was||0); return t; }
+
+function renderBudget(){
+  var set = setForVertical(el("f-vertical").value);
+  if (!PLAN || PLAN._set !== set.id){ PLAN = planFromSet(set); PLAN._set = set.id; }
+  var wrap = el("budget"), html = "";
+  for (var i=0;i<PLAN.length;i++){
+    var b = PLAN[i];
+    var was = b.was ? ('<span class="was">כרטיס: '+b.was+'</span>')
+                    : '<span class="was">נוסף אחרי</span>';
+    html += '<div class="brow'+(b.lock?' locked':'')+'">'
+          +   '<span class="nm">'+esc(b.he)+'</span>'+was
+          +   '<button data-d="-1" data-i="'+i+'" aria-label="פחות דקה"'+((b.lock||b.min<=0)?' disabled':'')+'>−</button>'
+          +   '<span class="mins">'+b.min+'</span>'
+          +   '<button data-d="1" data-i="'+i+'" aria-label="עוד דקה"'+(b.lock?' disabled':'')+'>+</button>'
+          + '</div>';
+  }
+  wrap.innerHTML = html;
+  var btns = wrap.getElementsByTagName("button");
+  for (var k=0;k<btns.length;k++){
+    btns[k].addEventListener("click", function(){
+      var i = parseInt(this.getAttribute("data-i"),10), d = parseInt(this.getAttribute("data-d"),10);
+      PLAN[i].min = Math.max(0, PLAN[i].min + d);
+      renderBudget();
+    });
+  }
+  var tot = planTotal(PLAN), was = planWas(PLAN);
+  var over = tot > 30;
+  el("budget-total").className = "total" + (over ? " over" : "");
+  el("budget-total").innerHTML = '<span>סך הכול</span><span class="num">'+tot+' / 30 דקות</span>';
+  el("budget-intro").innerHTML = 'הכרטיס מבקש <b class="num">'+was+'</b> דקות של שאלות והצעה. '
+    + 'הדמו וגם שלוש השאלות של זיו נוספו אחרי שהכרטיס נכתב, ואף אחד לא הוריד זמן במקום. '
+    + 'ככה זה מגיע ל-<b class="num">'+(was+6)+'</b> דקות בפגישה של <b class="num">30</b>.';
+  el("budget-note").innerHTML = over
+    ? '<span class="flag bad">חריגה</span> צריך להוריד '+(tot-30)+' דקות. הסגירה נעולה.'
+    : (tot < 30
+        ? '<span class="flag warn">נשארו '+(30-tot)+'</span> אפשר להתחיל ככה. מרווח הוא לא דבר רע.'
+        : '<span class="flag ok">שלושים</span> זה נכנס. אלה שש הדקות שהורדתי, והסגירה נשארה שלמה.');
+  el("start").disabled = over;
+}
+el("f-vertical").addEventListener("change", function(){
+  var v = verticalById(this.value);
+  el("f-company").value = v.company;
+  el("f-person").value  = v.person;
+  PLAN = null;
+  renderBudget();
+});
+
+/* ================================================================== *
+ * RUNNING THE CALL
+ * ================================================================== */
+function buildStages(){
+  var set = setForVertical(LIVE.vertical);
+  var out = [];
+  for (var i=0;i<PLAN.length;i++){
+    var b = PLAN[i];
+    if (b.qs){
+      for (var j=0;j<b.qs.length;j++){
+        out.push({ type:"q", n:b.qs[j], block:b, share:b.min/b.qs.length });
+      }
+    } else if (b.stage){
+      out.push({ type:b.stage, block:b, share:b.min });
+    } else {
+      out.push({ type:"open", block:b, share:b.min });
+    }
+  }
+  STAGES = out;
+  return set;
+}
+
+el("start").addEventListener("click", function(){
+  var vid = el("f-vertical").value;
+  var set = setForVertical(vid);
+  LIVE = {
+    id: "i" + Date.now(),
+    sample: false,
+    vertical: vid,
+    set: set.id,
+    company: el("f-company").value || verticalById(vid).company || "—",
+    person:  el("f-person").value  || "—",
+    date:    el("f-date").value    || todayISO(),
+    answers:{}, buckets:{}, names:[],
+    numbers:{ perWeek:null, minutes:null, who:"" },
+    closed:false, closeMiss:"", nextDate:"", planned: planTotal(PLAN)
+  };
+  buildStages();
+  POS = 0; T0 = Date.now(); PAUSED_AT = 0;
+  el("pre").hidden = true; el("live").hidden = false;
+  if (TICK) clearInterval(TICK);
+  TICK = setInterval(tick, 250);
+  renderStage();
+});
+
+function elapsed(){ return ((PAUSED_AT ? PAUSED_AT : Date.now()) - T0) / 1000; }
+
+function tick(){
+  var e = elapsed();
+  var budget = planTotal(PLAN) * 60;
+  var upto = 0;
+  for (var i=0;i<POS;i++) upto += STAGES[i].share * 60;
+  var cur = STAGES[POS] ? STAGES[POS].share * 60 : 0;
+  var inBlock = e - upto;
+  var left = cur - inBlock;
+  el("clock-big").textContent = mmss(Math.abs(left)) + (left < 0 ? "−" : "");
+  el("clock-blk").textContent = stageTitle(STAGES[POS]);
+  el("clock-sub").textContent = "מתחילת השיחה " + mmss(e) + " מתוך " + Math.round(budget/60) + ":00";
+  el("clock").className = "clock" + (left < 0 || e > budget ? " over" : "");
+  var pct = budget > 0 ? Math.min(100, (e/budget)*100) : 0;
+  el("clock-bar").style.width = pct.toFixed(1) + "%";
+}
+el("pause").addEventListener("click", function(){
+  if (PAUSED_AT){ T0 += Date.now() - PAUSED_AT; PAUSED_AT = 0; this.textContent = "עצור שעון"; }
+  else { PAUSED_AT = Date.now(); this.textContent = "המשך שעון"; }
+  tick();
+});
+el("abort").addEventListener("click", function(){
+  if (TICK) clearInterval(TICK);
+  LIVE = null; el("live").hidden = true; el("pre").hidden = false;
+});
+
+function stageTitle(st){
+  if (!st) return "—";
+  if (st.type === "q") return "שאלה " + st.n + " · " + st.block.he;
+  return st.block.he;
+}
+
+function renderSteps(){
+  var html = "";
+  for (var i=0;i<STAGES.length;i++){
+    var c = i < POS ? "done" : (i === POS ? "now" : "");
+    html += '<i class="'+c+'"></i>';
+  }
+  el("steps").innerHTML = html;
+}
+
+function renderStage(){
+  var set = setForVertical(LIVE.vertical);
+  var st = STAGES[POS];
+  renderSteps();
+  var h = "";
+
+  if (st.type === "open"){
+    h += '<div class="card"><h2>פתיחה</h2>'
+      +  '<div class="say">אני דני סופר. באתי להבין איך אתם עובדים, לא למכור לכם מוצר.</div>'
+      +  '<p class="note">שישים שניות על עצמך, ואז אתה שותק ומקשיב. '
+      +  'כל מה שאחרי זה הוא המילים שלהם, לא שלך.</p></div>';
+
+  } else if (st.type === "q"){
+    var q = questionByN(set, st.n);
+    h += '<div class="card">';
+    h += '<p class="eyebrow">שאלה '+q.n+' מתוך '+set.questions.length+'</p>';
+    h += '<p class="qtext">'+esc(q.he)+'</p>';
+    if (q.hint) h += '<p class="note" style="margin:-4px 0 12px">'+esc(q.hint)+'</p>';
+    h += '<label for="a-'+q.n+'">במילים שלהם</label>';
+    h += '<textarea id="a-'+q.n+'" data-q="'+q.n+'">'+esc(LIVE.answers[q.n]||"")+'</textarea>';
+
+    if (q.kind === "problem"){
+      var cur = LIVE.buckets[q.n] ? LIVE.buckets[q.n].id : "";
+      h += '<div style="margin-top:12px"><label>איזו קטגוריה זה</label><div class="chips" id="buckets">';
+      for (var i=0;i<BUCKETS.length;i++){
+        h += '<button type="button" data-b="'+BUCKETS[i].id+'" aria-pressed="'+(cur===BUCKETS[i].id?'true':'false')+'">'
+          +  esc(BUCKETS[i].he)+'</button>';
+      }
+      h += '</div>';
+      h += q.prompted
+        ? '<p class="note"><span class="flag warn">אחרי שרמזתי</span> השאלה מנתה את הקטגוריות בעצמה, '
+          + 'אז התשובה הזאת לא נספרת במדידה הראשונה. היא עדיין נשמרת.</p>'
+        : '<p class="note"><span class="flag ok">בלי עזרה</span> זאת התשובה שנספרת במדידה הראשונה.</p>';
+      h += '</div>';
+    }
+
+    if (q.kind === "numbers"){
+      h += '<div class="row" style="margin-top:12px">'
+        +   '<div><label for="n-week">פניות בשבוע</label><input type="number" min="0" id="n-week" value="'
+        +     (LIVE.numbers.perWeek==null?"":LIVE.numbers.perWeek)+'"></div>'
+        +   '<div><label for="n-min">דקות לכל אחת</label><input type="number" min="0" id="n-min" value="'
+        +     (LIVE.numbers.minutes==null?"":LIVE.numbers.minutes)+'"></div>'
+        + '</div>'
+        + '<div style="margin-top:10px"><label for="n-who">מי עונה</label>'
+        + '<input type="text" id="n-who" value="'+esc(LIVE.numbers.who||"")+'" placeholder="רכזת אחת"></div>'
+        + '<p class="note" id="n-live" style="margin-top:8px"></p>';
+    }
+
+    if (q.kind === "names"){
+      h += '<div style="margin-top:12px"><label for="nm-new">שם של בעל משרד אחר</label>'
+        +  '<div class="row"><input type="text" id="nm-new" placeholder="שם, ואיפה נפגשים">'
+        +  '<button class="ghost" id="nm-add" style="flex:0 0 auto">הוסף</button></div>'
+        +  '<div id="nm-list" style="margin-top:8px"></div>'
+        +  '<p class="note">כל שם כאן הוא המדידה השנייה: 2 מתוך 5 נותנים שם של בעל משרד אחר.</p></div>';
+    }
+    h += '</div>';
+
+  } else if (st.type === "number"){
+    var hrs = hoursAWeek(LIVE.numbers);
+    h += '<div class="card"><h2>תגיד להם את המספר שלהם</h2>';
+    if (hrs == null){
+      h += '<div class="banner bad">אין מספר. שאלה 2 לא נענתה במספרים, אז אין מה להגיד בחזרה. '
+        +  'חזור אחורה ושאל: כמה פניות בשבוע, וכמה דקות כל אחת.</div>'
+        +  '<p class="note">הכלי לא ימציא פה מספר. משפט שמבוסס על אוויר הוא מה שהורג את האמון.</p>';
+    } else {
+      h += '<div class="say">בוא נראה אם הבנתי: מגיעות אליכם בערך <b class="num">'+LIVE.numbers.perWeek
+        +  '</b> פניות בשבוע, כל אחת לוקחת בערך <b class="num">'+LIVE.numbers.minutes
+        +  '</b> דקות, ו'+esc(LIVE.numbers.who||"מישהו אצלכם")+' עונה עליהן. '
+        +  'זה בערך <b class="num">'+fmt1(hrs)+'</b> שעות בשבוע.</div>'
+        +  '<p class="note">החשבון: '+LIVE.numbers.perWeek+' × '+LIVE.numbers.minutes+' ÷ 60 = '
+        +  fmt1(hrs)+' שעות. אותו חשבון בדיוק כמו בכלי first-number, כדי ששני המסכים לא יסתרו.</p>'
+        +  '<p class="note">תגיד את זה ותשתוק. אם הוא מתקן אותך, המספר שלו טוב יותר משלך.</p>';
+    }
+    h += '</div>';
+
+  } else if (st.type === "demo"){
+    h += '<div class="card"><h2>הדמו, שלוש דקות</h2>'
+      +  '<p>פותח את <span class="en">tenant-bot</span>, מסך דייר. שאלה אחת שיש לה מקור, שאלה אחת שאין לה.</p>'
+      +  '<p><a class="en" href="https://soferdani.github.io/night-shift-demos/tenant-bot/" target="_blank" rel="noopener">'
+      +  'soferdani.github.io/night-shift-demos/tenant-bot/</a></p>'
+      +  '<div class="banner warn">הדמו הוא אחרי השאלות, לא לפניהן. אם הוא ראה דמו בדקה השלישית, '
+      +  'כל מה שהוא יגיד אחר כך הוא תגובה למה שבנית, לא תיאור של מה שכואב לו.</div>'
+      +  '<p class="note">הכרטיס המקורי אמר "בלי דמו". סעיף 9 הוסיף דמו של שלוש דקות כי הוא שאל '
+      +  '"אפשר לראות?". שני הדברים כתובים בוואלט וסותרים זה את זה. בחרתי להשאיר את הדמו '
+      +  'ולהוריד זמן מהמספר ומההצעה. אתה יכול להחליט אחרת לפני שהשיחה מתחילה.</p></div>';
+
+  } else if (st.type === "offer"){
+    var hrs2 = hoursAWeek(LIVE.numbers);
+    h += '<div class="card"><h2>הצעה</h2>';
+    if (hrs2 == null){
+      h += '<div class="banner bad">אל תגיד מחיר. שאלה 2 לא נענתה, ואין לך את המספר שלהם. '
+        +  'תגיד: "אשלח הצעה של עמוד אחד, ובשביל שתהיה מדויקת אני צריך שני מספרים".</div>';
+    }
+    h += '<h3>מסלול א — מיפוי</h3>'
+      +  '<div class="say">שבועיים של מיפוי. אני יושב עם שניים-שלושה אנשים אצלכם, ומחזיר רשימה מדורגת '
+      +  'של ארבעה עד שישה מקומות שבהם הולכים זמן וכסף, עם מספר ליד כל אחד. '
+      +  'זה עולה 5,000 שקל. אם ממשיכים איתי לתיקון הראשון בתוך חודש, הסכום מתקזז במלואו.</div>'
+      +  '<h3>מסלול ב — פיילוט על בניין אחד</h3>'
+      +  '<div class="say">בניין אחד: שלושה שבועות, 8,500 שקל, מחיר סגור. '
+      +  'אם הדיירים מקבלים תשובות טובות, מרחיבים לשאר.</div>'
+      +  '<div class="banner warn"><b>החודשי.</b> הטווח בוואלט הוא 1,500–2,500 בחודש. '
+      +  'לילה 4 של <span class="en">tenant-bot</span> מצא שבקצה העליון הבוט עולה יותר מהבעיה, '
+      +  'לפי המספרים שלהם. אם אתה חייב לנקוב במספר, התחל ב-1,500.</div>'
+      +  '<p class="note">כל המחירים לפני מע״מ. דני עוסק פטור ב-<span class="num en">2026</span>.</p></div>';
+
+  } else if (st.type === "close"){
+    h += '<div class="card"><h2>הסגירה</h2>'
+      +  '<p class="note">זה הבלוק שנעול. בוואלט רשום שב-11 מתוך 12 שיחות המשפט הזה היה על הכרטיס ולא נאמר.</p>'
+      +  '<div class="say">'+esc(set.closing)+'</div>'
+      +  '<div style="margin-top:12px"><label for="c-date">התאריך שהוא נתן לשיחה הבאה</label>'
+      +  '<input type="date" id="c-date" value="'+esc(LIVE.nextDate||"")+'"></div>'
+      +  '<div class="row" style="margin-top:14px">'
+      +    '<button class="go" id="c-said">אמרתי את זה בקול</button>'
+      +  '</div>'
+      +  '<div class="row" style="margin-top:8px">'
+      +    '<button class="ghost danger" id="c-missed" style="width:100%">לא אמרתי</button>'
+      +  '</div>'
+      +  '<p class="note" style="margin-top:10px">"לא אמרתי" זה גם נתון. הוא נשמר, והוא נספר בלוח. '
+      +  'ראיון בלי סגירה הוא עדיין ראיון.</p></div>';
+  }
+
+  el("stage").innerHTML = h;
+  wireStage();
+  el("back").disabled = POS === 0;
+  el("next").textContent = (POS === STAGES.length-1) ? "סיים ושמור" : "הבא";
+  tick();
+}
+
+function renderNames(){
+  var box = el("nm-list");
+  if (!box) return;
+  if (!LIVE.names.length){ box.innerHTML = '<p class="note">אין שם עדיין.</p>'; return; }
+  var h = '<div class="chips">';
+  for (var i=0;i<LIVE.names.length;i++){
+    h += '<button type="button" data-rm="'+i+'" aria-pressed="true">'+esc(LIVE.names[i])+' ✕</button>';
+  }
+  h += '</div>';
+  box.innerHTML = h;
+  var bs = box.getElementsByTagName("button");
+  for (var k=0;k<bs.length;k++){
+    bs[k].addEventListener("click", function(){
+      LIVE.names.splice(parseInt(this.getAttribute("data-rm"),10), 1);
+      renderNames();
+    });
+  }
+}
+
+function numbersLine(){
+  var n = el("n-live");
+  if (!n) return;
+  var hrs = hoursAWeek(LIVE.numbers);
+  n.innerHTML = hrs == null
+    ? '<span class="flag warn">חסר</span> בלי שני המספרים אין משפט ואין מחיר.'
+    : '<span class="flag ok">יש</span> ' + LIVE.numbers.perWeek + ' × ' + LIVE.numbers.minutes
+      + ' ÷ 60 = <b class="num">' + fmt1(hrs) + '</b> שעות בשבוע.';
+}
+
+function wireStage(){
+  var set = setForVertical(LIVE.vertical);
+  var st = STAGES[POS];
+
+  var ta = el("stage").querySelector("textarea[data-q]");
+  if (ta){
+    ta.addEventListener("input", function(){
+      LIVE.answers[parseInt(this.getAttribute("data-q"),10)] = this.value;
+    });
+  }
+
+  var bk = el("buckets");
+  if (bk && st.type === "q"){
+    var q = questionByN(set, st.n);
+    var bs = bk.getElementsByTagName("button");
+    for (var i=0;i<bs.length;i++){
+      bs[i].addEventListener("click", function(){
+        var id = this.getAttribute("data-b");
+        if (LIVE.buckets[q.n] && LIVE.buckets[q.n].id === id) delete LIVE.buckets[q.n];
+        else LIVE.buckets[q.n] = { id:id, prompted: !!q.prompted };
+        var all = bk.getElementsByTagName("button");
+        for (var j=0;j<all.length;j++){
+          var on = LIVE.buckets[q.n] && LIVE.buckets[q.n].id === all[j].getAttribute("data-b");
+          all[j].setAttribute("aria-pressed", on ? "true" : "false");
+        }
+      });
+    }
+  }
+
+  if (el("n-week")){
+    el("n-week").addEventListener("input", function(){
+      LIVE.numbers.perWeek = this.value === "" ? null : Math.max(0, parseFloat(this.value) || 0);
+      numbersLine();
+    });
+    el("n-min").addEventListener("input", function(){
+      LIVE.numbers.minutes = this.value === "" ? null : Math.max(0, parseFloat(this.value) || 0);
+      numbersLine();
+    });
+    el("n-who").addEventListener("input", function(){ LIVE.numbers.who = this.value; });
+    numbersLine();
+  }
+
+  if (el("nm-add")){
+    el("nm-add").addEventListener("click", function(){
+      var v = el("nm-new").value.trim();
+      if (!v) return;
+      LIVE.names.push(v); el("nm-new").value = ""; renderNames();
+    });
+    el("nm-new").addEventListener("keydown", function(ev){
+      if (ev.key === "Enter"){ ev.preventDefault(); el("nm-add").click(); }
+    });
+    renderNames();
+  }
+
+  if (el("c-said")){
+    el("c-date").addEventListener("input", function(){ LIVE.nextDate = this.value; });
+    el("c-said").addEventListener("click", function(){
+      LIVE.closed = true; LIVE.closeMiss = ""; finish();
+    });
+    el("c-missed").addEventListener("click", function(){
+      LIVE.closed = false; LIVE.closeMiss = "לא נאמר"; finish();
+    });
+  }
+}
+
+el("next").addEventListener("click", function(){
+  if (POS === STAGES.length - 1){
+    /* last screen is the close screen; its own buttons finish the interview */
+    var said = el("c-said");
+    if (said) { said.focus(); return; }
+    finish(); return;
+  }
+  POS++; renderStage();
+});
+el("back").addEventListener("click", function(){ if (POS > 0){ POS--; renderStage(); } });
+
+function finish(){
+  if (TICK) clearInterval(TICK);
+  LIVE.minutesTaken = Math.round(elapsed()/60);
+  DB.interviews.push(LIVE);
+  save();
+  LIVE = null;
+  el("live").hidden = true; el("pre").hidden = false;
+  showTab("tab-board");
+}
+
+/* ================================================================== *
+ * THE BOARD — the two measurements set on 2026-12-02
+ * ================================================================== */
+function byVertical(){
+  var map = {};
+  for (var i=0;i<DB.interviews.length;i++){
+    var it = DB.interviews[i];
+    if (!map[it.vertical]) map[it.vertical] = [];
+    map[it.vertical].push(it);
+  }
+  return map;
+}
+function unpromptedBucket(it){
+  for (var k in it.buckets){
+    if (!Object.prototype.hasOwnProperty.call(it.buckets,k)) continue;
+    if (it.buckets[k] && it.buckets[k].prompted === false) return it.buckets[k].id;
+  }
+  return null;
+}
+function topRepeat(list){
+  var count = {}, best = null, bestN = 0;
+  for (var i=0;i<list.length;i++){
+    var b = unpromptedBucket(list[i]);
+    if (!b) continue;
+    count[b] = (count[b]||0) + 1;
+    if (count[b] > bestN){ bestN = count[b]; best = b; }
+  }
+  return { id:best, n:bestN };
+}
+function meter(n, need, total){
+  var h = '<div class="meter">';
+  for (var i=0;i<total;i++){
+    var c = i < n ? "on" : "";
+    h += '<i class="'+c+'"></i>';
+  }
+  return h + '</div>';
+}
+
+function renderBoard(){
+  var map = byVertical();
+  var h = "";
+  var left = daysTo(DEADLINE);
+
+  h += '<div class="card"><h2>המדידה, כפי שנקבעה מראש</h2>'
+    +  '<p class="sub">נקבע ב-<span class="num en">2026-12-02</span> אחרי השיחה עם זיו פז, לפני שרואים תוצאות. '
+    +  'המקבל הוא זיו: המייל מבטיח לו את התוצאות.</p>'
+    +  '<ul><li><b>מדידה 1:</b> בוורטיקל אחד, 3 מתוך 5 בעלי משרדים נוקבים באותה בעיה <b>בלי עזרה</b>.</li>'
+    +  '<li><b>מדידה 2:</b> 2 מתוך 5 נותנים שם של בעל משרד אחר.</li>'
+    +  '<li><b>עובר:</b> הוורטיקל הזה מקבל עמוד הוכחה והצעד הראשון בתשלום. '
+    +  '<b>נכשל:</b> מחליפים ורטיקל, לא שירות.</li></ul>'
+    +  '<p class="note">דדליין <span class="num en">'+DEADLINE+'</span> · '
+    +  (left >= 0 ? ('נשארו <b class="num">'+left+'</b> ימים') : ('עבר ב-'+(-left)+' ימים'))
+    +  ' · לא מדידה: כמה מיילים נשלחו, כמה ביקורים באתר, גודל ה-CRM.</p></div>';
+
+  var keys = [];
+  for (var k in map) if (Object.prototype.hasOwnProperty.call(map,k)) keys.push(k);
+  if (!keys.length){
+    h += '<div class="card"><p>אין ראיונות. הלוח מתמלא אחרי השיחה הראשונה.</p></div>';
+  }
+
+  for (var vi=0; vi<keys.length; vi++){
+    var vid = keys[vi], list = map[vid], v = verticalById(vid);
+    var real = [], sample = 0;
+    for (var i=0;i<list.length;i++){ if (list[i].sample) sample++; else real.push(list[i]); }
+    var rep = topRepeat(list);
+    var withName = 0, closedN = 0;
+    for (var j=0;j<list.length;j++){
+      if (list[j].names && list[j].names.length) withName++;
+      if (list[j].closed) closedN++;
+    }
+    var m1 = rep.n >= 3, m2 = withName >= 2;
+
+    h += '<div class="card">';
+    h += '<h2>'+esc(v.he)+'</h2>';
+    h += '<p class="sub">'+(list.length===1 ? 'ראיון אחד' : list.length+' ראיונות')+' מתוך 5'
+      +  (sample ? ' · <span class="flag warn">'+sample+' מומצאים</span>' : '')
+      +  (real.length ? ' · <span class="flag ok">'+real.length+' אמיתיים</span>' : '')
+      +  '</p>';
+
+    h += '<h3>מדידה 1 — אותה בעיה, בלי עזרה</h3>';
+    h += '<p>' + (rep.id
+      ? ('<b>'+esc(bucketName(rep.id))+'</b> — <b class="num">'+rep.n+'</b> מתוך 5 '
+         + (m1 ? '<span class="flag ok">עובר</span>' : '<span class="flag warn">עוד '+(3-rep.n)+'</span>'))
+      : 'אף ראיון לא סומן בקטגוריה בלי עזרה. <span class="flag warn">אין נתון</span>') + '</p>';
+    h += meter(rep.n, 3, 5);
+
+    h += '<h3 style="margin-top:14px">מדידה 2 — שם של בעל משרד אחר</h3>';
+    h += '<p><b class="num">'+withName+'</b> מתוך 5 נתנו שם '
+      +  (m2 ? '<span class="flag ok">עובר</span>' : '<span class="flag warn">עוד '+(2-withName)+'</span>') + '</p>';
+    h += meter(withName, 2, 5);
+
+    h += '<h3 style="margin-top:14px">הסגירה</h3>';
+    h += '<p><b class="num">'+closedN+'</b> מתוך '+list.length+' שיחות נסגרו בקול. '
+      +  '<span class="note">הבסיס לפני הכלי: 1 מתוך 12.</span></p>';
+
+    h += '<div class="scroll" style="margin-top:12px"><table><thead><tr>'
+      +  '<th>תאריך</th><th>מי</th><th>הבעיה בלי עזרה</th><th>שמות</th><th>נסגר</th><th></th>'
+      +  '</tr></thead><tbody>';
+    for (var r=0;r<list.length;r++){
+      var it = list[r], ub = unpromptedBucket(it);
+      h += '<tr>'
+        +   '<td class="num en">'+esc(it.date)+'</td>'
+        +   '<td>'+esc(it.company)+(it.sample?' <span class="flag warn">מומצא</span>':'')+'</td>'
+        +   '<td>'+(ub?esc(bucketName(ub)):'<span class="note">—</span>')+'</td>'
+        +   '<td class="num">'+((it.names&&it.names.length)||0)+'</td>'
+        +   '<td>'+(it.closed?'<span class="flag ok">כן</span>':'<span class="flag bad">לא</span>')+'</td>'
+        +   '<td><button class="ghost" data-del="'+esc(it.id)+'" style="padding:4px 9px;font-size:.78rem">מחק</button></td>'
+        + '</tr>';
+    }
+    h += '</tbody></table></div></div>';
+  }
+
+  el("board").innerHTML = h;
+  var dels = el("board").querySelectorAll("button[data-del]");
+  for (var d=0; d<dels.length; d++){
+    dels[d].addEventListener("click", function(){
+      var id = this.getAttribute("data-del");
+      for (var i=0;i<DB.interviews.length;i++){
+        if (DB.interviews[i].id === id){ DB.interviews.splice(i,1); break; }
+      }
+      save(); renderBoard();
+    });
+  }
+}
+
+/* ================================================================== *
+ * FIVE LINES — the export the GTM note asks for
+ * ================================================================== */
+function roleAnswer(it, role){
+  var set = setById(it.set || "supervision");
+  for (var i=0;i<set.questions.length;i++){
+    var q = set.questions[i];
+    if (q.role === role) return it.answers[q.n] || "";
+  }
+  return "";
+}
+function problemWords(it){
+  var set = setById(it.set || "supervision");
+  var best = "";
+  for (var i=0;i<set.questions.length;i++){
+    var q = set.questions[i];
+    if (q.kind !== "problem") continue;
+    var a = it.answers[q.n] || "";
+    if (a && (!q.prompted || !best)) { if (!q.prompted) return a; best = a; }
+  }
+  return best;
+}
+function fiveLines(it){
+  var ub = unpromptedBucket(it);
+  var L = [];
+  L.push("- **הבעיה במילים שלהם:** " + (problemWords(it) || "—")
+        + (ub ? "  (קטגוריה: " + bucketName(ub) + ", בלי עזרה)" : "  (לא סומנה קטגוריה)"));
+  L.push("- **מה ניסו כבר:** " + (roleAnswer(it,"tried") || "—"));
+  L.push("- **איך בוחרים ספק:** " + (roleAnswer(it,"supplier") || "—"));
+  L.push("- **עם מי מדברים:** " + (roleAnswer(it,"talks") || "—"));
+  L.push("- **שם שקיבלתי:** " + ((it.names && it.names.length) ? it.names.join(" · ") : "לא נתנו שם"));
+  var hrs = hoursAWeek(it.numbers);
+  var head = "## ראיון — " + it.company + " — " + it.date + "\n\n";
+  var tail = "\n\n- **המספר שלהם:** " + (hrs == null ? "לא נמסר"
+      : (it.numbers.perWeek + " פניות × " + it.numbers.minutes + " דק׳ = " + fmt1(hrs) + " שעות בשבוע"
+         + (it.numbers.who ? ", עונה: " + it.numbers.who : "")))
+    + "\n- **סגירה:** " + (it.closed
+        ? ("נאמרה בקול" + (it.nextDate ? ", שיחה הבאה " + it.nextDate : ", בלי תאריך"))
+        : "לא נאמרה")
+    + "\n";
+  return head + L.join("\n") + tail;
+}
+
+function renderLines(){
+  var h = '<div class="card flat"><p class="sub">זה הפלט. חמש השורות שהפתק של זיו מבקש אחרי כל ראיון, '
+        + 'מוכנות להדבקה בתיקייה של הליד בוואלט. העתק אותן לפני שאתה סוגר את הדף.</p>'
+        + '<p class="note">תיקיית הליד של צ.ב.: '
+        + '<span class="en">30_Projects/Business site/marketing/Outreach/Leads/צ.ב. מפקחי בניין/</span></p></div>';
+  if (!DB.interviews.length){
+    h += '<div class="card"><p>אין ראיונות.</p></div>';
+  }
+  for (var i=DB.interviews.length-1; i>=0; i--){
+    var it = DB.interviews[i];
+    h += '<div class="card"><h3>'+esc(it.company)+' · <span class="num en">'+esc(it.date)+'</span>'
+      +  (it.sample?' <span class="flag warn">מומצא</span>':'')+'</h3>'
+      +  '<pre id="pre-'+esc(it.id)+'">'+esc(fiveLines(it))+'</pre>'
+      +  '<button class="ghost" data-copy="'+esc(it.id)+'">העתק</button>'
+      +  ' <span class="note" id="cp-'+esc(it.id)+'"></span></div>';
+  }
+  el("lines").innerHTML = h;
+  var cps = el("lines").querySelectorAll("button[data-copy]");
+  for (var c=0;c<cps.length;c++){
+    cps[c].addEventListener("click", function(){
+      var id = this.getAttribute("data-copy");
+      var txt = el("pre-"+id).textContent, note = el("cp-"+id);
+      var ok = function(){ note.innerHTML = '<span class="flag ok">הועתק</span>'; };
+      var no = function(){ note.innerHTML = '<span class="flag warn">סמן והעתק ידנית</span>'; };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, no);
+        else no();
+      } catch (e) { no(); }
+    });
+  }
+}
+
+/* ================================================================== *
+ * HONESTY TAB buttons
+ * ================================================================== */
+el("reset-samples").addEventListener("click", function(){
+  var keep = [];
+  for (var i=0;i<DB.interviews.length;i++) if (!DB.interviews[i].sample) keep.push(DB.interviews[i]);
+  DB.interviews = samples().concat(keep);
+  save(); renderBoard(); renderLines();
+  showTab("tab-board");
+});
+el("wipe").addEventListener("click", function(){
+  DB = { interviews: [] };
+  save(); renderBoard(); renderLines();
+  showTab("tab-board");
+});
+
+/* ================================================================== *
+ * BOOT
+ * ================================================================== */
+fillVerticals();
+el("f-vertical").value = "tzafon";
+el("f-company").value = "צ.ב. מפקחי בניין";
+el("f-person").value  = "עידן צפון";
+el("f-date").value    = "2026-12-06";
+renderBudget();
+renderBoard();
+renderLines();
+</script>
+</body>
+</html>
