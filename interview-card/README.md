@@ -9,7 +9,7 @@ phone during a call. This is that.
 Nothing to install. One file, four invented interviews baked in so the board is
 alive on first open, no network request of any kind, no server, no database.
 
-**Run the checks:** `node tests.mjs` from this folder — 356 browser checks at
+**Run the checks:** `node tests.mjs` from this folder — 794 browser checks at
 phone and desktop width, light and dark, zero console errors. Needs Playwright
 and Chromium already on the machine; this file installs nothing.
 
@@ -19,6 +19,7 @@ and Chromium already on the machine; this file installs nothing.
 |---|---|
 | השיחה | Who is on the other side, the 30-minute budget, then the eight questions one at a time with a clock. |
 | המדד | The two measurements set on 2026-12-02, counted across interviews, per vertical. |
+| החמישה | The other four interviews the test needs. Who to send to, what to send, and what the arithmetic says it costs. |
 | חמש שורות | The five lines the GTM note asks for after each interview, ready to paste into the lead's folder. |
 | מה זה לא מוכיח | What the tool proves and what it does not. Read this before trusting a number on the board. |
 
@@ -46,6 +47,45 @@ offers no category at all, counts.
 `first-number` tool's — questions a week × minutes ÷ 60 — so the two screens can
 never disagree.
 
+## What night 2 added, and what it found
+
+The board counts interviews. It could not say whether the other four would ever
+happen. That screen now exists, and the answer it gives is uncomfortable.
+
+**The test needs five interviews by 2027-01-15. One exists.** It is Sunday's
+call. For the other four the vault holds five drafted first messages to five
+named supervision offices, written 2026-11-21 and unsent since.
+
+**Those messages cannot be sent as written.** They offer Tuesday 24.11 or
+Thursday 26.11. Both dates are gone. The daily briefing has been telling Dani
+"send today, last chance" and pointing him at a file that is out of date. The
+screen computes the two live slots from the clock on every open — the next
+Tuesday and Thursday at least three days out, never a Friday or Saturday — and
+renders all five messages re-dated and ready to copy. It cannot go stale the way
+the note did, because it stores no date.
+
+**And five messages are not enough.** The one measured data point is the
+צ.ב. batch: 13 cold emails on 2026-11-25, one reply, one booked call. At that
+rate one interview costs about 13 sends, four cost 52, and the five drafted
+messages are worth about 0.4 of an interview. Reaching five by cold email means
+about 8 sends a week until January. The screen states this with the caveat
+attached: n=13, one batch, one day, and three of the five routes are a web form
+or a phone call, which were never measured at all.
+
+**The warm route is a closed door today.** A referred intro only has to beat
+1 in 13 to be the cheaper way, but no referral rate has been measured and the
+page refuses to invent one. Worse: every name on the board right now comes from
+an invented interview. The referral engine has no real fuel. That is what makes
+**question 7 on Sunday the question that decides whether the test can finish at
+all** — not question 2, and not the demo.
+
+Each name a real interview produces lands here with the owner who gave it, and
+the page drafts the ask **to that owner**, not to the name. No price, sells only
+the meeting.
+
+A slot counts as filled only when a date exists. A polite reply is zero — the
+same rule as the experiment's own metric, so the two cannot disagree.
+
 ## What it does not prove
 
 - The seven problem categories are **an agent guess built from the vault**, not
@@ -58,6 +98,14 @@ never disagree.
   them before reading a real number.
 - It decides no price. The monthly range is the vault's, and the warning on it
   is what `tenant-bot` night 4 found on their own numbers.
+- The cold rate is one batch of 13 on one day in one vertical. It is a
+  measurement, not a forecast, and a single reply could sit anywhere between
+  2% and 25%.
+- Nothing measures a web form or a phone call. Three of the five routes are one
+  of those.
+- The five offices and the five people came from web research. The vault itself
+  marks two of them unverified.
+- The page cannot see your outbox. What it counts as sent is what you tapped.
 
 ## Where the state lives
 
@@ -77,5 +125,8 @@ Set 2026-12-02, before any results, recipient Ziv Paz, deadline 2027-01-15:
 
 Interview 1 is the call on Sunday 2026-12-06, 09:30.
 
-Status: night 1/5 — the eight questions run, the clock runs, the close cannot be
-skipped, the board counts both measurements, the five lines export.
+Status: night 2/5 — the eight questions run, the clock runs, the close cannot be
+skipped, the board counts both measurements, the five lines export, and the
+pipeline screen says where the other four interviews come from, re-dates the five
+unsent messages from the clock, and prices both routes against the one rate that
+was actually measured.

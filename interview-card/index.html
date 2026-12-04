@@ -122,6 +122,7 @@
   <nav class="tabs" role="tablist" aria-label="מסכים">
     <button role="tab" id="tab-call" aria-controls="p-call" aria-selected="true">השיחה</button>
     <button role="tab" id="tab-board" aria-controls="p-board" aria-selected="false">המדד</button>
+    <button role="tab" id="tab-pipe" aria-controls="p-pipe" aria-selected="false">החמישה</button>
     <button role="tab" id="tab-lines" aria-controls="p-lines" aria-selected="false">חמש שורות</button>
     <button role="tab" id="tab-honest" aria-controls="p-honest" aria-selected="false">מה זה לא מוכיח</button>
   </nav>
@@ -199,6 +200,11 @@
   </section>
 
   <!-- ===================== FIVE LINES ===================== -->
+  <!-- ===================== THE FIVE ===================== -->
+  <section class="panel" id="p-pipe" role="tabpanel" aria-labelledby="tab-pipe" hidden>
+    <div id="pipe"></div>
+  </section>
+
   <section class="panel" id="p-lines" role="tabpanel" aria-labelledby="tab-lines" hidden>
     <div id="lines"></div>
   </section>
@@ -245,7 +251,7 @@
   </section>
 
   <footer>
-    <p>Night Shift · interview-card · night 1/5 ·
+    <p>Night Shift · interview-card · night 2/5 ·
     המדידה נקבעה ב-<span class="num en">2026-12-02</span> אחרי השיחה עם זיו פז · דדליין <span class="num en">2027-01-15</span></p>
   </footer>
 </div>
@@ -420,6 +426,9 @@ function save(){
   catch (e) { /* nothing we can do; the page keeps working in memory */ }
 }
 var DB = load();
+/* night 2 added two stores. An older saved state has neither. */
+if (!DB.sends || typeof DB.sends !== "object") DB.sends = {};
+if (!DB.refs  || typeof DB.refs  !== "object") DB.refs  = {};
 
 /* ---------- live interview state ---------- */
 var LIVE = null;     /* the interview being run */
@@ -458,7 +467,8 @@ function fmt1(x){ return (Math.round(x*10)/10).toString(); }
 /* ================================================================== *
  * TABS
  * ================================================================== */
-var TABS = [["tab-call","p-call"],["tab-board","p-board"],["tab-lines","p-lines"],["tab-honest","p-honest"]];
+var TABS = [["tab-call","p-call"],["tab-board","p-board"],["tab-pipe","p-pipe"],
+            ["tab-lines","p-lines"],["tab-honest","p-honest"]];
 function showTab(id){
   for (var i=0;i<TABS.length;i++){
     var on = TABS[i][0] === id;
@@ -466,6 +476,7 @@ function showTab(id){
     el(TABS[i][1]).hidden = !on;
   }
   if (id === "tab-board") renderBoard();
+  if (id === "tab-pipe")  renderPipe();
   if (id === "tab-lines") renderLines();
 }
 for (var ti=0; ti<TABS.length; ti++){
@@ -987,7 +998,7 @@ function renderBoard(){
       for (var i=0;i<DB.interviews.length;i++){
         if (DB.interviews[i].id === id){ DB.interviews.splice(i,1); break; }
       }
-      save(); renderBoard();
+      save(); renderBoard(); renderPipe();
     });
   }
 }
@@ -1068,18 +1079,427 @@ function renderLines(){
 }
 
 /* ================================================================== *
+ * THE FIVE — the interview pipeline (night 2)
+ * The board counts interviews. This screen asks whether the other four
+ * will ever happen. Dates are computed from the clock on every open,
+ * so this screen cannot go stale the way the markdown note did.
+ * ================================================================== */
+
+/* The measured cold rate. One batch, one day, one vertical.
+   Source: the צ.ב. call-prep note, section 1. */
+var COLD = { sent:13, replies:1, booked:1, when:"2026-11-25", lead:"צ.ב. מפקחי בניין" };
+
+/* The five offices and the five drafted messages.
+   Source: Outreach/Templates/Engineering offices — first 5 messages (2026-11-21).
+   The bodies are the vault's text. Only the date sentence is computed. */
+var OFFICES = [
+  { id:"adam-amit", office:"אדם עמית, אשדוד", person:"אלי סוסינסקי",
+    route:"טופס באתר adamamit.com · או טלפון 08-8650044", kind:"form",
+    subject:"לאלי סוסינסקי: הניירת של הפיקוח",
+    body:"שלום אלי,\n\nדני סופר, מהנדס תעשייה וניהול כמוך (שנקר, כמה עשורים אחריך).\n\n"
+       + "אני בונה אוטומציות לעסקים, ובחרתי להתמקד במשרדי ניהול ופיקוח. הסיבה פשוטה: "
+       + "דוחות פיקוח, פרוטוקולים ומעקב אחרי אישורים עד טופס 4 חוזרים כל שבוע, ומהנדסים כותבים אותם ביד.\n\n"
+       + "אשמח לשבת איתך שעה במשרד באשדוד, בלי עלות. בסוף השעה יהיה לך מספר: "
+       + "כמה שעות מהנדס הולכות אצלכם בחודש על הניירת הזאת, וכמה זה שווה בשקלים.\n\n"
+       + "{{DATES}}\n\nדני סופר\n054-3074547" },
+  { id:"prima-nova", office:"פרימה נובה, ראשל״צ", person:"רן מנובה",
+    route:"office@primanova.co.il · 03-9677967", kind:"email",
+    subject:"לרן מנובה: הניירת של הפיקוח",
+    body:"שלום רן,\n\nדני סופר, מהנדס תעשייה וניהול מהרצליה.\n\n"
+       + "ראיתי שפרימה נובה מנהלת ומפקחת כבר שני עשורים. אני בונה אוטומציות לעסקים, "
+       + "ובחרתי להתמקד במשרדים כמו שלכם. דוחות פיקוח, פרוטוקולים ומעקב אחרי אישורים חוזרים כל שבוע, "
+       + "ומהנדסים כותבים אותם ביד.\n\n"
+       + "אשמח לשבת איתך שעה במשרד בראשון, בלי עלות. בסוף השעה יהיה לך מספר: "
+       + "כמה שעות מהנדס הולכות אצלכם בחודש על הניירת הזאת, וכמה זה שווה בשקלים.\n\n"
+       + "{{DATES}}\n\nדני סופר\n054-3074547" },
+  { id:"pro-sie", office:"פרו ש.י.א, ראשל״צ", person:"אדי זלינגר",
+    route:"office@pro-sie.com · 03-9676996", kind:"email",
+    subject:"לאדי זלינגר: הניירת של הפיקוח",
+    body:"שלום אדי,\n\nדני סופר, מהנדס תעשייה וניהול מהרצליה.\n\n"
+       + "אתם מפקחים על פרויקטים מהצפון ועד אילת מאז 1996. זה אומר הרבה מפקחים בשטח "
+       + "והרבה דוחות שצריכים להגיע למשרד בזמן. אני בונה אוטומציות לעסקים, ובחרתי להתמקד בדיוק בזה: "
+       + "דוחות פיקוח, פרוטוקולים, אישור חשבונות.\n\n"
+       + "אשמח לשבת איתך שעה במשרד בראשון, בלי עלות. בסוף השעה יהיה לך מספר: "
+       + "כמה שעות מהנדס הולכות אצלכם בחודש על הניירת הזאת, וכמה זה שווה בשקלים.\n\n"
+       + "{{DATES}}\n\nדני סופר\n054-3074547" },
+  { id:"ben-amram", office:"דן בן-עמרם הנדסה וניהול, ירושלים", person:"דן בן עמרם",
+    route:"טופס באתר danbenamram.com · או טלפון 02-6247414", kind:"form",
+    subject:"—  (טופס, בלי שורת נושא)",
+    body:"שלום דן,\n\nדני סופר, מהנדס תעשייה וניהול. אני בונה אוטומציות לעסקים, "
+       + "ובחרתי להתמקד במשרדי ניהול ופיקוח.\n\n"
+       + "בפרויקט בגודל של מחלף בייט, כמה שעות מהנדס בשבוע הולכות על דוחות פיקוח ופרוטוקולים? "
+       + "אשמח לשבת איתך שעה במשרד בירושלים ולצאת עם המספר הזה, בשעות ובשקלים. בלי עלות.\n\n"
+       + "{{DATES}}\n\nדני סופר, 054-3074547" },
+  { id:"lanver", office:"לנבר מהנדסים, חולון", person:"צוריאל ברזילי",
+    route:"טלפון 03-6500963 — בדוק את המספר לפני שאתה מתקשר", kind:"call",
+    subject:"— (שיחת טלפון. תגיד, אל תקרא)",
+    body:"שלום, מדבר דני סופר. אפשר את צוריאל?\n\n"
+       + "צוריאל, דני סופר, מהנדס תעשייה וניהול. חצי דקה ואני משחרר אותך.\n\n"
+       + "אני בונה אוטומציות למשרדי ניהול ופיקוח. דוחות פיקוח, פרוטוקולים, מעקב עד טופס 4. "
+       + "אני רוצה לשבת איתך שעה במשרד בחולון, בלי עלות. אתה יוצא עם מספר: "
+       + "כמה שעות מהנדס בחודש הולכות אצלכם על הניירת הזאת.\n\n{{DATES}}" }
+];
+
+var ROUTE_STATES = [
+  { id:"unsent",  he:"לא נשלח" },
+  { id:"sent",    he:"נשלח" },
+  { id:"replied", he:"ענה, בלי תאריך" },
+  { id:"booked",  he:"נקבע תאריך" }
+];
+function routeStateName(id){
+  for (var i=0;i<ROUTE_STATES.length;i++) if (ROUTE_STATES[i].id===id) return ROUTE_STATES[i].he;
+  return "לא נשלח";
+}
+function sendRec(id){
+  if (!DB.sends[id]) DB.sends[id] = { status:"unsent", date:"" };
+  return DB.sends[id];
+}
+
+/* ---------- dates, computed every time the page opens ---------- */
+var HE_DOW = ["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
+function isoPlus(days){
+  var d = new Date(todayISO() + "T00:00:00");
+  d.setDate(d.getDate() + days);
+  var m = d.getMonth()+1, day = d.getDate();
+  return d.getFullYear() + "-" + (m<10?"0":"") + m + "-" + (day<10?"0":"") + day;
+}
+function dowOf(iso){ return new Date(iso + "T00:00:00").getDay(); }
+/* next date with this day-of-week, at least minAhead days from today */
+function nextDow(dow, minAhead){
+  for (var i=minAhead; i<minAhead+14; i++){
+    if (dowOf(isoPlus(i)) === dow) return isoPlus(i);
+  }
+  return isoPlus(minAhead);
+}
+function heShort(iso){
+  var p = iso.split("-");
+  return HE_DOW[dowOf(iso)] + " " + Number(p[2]) + "." + Number(p[1]);
+}
+/* two offered slots: the next Tuesday and Thursday with at least 3 days' notice,
+   and never a Friday or Saturday. */
+function twoSlots(){
+  var a = nextDow(2, 3), b = nextDow(4, 3);
+  if (b <= a) b = nextDow(4, 3 + 7);
+  return [a, b];
+}
+function dateSentence(kind){
+  var s = twoSlots();
+  if (kind === "call") return "מתאים לך " + heShort(s[0]) + " או " + heShort(s[1]) + "?";
+  return "מתאים לך יום " + heShort(s[0]) + " או " + heShort(s[1]) + "?";
+}
+function messageFor(o){
+  var head = (o.kind === "email") ? ("נושא: " + o.subject + "\n\n") : "";
+  return head + o.body.replace("{{DATES}}", dateSentence(o.kind));
+}
+/* the dead dates inside the vault's own draft */
+var DRAFT_DATES = ["2026-11-24","2026-11-26"];
+
+/* ---------- names given in interviews = the referral fuel ---------- */
+function referrals(){
+  var out = [];
+  for (var i=0;i<DB.interviews.length;i++){
+    var it = DB.interviews[i];
+    if (!it.names || !it.names.length) continue;
+    for (var j=0;j<it.names.length;j++){
+      out.push({ name: it.names[j], from: it.company, fromPerson: it.person || "",
+                 date: it.date, sample: !!it.sample, vertical: it.vertical });
+    }
+  }
+  return out;
+}
+function refKey(r){ return r.from + "|" + r.name; }
+function refRec(r){
+  var k = refKey(r);
+  if (!DB.refs[k]) DB.refs[k] = { status:"unsent", date:"" };
+  return DB.refs[k];
+}
+/* the ask goes to the owner who gave the name, not to the name */
+function introAsk(r){
+  var who = r.fromPerson && r.fromPerson !== "—" ? r.fromPerson : "";
+  return (who ? ("שלום " + who + ",") : "שלום,") + "\n\n"
+    + "תודה על השיחה. דבר אחד שאמרת נתקע לי בראש, ואני עובד עליו.\n\n"
+    + "הזכרת את " + r.name + ". אני רוצה לשמוע גם מהם איך השבוע שלהם נראה, "
+    + "באותה שעה שישבתי איתך — בלי למכור כלום.\n\n"
+    + "תוכל להעביר להם את השם שלי, או לתת לי את איש הקשר ואומר שאתה הפנית אותי?\n\n"
+    + "דני סופר\n054-3074547";
+}
+
+/* ---------- how many interviews are actually booked ---------- */
+function pipeCounts(){
+  var real = 0, sample = 0;
+  for (var i=0;i<DB.interviews.length;i++){
+    if (DB.interviews[i].sample) sample++; else real++;
+  }
+  var booked = 0, sent = 0, replied = 0;
+  for (var k=0;k<OFFICES.length;k++){
+    var r = sendRec(OFFICES[k].id);
+    if (r.status !== "unsent") sent++;
+    if (r.status === "replied") replied++;
+    if (r.status === "booked" && r.date) booked++;
+  }
+  var refBooked = 0, refAsked = 0;
+  var rf = referrals();
+  for (var m=0;m<rf.length;m++){
+    if (rf[m].sample) continue;
+    var rr = refRec(rf[m]);
+    if (rr.status !== "unsent") refAsked++;
+    if (rr.status === "booked" && rr.date) refBooked++;
+  }
+  return { real:real, sample:sample, sent:sent, replied:replied, booked:booked,
+           refAsked:refAsked, refBooked:refBooked, refs:rf.length };
+}
+
+function renderPipe(){
+  var c = pipeCounts();
+  var left = daysTo(DEADLINE);
+  var weeks = Math.max(1, Math.round(left/7));
+  /* 1 (Sunday, booked) + real interviews already done + dates already set */
+  var sundayCounted = 1;
+  var have = sundayCounted + c.real + c.booked + c.refBooked;
+  var need = Math.max(0, 5 - have);
+  var perBooked = COLD.booked > 0 ? (COLD.sent / COLD.booked) : null;
+  var sendsNeeded = perBooked == null ? null : Math.ceil(need * perBooked);
+  var fromFive = perBooked == null ? null : (5 / perBooked);
+  var stillNeeded = sendsNeeded == null ? null : Math.max(0, sendsNeeded - 5);
+  var perWeek = stillNeeded == null ? null : Math.ceil(stillNeeded / weeks);
+  var slots = twoSlots();
+
+  var h = "";
+
+  /* ---- the gap ---- */
+  h += '<div class="card"><h2>חמישה ראיונות, ואחד מהם קיים</h2>'
+    +  '<p class="sub">הניסוי מבקש חמישה ראיונות בוורטיקל אחד עד '
+    +  '<span class="num en">' + DEADLINE + '</span>. '
+    +  (left >= 0 ? ('נשארו <b class="num">' + left + '</b> ימים, בערך <b class="num">' + weeks + '</b> שבועות.')
+                  : ('הדדליין עבר ב-' + (-left) + ' ימים.'))
+    +  '</p>'
+    +  '<div class="meter">';
+  for (var s=0;s<5;s++) h += '<i class="' + (s < have ? "on" : "") + '"></i>';
+  h += '</div>'
+    +  '<p style="margin-top:8px"><b class="num">' + have + '</b> מתוך 5 '
+    +  (need > 0 ? ('<span class="flag warn">חסרים ' + need + '</span>') : '<span class="flag ok">מלא</span>')
+    +  '</p>'
+    +  '<p class="note">הראיון הראשון הוא השיחה של יום ראשון. '
+    +  'ארבעת האחרים לא קיימים — לא נקבע להם תאריך, ולא נשלחה הודעה אחת. '
+    +  '<b>משבצת נספרת רק כשיש תאריך.</b> תשובה מנומסת בלי תאריך היא אפס, '
+    +  'אותו כלל כמו במדד של הניסוי.</p>'
+    +  '</div>';
+
+  /* ---- the stale draft ---- */
+  var dead = daysTo(DRAFT_DATES[1]);
+  h += '<div class="card"><h2>חמש ההודעות, ושני התאריכים המתים</h2>';
+  if (dead < 0){
+    h += '<div class="banner bad">ההודעות בוואלט מציעות '
+      +  '<span class="num en">24.11</span> ו-<span class="num en">26.11</span>. '
+      +  'המאוחר מהשניים עבר לפני <b class="num">' + (-dead) + '</b> ימים. '
+      +  'הבריפינג אומר לך כל בוקר „שלח היום”, והקובץ שהוא מצביע עליו לא ניתן לשליחה כמו שהוא.</div>';
+  }
+  h += '<p class="note">הדף מחשב את התאריכים מהשעון בכל פתיחה, אז הוא לא יכול להתיישן כמו הפתק. '
+    +  'שני המועדים כרגע: <b>' + esc(heShort(slots[0])) + '</b> ו<b>' + esc(heShort(slots[1]))
+    +  '</b> <span class="note">(שלישי וחמישי, לפחות שלושה ימים מראש, בלי שישי ושבת).</span></p>'
+    +  '<p style="margin-top:6px"><b class="num">' + c.sent + '</b> מתוך 5 נשלחו'
+    +  (c.sent === 0 ? ' <span class="flag bad">אפס</span>' : '')
+    +  ' · הטיוטות נכתבו ב-<span class="num en">2026-11-21</span>, לפני <b class="num">'
+    +  (-daysTo("2026-11-21")) + '</b> ימים.</p>'
+    +  '</div>';
+
+  for (var i=0;i<OFFICES.length;i++){
+    var o = OFFICES[i], rec = sendRec(o.id);
+    h += '<div class="card">'
+      +  '<p class="eyebrow">' + (i+1) + ' מתוך 5 · ' + (o.kind === "call" ? "טלפון" : (o.kind === "form" ? "טופס" : "מייל")) + '</p>'
+      +  '<h3>' + esc(o.person) + ' — ' + esc(o.office) + '</h3>'
+      +  '<p class="note">' + esc(o.route) + '</p>'
+      +  '<pre id="msg-' + esc(o.id) + '">' + esc(messageFor(o)) + '</pre>'
+      +  '<button class="ghost" data-copymsg="' + esc(o.id) + '">העתק</button>'
+      +  ' <span class="note" id="cpm-' + esc(o.id) + '"></span>'
+      +  '<div style="margin-top:12px"><label>מה קרה</label><div class="chips" data-send="' + esc(o.id) + '">';
+    for (var rs=0; rs<ROUTE_STATES.length; rs++){
+      h += '<button type="button" data-st="' + ROUTE_STATES[rs].id + '" aria-pressed="'
+        +  (rec.status === ROUTE_STATES[rs].id ? "true" : "false") + '">' + esc(ROUTE_STATES[rs].he) + '</button>';
+    }
+    h += '</div>';
+    if (rec.status === "booked"){
+      h += '<label for="sd-' + esc(o.id) + '">תאריך הביקור</label>'
+        +  '<input type="date" id="sd-' + esc(o.id) + '" data-senddate="' + esc(o.id) + '" value="' + esc(rec.date) + '">'
+        +  (rec.date ? '' : '<p class="note"><span class="flag warn">בלי תאריך זה לא נספר</span></p>');
+    } else if (rec.status === "replied"){
+      h += '<p class="note"><span class="flag warn">ענה ולא נתן תאריך = אפס</span> '
+        +  'זה הכלל של הניסוי, לא שלי. חזור אליו עם שני מועדים.</p>';
+    }
+    h += '</div></div>';
+  }
+
+  /* ---- the arithmetic ---- */
+  h += '<div class="card"><h2>כמה הודעות זה באמת</h2>'
+    +  '<p class="sub">נקודת הנתונים האחת שיש: '
+    +  '<b class="num">' + COLD.sent + '</b> מיילים קרים ב-<span class="num en">' + COLD.when + '</span>, '
+    +  '<b class="num">' + COLD.replies + '</b> תשובה, <b class="num">' + COLD.booked + '</b> שיחה שנקבעה '
+    +  '(' + esc(COLD.lead) + ').</p>';
+  if (perBooked != null){
+    h += '<div class="scroll"><table><thead><tr><th>מה</th><th>מספר</th><th>מאיפה</th></tr></thead><tbody>'
+      +  '<tr><td>הודעות לראיון אחד</td><td class="num">' + fmt1(perBooked) + '</td><td class="note">נמדד, n=' + COLD.sent + '</td></tr>'
+      +  '<tr><td>ראיונות שחסרים</td><td class="num">' + need + '</td><td class="note">5 פחות מה שיש</td></tr>'
+      +  '<tr><td>הודעות לכל החסרים</td><td class="num">' + sendsNeeded + '</td><td class="note">חשבון</td></tr>'
+      +  '<tr><td>מה חמש ההודעות צפויות להחזיר</td><td class="num">' + fmt1(fromFive) + '</td><td class="note">חשבון</td></tr>'
+      +  '<tr><td>הודעות נוספות מעבר לחמש</td><td class="num">' + stillNeeded + '</td><td class="note">חשבון</td></tr>'
+      +  '<tr><td>בשבוע, עד הדדליין</td><td class="num">' + perWeek + '</td><td class="note">חשבון</td></tr>'
+      +  '</tbody></table></div>'
+      +  '<div class="banner warn"><b>זאת המסקנה של המסך הזה.</b> חמש ההודעות, גם אם כולן יישלחו מחר, '
+      +  'צפויות להחזיר בערך <b class="num">' + fmt1(fromFive) + '</b> ראיון. '
+      +  'הן לא ממלאות את הניסוי. כדי להגיע לחמישה בקור צריך בערך <b class="num">' + perWeek
+      +  '</b> הודעות בשבוע עד ינואר.</div>'
+      +  '<p class="note"><b>למה לא לסמוך על המספר הזה.</b> אצווה אחת, יום אחד, ורטיקל אחד, '
+      +  '<span class="num en">n=' + COLD.sent + '</span>. תשובה אחת היא מקרה אחד, '
+      +  'אז השיעור האמיתי יכול להיות גם 2% וגם 25%. '
+      +  'חוץ מזה: שלוש מתוך חמש הפניות הן טופס או טלפון, לא מייל, ואין לנו שום מדידה עליהן.</p>';
+  } else {
+    h += '<div class="banner bad">אין נקודת נתונים. אין חשבון.</div>';
+  }
+  h += '</div>';
+
+  /* ---- the referral route ---- */
+  var rf = referrals();
+  var realRf = [], sampleRf = 0;
+  for (var q=0;q<rf.length;q++){ if (rf[q].sample) sampleRf++; else realRf.push(rf[q]); }
+
+  h += '<div class="card"><h2>הדרך השנייה — שם מפה לפה</h2>'
+    +  '<p class="sub">הכלל של <span class="en">Leads Pipeline</span>: שם אחד לכל פגישה, מינימום. '
+    +  '„הצינור מאכיל את עצמו או מורעב”. שאלה 7 בכרטיס היא השאלה הזאת.</p>';
+  if (perBooked != null){
+    h += '<p>הפנייה חמה צריכה רק להיות טובה יותר מ-<b class="num">1 ל-' + fmt1(perBooked) + '</b> '
+      +  'כדי להיות הדרך הזולה. <b>אין לנו מדידה עליה.</b> '
+      +  'לא אשים פה אחוז שלא נמדד.</p>';
+  }
+  if (!realRf.length){
+    h += '<div class="banner bad">אין אף שם אמיתי על הלוח'
+      +  (sampleRf ? (' — ' + sampleRf + ' השמות שם הם מהראיונות המומצאים') : '')
+      +  '. הדרך הזאת היא דלת סגורה עד שראיון אמיתי ייתן שם.</div>'
+      +  '<p class="note">זה מה שהופך את שאלה 7 ביום ראשון לשאלה שמכריעה אם הניסוי יכול להסתיים בכלל. '
+      +  'לא שאלה 2, ולא הדמו.</p>';
+  }
+  h += '</div>';
+
+  for (var n=0;n<rf.length;n++){
+    var r = rf[n], rr = refRec(r);
+    h += '<div class="card"><h3>' + esc(r.name)
+      +  (r.sample ? ' <span class="flag warn">מומצא</span>' : '') + '</h3>'
+      +  '<p class="note">נתן אותו: ' + esc(r.from) + ' · <span class="num en">' + esc(r.date) + '</span></p>'
+      +  '<p class="note">הבקשה הולכת למי שנתן את השם, לא לשם עצמו. '
+      +  'ההודעה הראשונה מוכרת רק את הפגישה — בלי מחיר, בלי עסקה.</p>'
+      +  '<pre id="ref-' + esc(String(n)) + '">' + esc(introAsk(r)) + '</pre>'
+      +  '<button class="ghost" data-copyref="' + esc(String(n)) + '">העתק</button>'
+      +  ' <span class="note" id="cpr-' + esc(String(n)) + '"></span>'
+      +  '<div style="margin-top:12px"><label>מה קרה</label><div class="chips" data-ref="' + esc(String(n)) + '">';
+    for (var rs2=0; rs2<ROUTE_STATES.length; rs2++){
+      h += '<button type="button" data-st="' + ROUTE_STATES[rs2].id + '" aria-pressed="'
+        +  (rr.status === ROUTE_STATES[rs2].id ? "true" : "false") + '">' + esc(ROUTE_STATES[rs2].he) + '</button>';
+    }
+    h += '</div>';
+    if (rr.status === "booked"){
+      h += '<label for="rd-' + esc(String(n)) + '">תאריך הראיון</label>'
+        +  '<input type="date" id="rd-' + esc(String(n)) + '" data-refdate="' + esc(String(n)) + '" value="' + esc(rr.date) + '">'
+        +  (rr.date ? '' : '<p class="note"><span class="flag warn">בלי תאריך זה לא נספר</span></p>');
+    }
+    h += '</div></div>';
+  }
+
+  /* ---- what this screen does not know ---- */
+  h += '<div class="card flat"><h3>מה המסך הזה לא יודע</h3><ul>'
+    +  '<li>שיעור ההיענות הקר נמדד פעם אחת, על 13 מיילים. זאת לא תחזית.</li>'
+    +  '<li>אין שום מדידה על טופס באתר ועל שיחת טלפון. שלוש מהחמש הן כאלה.</li>'
+    +  '<li>שיעור ההיענות להפניה חמה לא נמדד בכלל. הדף לא ממציא לו מספר.</li>'
+    +  '<li>אין לו דרך לדעת אם שלחת. מה שמסומן פה הוא מה שסימנת.</li>'
+    +  '<li>חמשת המשרדים והאנשים באו ממחקר רשת. שניים מהם סומנו בוואלט כלא מאומתים.</li>'
+    +  '</ul></div>';
+
+  el("pipe").innerHTML = h;
+  wirePipe();
+}
+
+function wirePipe(){
+  var box = el("pipe");
+  function copyWire(sel, preFix, noteFix){
+    var bs = box.querySelectorAll("button[" + sel + "]");
+    for (var i=0;i<bs.length;i++){
+      bs[i].addEventListener("click", function(){
+        var k = this.getAttribute(sel);
+        var txt = el(preFix + k).textContent, note = el(noteFix + k);
+        var ok = function(){ note.innerHTML = '<span class="flag ok">הועתק</span>'; };
+        var no = function(){ note.innerHTML = '<span class="flag warn">סמן והעתק ידנית</span>'; };
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, no);
+          else no();
+        } catch (e) { no(); }
+      });
+    }
+  }
+  copyWire("data-copymsg", "msg-", "cpm-");
+  copyWire("data-copyref", "ref-", "cpr-");
+
+  var sgroups = box.querySelectorAll("div[data-send]");
+  for (var g=0; g<sgroups.length; g++){
+    (function(grp){
+      var oid = grp.getAttribute("data-send");
+      var bs = grp.querySelectorAll("button[data-st]");
+      for (var b=0;b<bs.length;b++){
+        bs[b].addEventListener("click", function(){
+          var rec = sendRec(oid);
+          rec.status = this.getAttribute("data-st");
+          if (rec.status !== "booked") rec.date = "";
+          save(); renderPipe();
+        });
+      }
+    })(sgroups[g]);
+  }
+  var sdates = box.querySelectorAll("input[data-senddate]");
+  for (var sd=0; sd<sdates.length; sd++){
+    sdates[sd].addEventListener("change", function(){
+      sendRec(this.getAttribute("data-senddate")).date = this.value;
+      save(); renderPipe();
+    });
+  }
+
+  var rgroups = box.querySelectorAll("div[data-ref]");
+  var rf = referrals();
+  for (var rg=0; rg<rgroups.length; rg++){
+    (function(grp){
+      var idx = Number(grp.getAttribute("data-ref"));
+      var bs = grp.querySelectorAll("button[data-st]");
+      for (var b=0;b<bs.length;b++){
+        bs[b].addEventListener("click", function(){
+          if (!rf[idx]) return;
+          var rec = refRec(rf[idx]);
+          rec.status = this.getAttribute("data-st");
+          if (rec.status !== "booked") rec.date = "";
+          save(); renderPipe();
+        });
+      }
+    })(rgroups[rg]);
+  }
+  var rdates = box.querySelectorAll("input[data-refdate]");
+  for (var rd=0; rd<rdates.length; rd++){
+    rdates[rd].addEventListener("change", function(){
+      var idx = Number(this.getAttribute("data-refdate"));
+      if (!rf[idx]) return;
+      refRec(rf[idx]).date = this.value;
+      save(); renderPipe();
+    });
+  }
+}
+
+/* ================================================================== *
  * HONESTY TAB buttons
  * ================================================================== */
 el("reset-samples").addEventListener("click", function(){
   var keep = [];
   for (var i=0;i<DB.interviews.length;i++) if (!DB.interviews[i].sample) keep.push(DB.interviews[i]);
   DB.interviews = samples().concat(keep);
-  save(); renderBoard(); renderLines();
+  save(); renderBoard(); renderPipe(); renderLines();
   showTab("tab-board");
 });
 el("wipe").addEventListener("click", function(){
-  DB = { interviews: [] };
-  save(); renderBoard(); renderLines();
+  DB = { interviews: [], sends: {}, refs: {} };
+  save(); renderBoard(); renderPipe(); renderLines();
   showTab("tab-board");
 });
 
@@ -1093,6 +1513,7 @@ el("f-person").value  = "עידן צפון";
 el("f-date").value    = "2026-12-06";
 renderBudget();
 renderBoard();
+renderPipe();
 renderLines();
 </script>
 </body>

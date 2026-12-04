@@ -72,7 +72,7 @@ async function suiteChrome(browser) {
       ok(`${tag} ink colour resolved`, /^rgb/.test(ink), ink);
 
       /* four tabs, first one selected */
-      eq(`${tag} tab count`, await page.locator('nav.tabs button').count(), 4);
+      eq(`${tag} tab count`, await page.locator('nav.tabs button').count(), 5);
       eq(`${tag} first tab selected`,
         await page.getAttribute('#tab-call', 'aria-selected'), 'true');
 
@@ -485,6 +485,217 @@ async function suiteGeneric(browser) {
   await ctx.close();
 }
 
+
+/* ------------------------------------------------------------------ *
+ * 9. THE FIVE — the interview pipeline (night 2)
+ * ------------------------------------------------------------------ */
+const HE_DOW = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+
+/* the same two slots the page computes, worked out here independently */
+function expectedSlots() {
+  const today = new Date();
+  const iso = d => d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const base = new Date(iso(today) + 'T00:00:00');
+  const plus = n => { const d = new Date(base); d.setDate(d.getDate() + n); return d; };
+  const nextDow = (dow, minAhead) => {
+    for (let i = minAhead; i < minAhead + 14; i++) if (plus(i).getDay() === dow) return plus(i);
+    return plus(minAhead);
+  };
+  const short = d => HE_DOW[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1);
+  let a = nextDow(2, 3), b = nextDow(4, 3);
+  if (b <= a) b = nextDow(4, 10);
+  return { a, b, aShort: short(a), bShort: short(b) };
+}
+
+async function suitePipe(browser) {
+  for (const vp of VIEWPORTS) {
+    for (const theme of THEMES) {
+      const tag = `[${vp.name}/${theme}] pipe`;
+      const { ctx, page, errors } = await newPage(browser, vp, theme);
+      await page.click('#tab-pipe');
+
+      const txt = await page.locator('#pipe').innerText();
+
+      /* the gap: one of five exists */
+      ok(`${tag} gap headline`, txt.includes('חמישה ראיונות'), 'headline');
+      ok(`${tag} counts 1 of 5`, /\b1\b[\s\S]{0,12}מתוך 5/.test(txt), 'count');
+      ok(`${tag} four missing`, txt.includes('חסרים 4'), 'missing 4');
+      ok(`${tag} a slot needs a date`, txt.includes('רק כשיש תאריך'), 'slot rule');
+
+      /* the five offices are all there, with their people */
+      for (const who of ['אלי סוסינסקי', 'רן מנובה', 'אדי זלינגר', 'דן בן עמרם', 'צוריאל ברזילי']) {
+        ok(`${tag} office ${who}`, txt.includes(who), 'missing');
+      }
+      eq(`${tag} five message blocks`, await page.locator('#pipe pre[id^="msg-"]').count(), 5);
+      eq(`${tag} zero sent`, /0[\s\S]{0,12}מתוך 5 נשלחו/.test(txt), true);
+
+      /* the dead dates are named, and the live ones are computed */
+      const slots = expectedSlots();
+      ok(`${tag} names the dead draft dates`, txt.includes('24.11') && txt.includes('26.11'), 'dead dates');
+      ok(`${tag} offers computed slot A (${slots.aShort})`, txt.includes(slots.aShort), 'slot A');
+      ok(`${tag} offers computed slot B (${slots.bShort})`, txt.includes(slots.bShort), 'slot B');
+      ok(`${tag} slot A is a Tuesday`, slots.a.getDay() === 2, 'dow ' + slots.a.getDay());
+      ok(`${tag} slot B is a Thursday`, slots.b.getDay() === 4, 'dow ' + slots.b.getDay());
+      ok(`${tag} slot A is at least 3 days out`,
+        (slots.a - new Date(new Date().toDateString())) / 86400000 >= 3, 'too soon');
+
+      /* no message still carries a dead date in its own body */
+      const bodies = await page.locator('#pipe pre[id^="msg-"]').allInnerTexts();
+      for (let i = 0; i < bodies.length; i++) {
+        ok(`${tag} message ${i + 1} has no dead date`,
+          !bodies[i].includes('24.11') && !bodies[i].includes('26.11'), bodies[i].slice(0, 40));
+        ok(`${tag} message ${i + 1} offers the live slots`,
+          bodies[i].includes(slots.aShort) && bodies[i].includes(slots.bShort), 'slots missing');
+        /* "how much it is worth in shekels" is the promise of a number, not a price.
+           A price is a figure with a currency on it, or one of the vault's own prices. */
+        ok(`${tag} message ${i + 1} names no price`,
+          !/₪|\d[\d,]*\s*(שקל|ש"ח)|מחיר|עלות של|5,000|8,500|3,500/.test(bodies[i]),
+          'a price leaked in');
+        ok(`${tag} message ${i + 1} asks only for the hour`,
+          bodies[i].includes('בלי עלות') || bodies[i].includes('שעה'), 'no meeting ask');
+        ok(`${tag} message ${i + 1} carries the phone`, bodies[i].includes('054-3074547')
+          || bodies[i].includes('צוריאל'), 'no phone');
+      }
+
+      /* the arithmetic, from the one measured point */
+      ok(`${tag} names the measured batch`, txt.includes('13') && txt.includes('2026-11-25'), 'n=13');
+      ok(`${tag} says 13 per interview`, /הודעות לראיון אחד[\s\S]{0,40}13/.test(txt), 'rate row');
+      ok(`${tag} 52 messages for four`, txt.includes('52'), '4 x 13');
+      ok(`${tag} the five are not enough`, txt.includes('לא ממלאות את הניסוי'), 'conclusion');
+      ok(`${tag} flags n=13 as one point`, txt.includes('n=13'), 'caveat');
+      ok(`${tag} warns form and phone unmeasured`, txt.includes('טופס או טלפון'), 'route caveat');
+
+      /* the referral route refuses to invent a rate, and has no real fuel */
+      ok(`${tag} referral bar stated`, txt.includes('1 ל-13'), 'break-even');
+      ok(`${tag} refuses an unmeasured percent`, txt.includes('לא אשים פה אחוז שלא נמדד'), 'refusal');
+      ok(`${tag} no real name on the board`, txt.includes('אין אף שם אמיתי'), 'fuel');
+      ok(`${tag} question 7 is the decider`, txt.includes('שאלה 7'), 'q7');
+
+      /* every invented referral is labelled */
+      const refCards = await page.locator('#pipe pre[id^="ref-"]').count();
+      ok(`${tag} referral drafts exist for the sample names`, refCards === 4, 'got ' + refCards);
+      const refTexts = await page.locator('#pipe pre[id^="ref-"]').allInnerTexts();
+      for (let i = 0; i < refTexts.length; i++) {
+        ok(`${tag} intro ask ${i + 1} asks the giver, not the name`,
+          refTexts[i].includes('תוכל להעביר להם את השם שלי'), 'wrong target');
+        ok(`${tag} intro ask ${i + 1} has no price`, !/₪|שקל|מחיר/.test(refTexts[i]), 'price leaked');
+      }
+      eq(`${tag} invented names flagged`,
+        (txt.match(/מומצא/g) || []).length >= 4, true);
+
+      /* every LTR run (dates, n=13, English names) must still read left to right.
+         tenant-bot night 3 lost a chart label to exactly this. */
+      const runs = await page.evaluate(() => {
+        const out = [];
+        document.querySelectorAll('#pipe .en').forEach(el => {
+          const t = el.firstChild;
+          if (!t || t.nodeType !== 3 || t.data.length < 2) return;
+          const a = document.createRange(), z = document.createRange();
+          a.setStart(t, 0); a.setEnd(t, 1);
+          z.setStart(t, t.data.length - 1); z.setEnd(t, t.data.length);
+          out.push({ text: t.data, first: a.getBoundingClientRect().x, last: z.getBoundingClientRect().x });
+        });
+        return out;
+      });
+      ok(`${tag} has LTR runs to check`, runs.length >= 6, 'only ' + runs.length);
+      for (const r of runs) {
+        ok(`${tag} LTR run not reversed: ${r.text}`, r.first < r.last, 'flipped');
+      }
+
+      eq(`${tag} zero console errors`, errors.length, 0);
+      if (errors.length) fails.push(`${tag} console: ` + errors[0]);
+      await ctx.close();
+    }
+  }
+}
+
+/* the send tracker: a reply with no date must not fill a slot */
+async function suitePipeTracker(browser) {
+  const tag = '[phone/light] tracker';
+  const { ctx, page, errors } = await newPage(browser, VIEWPORTS[0], 'light');
+  await page.click('#tab-pipe');
+
+  const group = page.locator('#pipe div[data-send="prima-nova"]');
+
+  /* mark it sent */
+  await group.locator('button[data-st="sent"]').click();
+  let txt = await page.locator('#pipe').innerText();
+  ok(`${tag} one of five sent`, /1[\s\S]{0,12}מתוך 5 נשלחו/.test(txt), 'sent count');
+  ok(`${tag} still four missing`, txt.includes('חסרים 4'), 'slot moved on a send');
+
+  /* a polite reply with no date is still zero */
+  await page.locator('#pipe div[data-send="prima-nova"] button[data-st="replied"]').click();
+  txt = await page.locator('#pipe').innerText();
+  ok(`${tag} a reply alone is zero`, txt.includes('חסרים 4'), 'reply filled a slot');
+  ok(`${tag} says a reply without a date is zero`, txt.includes('בלי תאריך'), 'rule shown');
+
+  /* booked without a date: still zero, and it says so */
+  await page.locator('#pipe div[data-send="prima-nova"] button[data-st="booked"]').click();
+  txt = await page.locator('#pipe').innerText();
+  ok(`${tag} booked with no date is zero`, txt.includes('חסרים 4'), 'counted too early');
+  ok(`${tag} warns the date is missing`, txt.includes('בלי תאריך זה לא נספר'), 'warning');
+
+  /* now the date, and the slot fills */
+  await page.fill('#sd-prima-nova', '2026-12-15');
+  txt = await page.locator('#pipe').innerText();
+  ok(`${tag} a date fills the slot`, txt.includes('חסרים 3'), 'did not fill');
+  ok(`${tag} arithmetic followed the slot`, /ראיונות שחסרים[\s\S]{0,30}\b3\b/.test(txt), 'need not recomputed');
+
+  /* it survives a reload */
+  await page.reload();
+  await page.click('#tab-pipe');
+  txt = await page.locator('#pipe').innerText();
+  ok(`${tag} survives a reload`, txt.includes('חסרים 3'), 'state lost');
+
+  eq(`${tag} zero console errors`, errors.length, 0);
+  if (errors.length) fails.push(`${tag} console: ` + errors[0]);
+  await ctx.close();
+}
+
+/* a real interview that gives a real name opens the referral route */
+async function suitePipeFuel(browser) {
+  const tag = '[phone/light] fuel';
+  const { ctx, page, errors } = await newPage(browser, VIEWPORTS[0], 'light');
+
+  await page.click('#tab-pipe');
+  let txt = await page.locator('#pipe').innerText();
+  ok(`${tag} closed before a real name`, txt.includes('אין אף שם אמיתי'), 'open too early');
+
+  /* run the generic card to the names question and give one real name */
+  await page.click('#tab-call');
+  await page.selectOption('#f-vertical', 'accounting');
+  await page.fill('#f-company', 'משרד אמיתי לבדיקה');
+  await page.fill('#f-person', 'בעל המשרד');
+  await page.click('#start');
+  await page.click('#next');                       // open -> q1
+  await page.fill('#a-1', 'מרדף אחרי מסמכים');
+  await page.locator('#buckets button').nth(3).click();
+  for (let i = 0; i < 4; i++) await page.click('#next');   // q2..q5 (names)
+  await page.fill('#nm-new', 'משרד שקיבלתי את שמו');
+  await page.click('#nm-add');
+  await page.click('#next');                       // q6
+  await page.click('#next');                       // number
+  await page.click('#next');                       // offer
+  await page.click('#next');                       // close
+  await page.click('#c-said');                     // this finishes the interview
+
+  await page.click('#tab-pipe');
+  txt = await page.locator('#pipe').innerText();
+  ok(`${tag} the real name opens the route`, !txt.includes('אין אף שם אמיתי'), 'still closed');
+  ok(`${tag} the real name is listed`, txt.includes('משרד שקיבלתי את שמו'), 'name missing');
+  ok(`${tag} the giver is named`, txt.includes('משרד אמיתי לבדיקה'), 'giver missing');
+  ok(`${tag} the real interview counts`, txt.includes('חסרים 3'), 'not counted');
+
+  const draft = await page.locator('#pipe pre[id^="ref-"]').last().innerText();
+  ok(`${tag} intro addresses the giver by name`, draft.includes('בעל המשרד'), 'not addressed');
+  ok(`${tag} intro names the referral`, draft.includes('משרד שקיבלתי את שמו'), 'name missing');
+
+  eq(`${tag} zero console errors`, errors.length, 0);
+  if (errors.length) fails.push(`${tag} console: ` + errors[0]);
+  await ctx.close();
+}
+
 /* ------------------------------------------------------------------ */
 const browser = await chromium.launch();
 try {
@@ -496,6 +707,9 @@ try {
   await suiteHonesty(browser);
   await suiteNetworkAndStorage(browser);
   await suiteGeneric(browser);
+  await suitePipe(browser);
+  await suitePipeTracker(browser);
+  await suitePipeFuel(browser);
 } finally {
   await browser.close();
 }
