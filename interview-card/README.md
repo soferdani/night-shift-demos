@@ -9,7 +9,7 @@ phone during a call. This is that.
 Nothing to install. One file, four invented interviews baked in so the board is
 alive on first open, no network request of any kind, no server, no database.
 
-**Run the checks:** `node tests.mjs` from this folder — 794 browser checks at
+**Run the checks:** `node tests.mjs` from this folder — 881 browser checks at
 phone and desktop width, light and dark, zero console errors. Needs Playwright
 and Chromium already on the machine; this file installs nothing.
 
@@ -17,7 +17,7 @@ and Chromium already on the machine; this file installs nothing.
 
 | Screen | What it is for |
 |---|---|
-| השיחה | Who is on the other side, the 30-minute budget, then the eight questions one at a time with a clock. |
+| השיחה | Who is on the other side, the 30-minute budget, then the seven questions one at a time with a clock that measures the call. |
 | המדד | The two measurements set on 2026-12-02, counted across interviews, per vertical. |
 | החמישה | The other four interviews the test needs. Who to send to, what to send, and what the arithmetic says it costs. |
 | חמש שורות | The five lines the GTM note asks for after each interview, ready to paste into the lead's folder. |
@@ -125,8 +125,59 @@ Set 2026-12-02, before any results, recipient Ziv Paz, deadline 2027-01-15:
 
 Interview 1 is the call on Sunday 2026-12-06, 09:30.
 
-Status: night 2/5 — the eight questions run, the clock runs, the close cannot be
-skipped, the board counts both measurements, the five lines export, and the
-pipeline screen says where the other four interviews come from, re-dates the five
-unsent messages from the clock, and prices both routes against the one rate that
-was actually measured.
+## What night 3 found, and what it changed
+
+The page was running the wrong card.
+
+Its questions, its closing sentence and its offer were built from the call card
+of 26.11. On 2026-12-05 a new card was written for this same call, and it
+**retires** that one. Three of the differences are things Dani says out loud:
+
+| | The page ran | The 2026-12-05 card |
+|---|---|---|
+| Closing | "tomorrow I send the offer, let's talk Thursday" | his material by Tuesday, and a session with a date and an hour |
+| Offer | a 5,000 ₪ mapping track, two tracks, three price ranges | one offer, three steps. The questions **are** the mapping, and they are free |
+| Question 1 | named GetStatus and WhatsApp — a question that hands over the answer | the open question, and the only one that counts |
+
+The third is not wording. The experiment's first measurement is "3 of 5 owners
+name the same problem **without help**". The page would have counted a hinted
+answer as unhinted on the first real interview, and read out a closing sentence
+the new card forbids.
+
+So the supervision card is now sourced from the 2026-12-05 card: seven questions
+in its order and its words, `4 + 10 + 3 + 5 + 4 + 3 = 29` minutes, four questions
+marked must and three marked "if there is time", and only question 1 counting.
+
+### The clock now measures the call, not the plan
+
+Night 2 admitted this in the honesty tab: the clock knew the plan it had drawn,
+not what actually happened. Now every screen is charged the seconds it really
+took. When the projection passes 30 minutes the page gives something up, in the
+order the card itself set — question 3, then question 6, then question 7 — says
+on screen what it gave up and why, and **never takes a second from the close**.
+When there is nothing left to drop it shortens the demo, then the offer, and
+then says plainly that you are over and have to talk less.
+
+It also prints the one number that decides whether the close happens: the
+wall-clock minute the close must start. Start at 09:30, the close starts at
+09:57. That minute never moves.
+
+What it gave up is a proposal, not a verdict. One tap puts the last question
+back — and because a question you have walked past is no use behind you, the
+undo puts you on it.
+
+Two conflicts it surfaces instead of hiding:
+
+- **The opening plants the answer.** Block C names GetStatus and the tenants 40
+  seconds before question 1. If his answer echoes that, one tap marks it
+  "planted" and it stops counting. The tool cannot detect this by itself.
+- **Question 7 is marked "if there is time" on the card, and it is the only
+  source of the second measurement.** The tool drops it last and says that
+  dropping it freezes the board.
+
+Status: night 3/5 — the card is the one Sunday will actually use, the clock
+measures the real call and gives up the right questions in the right order, the
+close keeps its three minutes and its minute on the wall clock, only the
+unhinted question counts, the board counts both measurements, the five lines
+export, and the pipeline screen still says where the other four interviews come
+from.

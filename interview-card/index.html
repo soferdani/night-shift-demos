@@ -108,6 +108,10 @@
   .steps i{width:10px;height:10px;border-radius:99px;background:var(--surface2);border:1px solid var(--line)}
   .steps i.done{background:var(--ok);border-color:var(--ok)}
   .steps i.now{background:var(--accent);border-color:var(--accent);transform:scale(1.35)}
+  .steps i.drop{background:transparent;border-style:dashed;border-color:var(--bad);opacity:.85}
+  #flow{margin:0 0 12px}
+  #flow .ttc{font-family:var(--mono);font-weight:700;direction:ltr;unicode-bidi:isolate;
+    display:inline-block;white-space:nowrap}
   footer{margin:26px 0 0;padding:14px 0 0;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
@@ -116,7 +120,7 @@
 <div class="wrap">
   <p class="eyebrow">Atidilabs · the intern</p>
   <h1>כרטיס הראיון</h1>
-  <p class="sub">שמונה שאלות, שעון אחד, ומשפט סגירה שאי אפשר לדלג עליו.
+  <p class="sub">שבע שאלות, שעון שמודד את השיחה, ומשפט סגירה שאי אפשר לדלג עליו.
   הראיון נשמר במכשיר הזה בלבד. אפס בקשות רשת.</p>
 
   <nav class="tabs" role="tablist" aria-label="מסכים">
@@ -163,6 +167,23 @@
         <p class="note" id="budget-note"></p>
       </div>
 
+      <div class="card">
+        <h2>מה השתנה מהכרטיס שהיה פה אתמול</h2>
+        <p class="sub">הכרטיס שהדף הריץ עד הלילה נכתב ב-26.11. אתמול נכתב כרטיס חדש
+        (<span class="en num">2026-12-05</span>) שמבטל אותו. שלושה דברים שונים, ושלושתם
+        דברים שנאמרים בקול.</p>
+        <table><thead><tr><th>איפה</th><th>הדף הריץ</th><th>הכרטיס של מחר</th></tr></thead><tbody>
+        <tr><td>סגירה</td><td>„עד מחר אני שולח הצעה, נדבר בחמישי”</td>
+            <td>החומר שלו עד שלישי, ופגישה עם תאריך ושעה</td></tr>
+        <tr><td>הצעה</td><td>מיפוי ב-5,000, שני מסלולים</td>
+            <td>הצעה אחת, שלושה שלבים. השאלות הן האיפיון והן חינם</td></tr>
+        <tr><td>שאלה 1</td><td>GetStatus וּוואטסאפ, כלומר שאלה שרמזה</td>
+            <td>שאלה פתוחה. היא היחידה שנספרת</td></tr>
+        </tbody></table>
+        <p class="note">זה לא ניסוח אחר. בהרצה של אתמול הדף היה סופר תשובה אחרי רמז
+        כאילו היא „בלי עזרה”, ומקריא משפט סגירה שהכרטיס החדש אוסר.</p>
+      </div>
+
       <div class="banner warn">
         <b>הכלל היחיד שנעול:</b> הסגירה היא שלוש דקות ולא פחות.
         בוואלט רשום שב-11 מתוך 12 שיחות משפט הסגירה היה על הכרטיס ולא נאמר בקול.
@@ -181,6 +202,7 @@
         <div class="bar"><i id="clock-bar" style="width:0%"></i></div>
       </div>
       <div class="steps" id="steps" aria-hidden="true"></div>
+      <div id="flow" aria-live="polite"></div>
       <div id="stage"></div>
       <div class="row" style="margin-top:4px">
         <button class="ghost" id="back">אחורה</button>
@@ -214,7 +236,7 @@
     <div class="card">
       <h2>מה הכלי הזה מוכיח</h2>
       <ul>
-        <li>שמונה השאלות נשאלו, ובאיזה סדר.</li>
+        <li>שבע השאלות נשאלו, ובאיזה סדר, ועל מה ויתרת כשהשעון חרג.</li>
         <li>מה הם אמרו, במילים שלהם, כפי שהקלדת.</li>
         <li>אם משפט הסגירה נאמר בקול, או לא נאמר.</li>
         <li>כמה בעלי משרדים נתנו שם של בעל משרד אחר.</li>
@@ -229,11 +251,18 @@
         והטקסט החופשי הוא מה שקובע.</li>
         <li><b>הספירה סופרת מה שלחצת, לא מה שנאמר.</b> אין פה הקלטה ואין תמלול.
         אם לא סימנת קטגוריה, הראיון לא נספר במדידה הראשונה.</li>
-        <li><b>שאלה 4 לא יכולה להיחשב "בלי עזרה".</b> היא מונה בעצמה דוחות, פרוטוקולים
-        ומפרטים, כלומר היא מכניסה להם את התשובה לפה. לכן הקטגוריה שנסמנת בשאלה 4
-        מסומנת אוטומטית כ"אחרי שרמזתי" ולא נספרת. רק שאלה 5 נספרת, כי היא לא מציעה אף קטגוריה.</li>
-        <li><b>השעון לא מודד את השיחה, הוא מודד את התכנון.</b> הוא לא יודע אם חרגת
-        בפועל, רק אם חרגת מהבלוק שהוא הציג.</li>
+        <li><b>רק שאלה 1 נספרת.</b> שאלות 4 ו-5 מונות בעצמן את הקטגוריה (דיירים, דוח),
+        כלומר הן מכניסות את התשובה לפה, ולכן הן מסומנות "אחרי שרמזתי" ולא נספרות.
+        בהרצה של אתמול הדף ספר דווקא את אחת מהן.</li>
+        <li><b>גם שאלה 1 אפשר לקלקל.</b> בלוק ג של הפתיחה מזכיר את GetStatus ואת הדיירים
+        בקול, 40 שניות לפני השאלה. אם התשובה חוזרת על זה, לחיצה אחת מסמנת "נטעתי" והתשובה
+        מפסיקה להיספר. הכלי לא יכול לדעת את זה לבד.</li>
+        <li><b>שאלה 7 היא היחידה שמביאה את המדידה השנייה, והכרטיס מסמן אותה "אם יש זמן".</b>
+        זאת סתירה בוואלט, לא שלי. הכלי מוריד אותה אחרונה, אחרי 3 ואחרי 6, אבל אם היא יורדת
+        הלוח לא זז.</li>
+        <li><b>השעון מודד את השיחה, לא את התכנון</b> (שינוי של הלילה). הוא מחייב כל מסך
+        בשניות שהוא באמת לקח, וכשהסיכום חורג מ-30 הוא מוריד שאלה. מה שהוא לא יודע: אם
+        עברת מסך בלי לשאול, או אם אמרת את המשפט בקול. את זה אתה מדווח.</li>
         <li><b>ארבעת הראיונות שמופיעים כבר בלוח הם מומצאים</b> והם מסומנים ככה.
         מחק אותם לפני שאתה מסתכל על מספר אמיתי.</li>
         <li><b>אין פה מחיר מחושב.</b> המספר החודשי בלוח ההצעה הוא טווח מהוואלט,
@@ -251,7 +280,7 @@
   </section>
 
   <footer>
-    <p>Night Shift · interview-card · night 2/5 ·
+    <p>Night Shift · interview-card · night 3/5 ·
     המדידה נקבעה ב-<span class="num en">2026-12-02</span> אחרי השיחה עם זיו פז · דדליין <span class="num en">2027-01-15</span></p>
   </footer>
 </div>
@@ -288,36 +317,38 @@ function bucketName(id){
 var SET_SUPERVISION = {
   id:"supervision",
   he:"משרדי פיקוח בנייה",
-  source:"כרטיס השיחה, סעיף 4 + סעיף 11",
-  closing:"אז סיכמנו: עד מחר אני שולח לך מייל של עמוד אחד עם ההצעה. מתי נוח לך שנדבר שוב כדי לסגור, ביום חמישי הבא?",
+  source:"כרטיס השיחה v2, 2026-12-05, סעיפים 1 עד 8",
+  closing:"אז סיכמנו: אתה שולח לי עד יום שלישי דוח אחד ומסמך אחד של בניין אחד. ביום ___ בשעה ___ אני מראה לך את זה עובד על החומר שלכם. מתאים?",
   questions:[
-    { n:1, kind:"text", he:"איך דייר מקבל היום תשובה לשאלה? מה עובר דרך GetStatus, ומה עדיין מגיע בוואטסאפ ובטלפון?",
-      role:"tried", hint:"זה גם התשובה ל„מה ניסיתם כבר”. כתוב את המילים שלו." },
-    { n:2, kind:"numbers", he:"כמה פניות כאלה מגיעות בשבוע, ומי עונה עליהן?",
-      hint:"בלי שלושת המספרים האלה אין משפט „המספר בחזרה”, ואין מחיר." },
-    { n:3, kind:"text", he:"אילו שאלות חוזרות הכי הרבה?",
-      hint:"רשימה קצרה. אלה הכרטיסים שהבוט יענה ראשון." },
-    { n:4, kind:"problem", prompted:true,
-      he:"חוץ משאלות דיירים, איזו עבודה חוזרת כל שבוע ואוכלת הכי הרבה שעות? דוחות, פרוטוקולים, מפרטים?",
-      hint:"השאלה הזאת מונה קטגוריות בעצמה, לכן התשובה מסומנת „אחרי שרמזתי” ולא נספרת במדידה." },
-    { n:5, kind:"problem", prompted:false,
-      he:"אם הייתי מוריד לכם דבר אחד מהשולחן עד פברואר, מה הוא היה?",
-      hint:"זאת השאלה היחידה שנספרת. היא לא מציעה אף קטגוריה, אז מה שהוא אומר הוא שלו." },
-    { n:6, kind:"text", role:"supplier", he:"כשאתם בוחרים ספק חדש, על מי אתם סומכים? מי המליץ לכם על הספק האחרון?",
-      hint:"שאלה של זיו. איך הבעלים הזה מחליט." },
-    { n:7, kind:"names", role:"talks", he:"עם אילו משרדי פיקוח אחרים אתם מדברים? איפה אתם נפגשים?",
-      hint:"שם אחד כאן שווה יותר מכל השיחה. זאת המדידה השנייה." },
-    { n:8, kind:"text", role:"sells", he:"מי עוד מוכר למשרדים כמו שלכם? תוכנה, רואה חשבון, יועץ?",
-      hint:"מי שכבר מחזיק את הלקוח. הדלת הבאה." }
+    { n:1, kind:"problem", prompted:false, plantable:true, must:true,
+      he:"מה לוקח לך ולצוות הכי הרבה זמן? מה הדברים שאתה פשוט לא רוצה להתעסק בהם?",
+      hint:"השאלה הפתוחה. אל תגיד „שאלות דיירים” ואל תגיד „דוחות” לפני שיש לה תשובה. זאת השאלה היחידה שנספרת במדידה הראשונה." },
+    { n:2, kind:"text", must:true,
+      he:"מי עושה את זה היום, וכמה זמן זה לוקח לו בשבוע?",
+      hint:"הגודל של מה שהוא בדיוק אמר, לא של מה שאתה מצפה לשמוע." },
+    { n:3, kind:"text", role:"tried", must:false, dropOrder:1, short:"מה ניסיתם",
+      he:"מה ניסיתם כדי לפתור את זה?",
+      hint:"מה הוא כבר שילם עליו. הכרטיס מסמן אותה „אם יש זמן”, והיא הראשונה שיורדת." },
+    { n:4, kind:"numbers", bucket:true, prompted:true, must:true,
+      he:"מה הדיירים עדיין שואלים בטלפון ובוואטסאפ, למרות ש-GetStatus קיים? כמה פניות בשבוע?",
+      hint:"עבודה א, אחרי שרמזתי: השאלה מנתה את הערוץ בעצמה, לכן היא לא נספרת. פה גם שני המספרים של משפט „המספר בחזרה”." },
+    { n:5, kind:"text", bucket:true, prompted:true, must:true,
+      he:"הדוח לבעלי הדירות: מי כותב אותו, ממה, וכמה זמן לוקח דוח אחד?",
+      hint:"עבודה ב, אחרי שרמזתי. גם היא לא נספרת." },
+    { n:6, kind:"text", role:"supplier", must:false, dropOrder:2, short:"על מי סומכים",
+      he:"כשאתם בוחרים ספק חדש, על מי אתם סומכים?",
+      hint:"שאלה של זיו: איך הבעלים הזה מחליט. שנייה בתור לירידה." },
+    { n:7, kind:"names", role:"talks", must:false, dropOrder:3, short:"שם של משרד אחר",
+      he:"עם אילו משרדי פיקוח אחרים אתם מדברים?",
+      hint:"זאת המדידה השנייה, והיא היחידה שמביאה את הראיון הבא. הכרטיס מסמן „אם יש זמן”, הכלי מוריד אותה אחרונה." }
   ],
   blocks:[
-    { id:"open",  he:"פתיחה, מי אתה",     min:2, was:2,  lock:false },
-    { id:"ask",   he:"חמש השאלות",        min:13, was:15, lock:false, qs:[1,2,3,4,5] },
-    { id:"num",   he:"המספר בחזרה",       min:3, was:5,  lock:false, stage:"number" },
-    { id:"demo",  he:"דמו, שלוש דקות",    min:3, was:0,  lock:false, stage:"demo" },
-    { id:"offer", he:"הצעה, מסלול א או ב", min:3, was:5,  lock:false, stage:"offer" },
-    { id:"ziv",   he:"שלוש השאלות של זיו", min:3, was:0,  lock:false, qs:[6,7,8] },
-    { id:"close", he:"סגירה",             min:3, was:3,  lock:true,  stage:"close" }
+    { id:"open",  he:"פתיחה: אתה, המחקר, המשרד שלו", min:4,  was:4,  lock:false },
+    { id:"ask",   he:"שבע השאלות",                   min:10, was:10, lock:false, qs:[1,2,3,4,5,6,7] },
+    { id:"num",   he:"המספר בחזרה",                  min:3,  was:3,  lock:false, stage:"number" },
+    { id:"demo",  he:"הדמו על הבניין שלו",           min:5,  was:5,  lock:false, stage:"demo" },
+    { id:"offer", he:"הצעה אחת, שלושה שלבים",        min:4,  was:4,  lock:false, stage:"offer" },
+    { id:"close", he:"סגירה",                        min:3,  was:3,  lock:true,  stage:"close" }
   ]
 };
 
@@ -371,30 +402,36 @@ function samples(){
   return [
   { id:"s1", sample:true, vertical:"supervision", company:"משרד פיקוח א׳ (מומצא)", person:"—",
     date:"2026-11-10", set:"supervision",
-    answers:{1:"רוב השאלות בוואטסאפ ישר לנייד של המפקח. GetStatus פתוח אבל הדיירים לא נכנסים.",
-             3:"מתי מתחילים, למה יש רעש, איפה החניה שלי",
-             4:"הדוח השבועי לדיירים", 5:"הדוח השבועי. יושב עליו שעתיים כל חמישי.",
+    answers:{1:"הדוח השבועי לדיירים. יושב עליו שעתיים כל חמישי ולא מגיע לשאר העבודה.",
+             2:"רכזת אחת כותבת אותו, בערך שעתיים לדוח",
+             3:"ניסינו תבנית בוורד, לא החזיקה",
+             4:"רוב השאלות בוואטסאפ ישר לנייד של המפקח. GetStatus פתוח אבל הדיירים לא נכנסים.",
+             5:"הרכזת כותבת מהסיור, שעתיים לדוח",
              6:"עורך דין של הפרויקט המליץ על המערכת הנוכחית",
-             7:"נפגשים בוועדות ובסיורי קבלה", 8:"GetStatus, ורואה החשבון מוכר להם הנהלת חשבונות"},
-    buckets:{4:{id:"reports",prompted:true},5:{id:"reports",prompted:false}},
+             7:"נפגשים בוועדות ובסיורי קבלה"},
+    buckets:{1:{id:"reports",prompted:false},4:{id:"tenant-q",prompted:true}},
     names:["משרד פיקוח ב׳ (מומצא)"],
     numbers:{perWeek:35,minutes:6,who:"רכזת אחת"},
     closed:true, nextDate:"2026-11-17" },
   { id:"s2", sample:true, vertical:"supervision", company:"משרד פיקוח ב׳ (מומצא)", person:"—",
     date:"2026-11-18", set:"supervision",
-    answers:{1:"טלפונים. אין פורטל בכלל.", 3:"לוחות זמנים",
-             4:"פרוטוקולים של ישיבות", 5:"הפרוטוקולים אחרי כל ישיבה",
-             6:"היזם אומר לנו עם מי לעבוד", 7:"כמעט לא מדברים עם אחרים", 8:"אין"},
-    buckets:{4:{id:"reports",prompted:true},5:{id:"reports",prompted:false}},
+    answers:{1:"הפרוטוקולים אחרי כל ישיבה. אף אחד לא רוצה לכתוב אותם.",
+             2:"המפקח עצמו, ערב שלם בשבוע",
+             4:"טלפונים. אין פורטל בכלל.",
+             5:"המפקח כותב מההקלטה שלו",
+             6:"היזם אומר לנו עם מי לעבוד", 7:"כמעט לא מדברים עם אחרים"},
+    buckets:{1:{id:"reports",prompted:false},4:{id:"tenant-q",prompted:true}},
     names:[],
     numbers:{perWeek:20,minutes:8,who:"המפקח עצמו"},
     closed:false, closeMiss:"נגמר הזמן", nextDate:"" },
   { id:"s3", sample:true, vertical:"supervision", company:"משרד פיקוח ג׳ (מומצא)", person:"—",
     date:"2026-11-25", set:"supervision",
-    answers:{1:"חצי בוואטסאפ חצי בטלפון", 3:"מתי מסירה",
-             4:"מפרטים", 5:"לרדוף אחרי אישורים וחתימות מהקבלן",
-             6:"חבר מהתואר", 7:"קבוצת וואטסאפ של מפקחים", 8:"יועץ בטיחות"},
-    buckets:{4:{id:"reports",prompted:true},5:{id:"chase-doc",prompted:false}},
+    answers:{1:"לרדוף אחרי אישורים וחתימות מהקבלן. זה אין לו סוף.",
+             2:"שתי רכזות, יום בשבוע ביחד",
+             4:"חצי בוואטסאפ חצי בטלפון, שואלים מתי מסירה",
+             5:"רכזת אחת מהמפרטים",
+             6:"חבר מהתואר", 7:"קבוצת וואטסאפ של מפקחים"},
+    buckets:{1:{id:"chase-doc",prompted:false},4:{id:"tenant-q",prompted:true}},
     names:["משרד פיקוח ד׳ (מומצא)","משרד פיקוח ה׳ (מומצא)"],
     numbers:{perWeek:50,minutes:5,who:"שתי רכזות"},
     closed:true, nextDate:"2026-12-02" },
@@ -436,6 +473,13 @@ var PLAN = null;     /* [{id,he,min,...}] after the budget edit */
 var STAGES = null;   /* flattened list of screens */
 var POS = 0;
 var T0 = 0, PAUSED_AT = 0, TICK = null;
+var SLOT_MIN = 30;   /* the meeting is 30 minutes. The plan may be shorter. */
+var SPENT = [];      /* real seconds actually spent on each finished screen */
+var STAGE_T0 = 0;    /* ms when the current screen opened */
+var DROPPED = {};    /* index -> true, screens the clock gave up on */
+var KEPT = {};       /* index -> true, screens Dani put back by hand */
+var DROP_LOG = [];   /* order they were dropped, newest last */
+var SHRUNK = {};     /* index -> minutes taken off demo/offer */
 
 /* ---------- small helpers ---------- */
 function el(id){ return document.getElementById(id); }
@@ -530,14 +574,20 @@ function renderBudget(){
   var over = tot > 30;
   el("budget-total").className = "total" + (over ? " over" : "");
   el("budget-total").innerHTML = '<span>סך הכול</span><span class="num">'+tot+' / 30 דקות</span>';
-  el("budget-intro").innerHTML = 'הכרטיס מבקש <b class="num">'+was+'</b> דקות של שאלות והצעה. '
-    + 'הדמו וגם שלוש השאלות של זיו נוספו אחרי שהכרטיס נכתב, ואף אחד לא הוריד זמן במקום. '
-    + 'ככה זה מגיע ל-<b class="num">'+(was+6)+'</b> דקות בפגישה של <b class="num">30</b>.';
+  var qn = set.questions.length;
+  var askBlock = null;
+  for (var bi=0;bi<PLAN.length;bi++) if (PLAN[bi].qs) askBlock = PLAN[bi];
+  var perQ = askBlock ? Math.round(askBlock.min*60/askBlock.qs.length) : 0;
+  el("budget-intro").innerHTML = 'הכרטיס של <span class="en num">2026-12-05</span> מבקש '
+    + '<b class="num">'+was+'</b> דקות בפגישה של <b class="num">30</b>, אז על הנייר הוא נכנס. '
+    + 'מה שלא נכנס הוא בתוך הבלוק: <b class="num">'+qn+'</b> שאלות בתוך '
+    + '<b class="num">'+(askBlock?askBlock.min:0)+'</b> דקות, כלומר <b class="num">'+perQ+'</b> '
+    + 'שניות לשאלה, וארבע מהן חובה. לכן השעון למטה מודד את השיחה ולא את התכנון.';
   el("budget-note").innerHTML = over
     ? '<span class="flag bad">חריגה</span> צריך להוריד '+(tot-30)+' דקות. הסגירה נעולה.'
     : (tot < 30
         ? '<span class="flag warn">נשארו '+(30-tot)+'</span> אפשר להתחיל ככה. מרווח הוא לא דבר רע.'
-        : '<span class="flag ok">שלושים</span> זה נכנס. אלה שש הדקות שהורדתי, והסגירה נשארה שלמה.');
+        : '<span class="flag ok">שלושים</span> זה בדיוק השיבוץ של הכרטיס, והסגירה נעולה.');
   el("start").disabled = over;
 }
 el("f-vertical").addEventListener("change", function(){
@@ -558,7 +608,10 @@ function buildStages(){
     var b = PLAN[i];
     if (b.qs){
       for (var j=0;j<b.qs.length;j++){
-        out.push({ type:"q", n:b.qs[j], block:b, share:b.min/b.qs.length });
+        var q = questionByN(set, b.qs[j]);
+        out.push({ type:"q", n:b.qs[j], block:b, share:b.min/b.qs.length,
+                   dropOrder:(q && q.dropOrder) ? q.dropOrder : 0,
+                   short:(q && q.short) ? q.short : "" });
       }
     } else if (b.stage){
       out.push({ type:b.stage, block:b, share:b.min });
@@ -581,39 +634,151 @@ el("start").addEventListener("click", function(){
     company: el("f-company").value || verticalById(vid).company || "—",
     person:  el("f-person").value  || "—",
     date:    el("f-date").value    || todayISO(),
-    answers:{}, buckets:{}, names:[],
+    answers:{}, buckets:{}, names:[], planted:{},
     numbers:{ perWeek:null, minutes:null, who:"" },
     closed:false, closeMiss:"", nextDate:"", planned: planTotal(PLAN)
   };
   buildStages();
   POS = 0; T0 = Date.now(); PAUSED_AT = 0;
+  SPENT = []; STAGE_T0 = T0; DROPPED = {}; KEPT = {}; DROP_LOG = []; SHRUNK = {};
   el("pre").hidden = true; el("live").hidden = false;
   if (TICK) clearInterval(TICK);
   TICK = setInterval(tick, 250);
-  renderStage();
+  renderStage(); reflow();
 });
 
 function elapsed(){ return ((PAUSED_AT ? PAUSED_AT : Date.now()) - T0) / 1000; }
+function nowMs(){ return PAUSED_AT ? PAUSED_AT : Date.now(); }
+
+/* ---- the real clock: seconds actually spent, not seconds planned ---- */
+function stageSpent(){ return STAGE_T0 ? (nowMs() - STAGE_T0) / 1000 : 0; }
+function spentBefore(){
+  var t = 0;
+  for (var i=0;i<SPENT.length;i++) t += (SPENT[i] || 0);
+  return t;
+}
+function closeMin(){
+  for (var i=0;i<STAGES.length;i++) if (STAGES[i].type === "close") return STAGES[i].share;
+  return 3;
+}
+/* where the call lands if every screen left takes the minutes it asks for */
+function projectedSec(){
+  var cur = STAGES[POS] ? Math.max(stageSpent(), STAGES[POS].share*60) : stageSpent();
+  var fut = 0;
+  for (var i=POS+1;i<STAGES.length;i++) if (!DROPPED[i]) fut += STAGES[i].share*60;
+  return spentBefore() + cur + fut;
+}
+function dropLabel(i){
+  var st = STAGES[i];
+  if (!st) return "\u2014";
+  if (st.type !== "q") return st.block.he;
+  return "שאלה " + st.n + (st.short ? (" \u00b7 " + st.short) : "");
+}
+
+/* The one rule: the close never loses a second. What the card marked
+   "if there is time" goes first, in the order the card put it in, and the
+   screen says out loud what it gave up. */
+function reflow(){
+  var slot = SLOT_MIN * 60 + 1, guard = 0;   /* +1s: a rounding crumb is not an overrun */
+  while (projectedSec() > slot && guard++ < 40){
+    var pick = -1, rank = 99;
+    for (var i=POS+1;i<STAGES.length;i++){
+      if (DROPPED[i] || KEPT[i]) continue;
+      var r = STAGES[i].dropOrder || 0;
+      if (r > 0 && r < rank){ rank = r; pick = i; }
+    }
+    if (pick < 0) break;
+    DROPPED[pick] = true; DROP_LOG.push(pick);
+  }
+  guard = 0;
+  while (projectedSec() > slot && guard++ < 20){
+    var si = -1;
+    for (var k=0;k<2 && si<0;k++){
+      var want = k === 0 ? "demo" : "offer";
+      for (var j=POS+1;j<STAGES.length;j++){
+        if (DROPPED[j]) continue;
+        if (STAGES[j].type === want && STAGES[j].share > 1){ si = j; break; }
+      }
+    }
+    if (si < 0) break;
+    STAGES[si].share -= 1;
+    SHRUNK[si] = (SHRUNK[si] || 0) + 1;
+  }
+  renderSteps();
+  renderFlow();
+}
+
+function hhmm(ms){
+  var d = new Date(ms), h = d.getHours(), m = d.getMinutes();
+  return (h<10?"0":"")+h + ":" + (m<10?"0":"")+m;
+}
+function closeBy(){ return T0 + (SLOT_MIN - closeMin()) * 60000; }
+
+function renderFlow(){
+  var box = el("flow");
+  if (!box) return;
+  var over = Math.floor((projectedSec() - SLOT_MIN*60 - 1) / 60);
+  var dropped = [], shrunk = [], i;
+  for (i=0;i<STAGES.length;i++){
+    if (DROPPED[i]) dropped.push(dropLabel(i));
+    if (SHRUNK[i]) shrunk.push(dropLabel(i) + " פחות " + SHRUNK[i]);
+  }
+  var cls = over > 0 ? "bad" : (dropped.length || shrunk.length ? "warn" : "ok");
+  var h = '<div class="banner '+cls+'" id="flow-b">';
+  h += 'התחלת ב-<span class="ttc">'+hhmm(T0)+'</span>. הסגירה חייבת להתחיל ב-'
+    +  '<span class="ttc" id="flow-closeby">'+hhmm(closeBy())+'</span>, והיא '+closeMin()+' דקות.';
+  if (dropped.length) h += '<br>ויתרתי על: <b>' + esc(dropped.join(", ")) + '</b>.';
+  if (shrunk.length)  h += '<br>קיצרתי: <b>' + esc(shrunk.join(", ")) + '</b>.';
+  if (over > 0){
+    h += '<br><b>גם ככה אתה '+over+' דקות מעל.</b> אין מה להוריד חוץ מהסגירה, '
+      +  'והסגירה לא זזה. קצר תשובות.';
+  } else if (!dropped.length && !shrunk.length){
+    h += ' אתה בתוך הזמן.';
+  }
+  h += '</div>';
+  if (DROP_LOG.length){
+    h += '<p class="note" style="margin:-6px 0 12px">'
+      +  '<button class="ghost" id="undrop" style="padding:6px 12px;font-size:.82rem">החזר את '
+      +  esc(dropLabel(DROP_LOG[DROP_LOG.length-1])) + '</button> '
+      +  'מה שהורדתי הוא הצעה. אם השאלה הזאת חשובה לך, תחזיר אותה וקצר במקום אחר.</p>';
+  }
+  box.innerHTML = h;
+  if (el("undrop")){
+    el("undrop").addEventListener("click", function(){
+      var k = DROP_LOG.pop();
+      delete DROPPED[k]; KEPT[k] = true;
+      /* a question you already walked past is not "back" until you are on it,
+         and the clock must not pretend those minutes are free */
+      if (k < POS){ leaveStage(); POS = k; renderStage(); }
+      else { renderSteps(); }
+      renderFlow();
+    });
+  }
+}
 
 function tick(){
   var e = elapsed();
-  var budget = planTotal(PLAN) * 60;
-  var upto = 0;
-  for (var i=0;i<POS;i++) upto += STAGES[i].share * 60;
+  var slot = SLOT_MIN * 60;
   var cur = STAGES[POS] ? STAGES[POS].share * 60 : 0;
-  var inBlock = e - upto;
-  var left = cur - inBlock;
+  var left = cur - stageSpent();
   el("clock-big").textContent = mmss(Math.abs(left)) + (left < 0 ? "−" : "");
   el("clock-blk").textContent = stageTitle(STAGES[POS]);
-  el("clock-sub").textContent = "מתחילת השיחה " + mmss(e) + " מתוך " + Math.round(budget/60) + ":00";
-  el("clock").className = "clock" + (left < 0 || e > budget ? " over" : "");
-  var pct = budget > 0 ? Math.min(100, (e/budget)*100) : 0;
+  el("clock-sub").textContent = "מתחילת השיחה " + mmss(e) + " מתוך " + SLOT_MIN
+    + ":00 · סגירה ב-" + hhmm(closeBy());
+  el("clock").className = "clock" + (left < 0 || e > slot ? " over" : "");
+  var pct = slot > 0 ? Math.min(100, (e/slot)*100) : 0;
   el("clock-bar").style.width = pct.toFixed(1) + "%";
 }
 el("pause").addEventListener("click", function(){
-  if (PAUSED_AT){ T0 += Date.now() - PAUSED_AT; PAUSED_AT = 0; this.textContent = "עצור שעון"; }
-  else { PAUSED_AT = Date.now(); this.textContent = "המשך שעון"; }
-  tick();
+  if (PAUSED_AT){
+    var d = Date.now() - PAUSED_AT;
+    T0 += d; STAGE_T0 += d; PAUSED_AT = 0;
+    this.textContent = "עצור שעון";
+  } else {
+    PAUSED_AT = Date.now();
+    this.textContent = "המשך שעון";
+  }
+  tick(); renderFlow();
 });
 el("abort").addEventListener("click", function(){
   if (TICK) clearInterval(TICK);
@@ -629,8 +794,8 @@ function stageTitle(st){
 function renderSteps(){
   var html = "";
   for (var i=0;i<STAGES.length;i++){
-    var c = i < POS ? "done" : (i === POS ? "now" : "");
-    html += '<i class="'+c+'"></i>';
+    var c = DROPPED[i] ? "drop" : (i < POS ? "done" : (i === POS ? "now" : ""));
+    html += '<i class="'+c+'" title="'+esc(dropLabel(i))+'"></i>';
   }
   el("steps").innerHTML = html;
 }
@@ -642,10 +807,22 @@ function renderStage(){
   var h = "";
 
   if (st.type === "open"){
-    h += '<div class="card"><h2>פתיחה</h2>'
-      +  '<div class="say">אני דני סופר. באתי להבין איך אתם עובדים, לא למכור לכם מוצר.</div>'
-      +  '<p class="note">שישים שניות על עצמך, ואז אתה שותק ומקשיב. '
-      +  'כל מה שאחרי זה הוא המילים שלהם, לא שלך.</p></div>';
+    h += '<div class="card"><h2>פתיחה, ארבע דקות</h2>'
+      +  '<p class="eyebrow">א · מי אתה, 75 שניות</p>'
+      +  '<div class="say">מהנדס תעשייה וניהול. תשע שנים אני עושה דבר אחד: מוצא בארגון את העבודה '
+      +  'שחוזרת על עצמה, וגורם לה לקרות לבד. EY, אחר כך חמש שנים פיתוח, ומ-2025 עצמאי שמוביל '
+      +  'את הצד הטכני בפרויקטי AI בארגונים גדולים בישראל.</div>'
+      +  '<p class="eyebrow">ב · מה המחקר שלך מראה על השוק שלו, 45 שניות</p>'
+      +  '<div class="say">הבנייה היא הענף היחיד בישראל שבו פחות מ-15% מהעסקים משתמשים ב-AI. '
+      +  'בהייטק 60%. חיפשתי כלי AI בעברית שכותב דוח פיקוח או עונה לדיירים מתוך מסמכי הבניין, '
+      +  'ולא מצאתי אחד.</div>'
+      +  '<p class="eyebrow">ג · מה אתה יודע על המשרד שלו, ואז השאלה</p>'
+      +  '<div class="say">כ-30 פרויקטים ב-11 ערים, חצי בתל אביב. אתם עובדים עם GetStatus מול '
+      +  'הדיירים ויש לכם תוכנת בקרה. אתם לא מתחילים מאפס.</div>'
+      +  '<div class="banner bad"><b>שלושה דברים שלא אומרים.</b> לא „אין כלי כזה” אלא „חיפשתי ולא מצאתי”. '
+      +  'לא 62% על ההתחדשות העירונית, המספר הזה לא נבדק. ולא מתנצלים על שלא עבדת במשרד פיקוח.</div>'
+      +  '<p class="note">בלוק ג מזכיר את GetStatus ואת הדיירים בקול, 40 שניות לפני השאלה הראשונה. '
+      +  'אם התשובה שלו תחזור על זה, סמן אותה „נטעתי” במסך הבא. ככה המדידה נשארת ישרה.</p></div>';
 
   } else if (st.type === "q"){
     var q = questionByN(set, st.n);
@@ -656,7 +833,12 @@ function renderStage(){
     h += '<label for="a-'+q.n+'">במילים שלהם</label>';
     h += '<textarea id="a-'+q.n+'" data-q="'+q.n+'">'+esc(LIVE.answers[q.n]||"")+'</textarea>';
 
-    if (q.kind === "problem"){
+    if (q.must === false){
+      h += '<p class="note"><span class="flag warn">אם יש זמן</span> '
+        +  'הכרטיס מסמן את השאלה הזאת כניתנת לוויתור. אם השעון יחרוג, היא יורדת לפני הסגירה.</p>';
+    }
+
+    if (q.kind === "problem" || q.bucket){
       var cur = LIVE.buckets[q.n] ? LIVE.buckets[q.n].id : "";
       h += '<div style="margin-top:12px"><label>איזו קטגוריה זה</label><div class="chips" id="buckets">';
       for (var i=0;i<BUCKETS.length;i++){
@@ -664,10 +846,22 @@ function renderStage(){
           +  esc(BUCKETS[i].he)+'</button>';
       }
       h += '</div>';
-      h += q.prompted
-        ? '<p class="note"><span class="flag warn">אחרי שרמזתי</span> השאלה מנתה את הקטגוריות בעצמה, '
-          + 'אז התשובה הזאת לא נספרת במדידה הראשונה. היא עדיין נשמרת.</p>'
-        : '<p class="note"><span class="flag ok">בלי עזרה</span> זאת התשובה שנספרת במדידה הראשונה.</p>';
+      if (q.prompted){
+        h += '<p class="note"><span class="flag warn">אחרי שרמזתי</span> השאלה מנתה את הקטגוריה בעצמה, '
+          +  'אז התשובה הזאת לא נספרת במדידה הראשונה. היא עדיין נשמרת.</p>';
+      } else {
+        var planted = !!LIVE.planted[q.n];
+        h += '<p class="note">' + (planted
+          ? '<span class="flag warn">נטעתי</span> סימנת שהתשובה חזרה על משהו שאמרת בפתיחה, אז היא לא נספרת.'
+          : '<span class="flag ok">בלי עזרה</span> זאת התשובה היחידה שנספרת במדידה הראשונה.')
+          + '</p>';
+        if (q.plantable){
+          h += '<p class="note"><button class="ghost" id="plant" aria-pressed="'+(planted?'true':'false')+'" '
+            +  'style="padding:6px 12px;font-size:.82rem">'
+            +  (planted ? 'לא, הוא אמר את זה בעצמו' : 'הוא חזר על מה שאמרתי בפתיחה')
+            +  '</button></p>';
+        }
+      }
       h += '</div>';
     }
 
@@ -696,7 +890,7 @@ function renderStage(){
     var hrs = hoursAWeek(LIVE.numbers);
     h += '<div class="card"><h2>תגיד להם את המספר שלהם</h2>';
     if (hrs == null){
-      h += '<div class="banner bad">אין מספר. שאלה 2 לא נענתה במספרים, אז אין מה להגיד בחזרה. '
+      h += '<div class="banner bad">אין מספר. שאלה 4 לא נענתה במספרים, אז אין מה להגיד בחזרה. '
         +  'חזור אחורה ושאל: כמה פניות בשבוע, וכמה דקות כל אחת.</div>'
         +  '<p class="note">הכלי לא ימציא פה מספר. משפט שמבוסס על אוויר הוא מה שהורג את האמון.</p>';
     } else {
@@ -711,39 +905,58 @@ function renderStage(){
     h += '</div>';
 
   } else if (st.type === "demo"){
-    h += '<div class="card"><h2>הדמו, שלוש דקות</h2>'
-      +  '<p>פותח את <span class="en">tenant-bot</span>, מסך דייר. שאלה אחת שיש לה מקור, שאלה אחת שאין לה.</p>'
-      +  '<p><a class="en" href="https://soferdani.github.io/night-shift-demos/tenant-bot/" target="_blank" rel="noopener">'
-      +  'soferdani.github.io/night-shift-demos/tenant-bot/</a></p>'
-      +  '<div class="banner warn">הדמו הוא אחרי השאלות, לא לפניהן. אם הוא ראה דמו בדקה השלישית, '
-      +  'כל מה שהוא יגיד אחר כך הוא תגובה למה שבנית, לא תיאור של מה שכואב לו.</div>'
-      +  '<p class="note">הכרטיס המקורי אמר "בלי דמו". סעיף 9 הוסיף דמו של שלוש דקות כי הוא שאל '
-      +  '"אפשר לראות?". שני הדברים כתובים בוואלט וסותרים זה את זה. בחרתי להשאיר את הדמו '
-      +  'ולהוריד זמן מהמספר ומההצעה. אתה יכול להחליט אחרת לפני שהשיחה מתחילה.</p></div>';
+    var pickA = LIVE.buckets[1] && LIVE.buckets[1].id === "tenant-q";
+    h += '<div class="card"><h2>הדמו, ' + (st.block.he ? st.share : 5) + ' דקות</h2>'
+      +  '<p>משתף את הטאב. <a class="en" href="https://soferdani.github.io/night-shift-demos/tenant-bot/" '
+      +  'target="_blank" rel="noopener">soferdani.github.io/night-shift-demos/tenant-bot/</a></p>';
+    h += '<p class="eyebrow">' + (pickA ? 'הוא אמר שאלות דיירים, זה המסלול שלו' : 'אם הוא אמר שאלות דיירים') + '</p>'
+      +  '<ol><li>מסך <b>דייר</b>: שאלה על הבניין, הבוט כותב טיוטה.</li>'
+      +  '<li>מסך <b>משרד</b>: לוחץ על שבב המקור, השורה במסמך נדלקת, מאשר.</li>'
+      +  '<li>חוזר ל<b>דייר</b>: שאלה על שכר דירה. הבוט מסרב ומעביר לאדם.</li>'
+      +  '<li>מסך <b>מה זה חוסך</b>: מקליד את המספרים <b>שלו</b> וקורא בקול.</li></ol>'
+      +  '<p class="eyebrow">אם הוא אמר דוח</p>'
+      +  '<ol><li>מסך <b>הדוח השבועי</b>: עובדות של סיור אחד הופכות לשלושה טקסטים.</li>'
+      +  '<li>מסך <b>משרד</b>, המקור והאישור, בדקה. אותו מנוע.</li></ol>'
+      +  '<div class="say">זה בנוי על מסמכים לדוגמה שאני כתבתי, לא על שלכם. הכלל תמיד אותו כלל: '
+      +  'ה-AI מכין, אדם אצלכם מאשר. מה שהוא לא יודע, עובר לאדם.</div>'
+      +  '<div class="banner bad"><b>שני כללים.</b> אם מסך החיסכון מראה פחות מ-1,500 ש"ח בחודש '
+      +  'עם המספרים שלו, תגיד את זה בקול ועבור לדוח. ואל תגרור את המסמך שלו לדמו עכשיו: '
+      +  'המסך משווה מילים, לא משמעות, והוא יכול לפספס. המסמכים שלו הם הפגישה הבאה.</div>'
+      +  '<p class="note">הדמו אחרי השאלות, לא לפניהן. דמו בדקה השלישית הופך כל מה שהוא יגיד '
+      +  'אחר כך לתגובה למה שבנית.</p></div>';
 
   } else if (st.type === "offer"){
     var hrs2 = hoursAWeek(LIVE.numbers);
     h += '<div class="card"><h2>הצעה</h2>';
     if (hrs2 == null){
-      h += '<div class="banner bad">אל תגיד מחיר. שאלה 2 לא נענתה, ואין לך את המספר שלהם. '
+      h += '<div class="banner bad">אל תגיד מחיר. שאלה 4 לא נענתה, ואין לך את המספר שלהם. '
         +  'תגיד: "אשלח הצעה של עמוד אחד, ובשביל שתהיה מדויקת אני צריך שני מספרים".</div>';
     }
-    h += '<h3>מסלול א — מיפוי</h3>'
-      +  '<div class="say">שבועיים של מיפוי. אני יושב עם שניים-שלושה אנשים אצלכם, ומחזיר רשימה מדורגת '
-      +  'של ארבעה עד שישה מקומות שבהם הולכים זמן וכסף, עם מספר ליד כל אחד. '
-      +  'זה עולה 5,000 שקל. אם ממשיכים איתי לתיקון הראשון בתוך חודש, הסכום מתקזז במלואו.</div>'
-      +  '<h3>מסלול ב — פיילוט על בניין אחד</h3>'
-      +  '<div class="say">בניין אחד: שלושה שבועות, 8,500 שקל, מחיר סגור. '
-      +  'אם הדיירים מקבלים תשובות טובות, מרחיבים לשאר.</div>'
-      +  '<div class="banner warn"><b>החודשי.</b> הטווח בוואלט הוא 1,500–2,500 בחודש. '
-      +  'לילה 4 של <span class="en">tenant-bot</span> מצא שבקצה העליון הבוט עולה יותר מהבעיה, '
-      +  'לפי המספרים שלהם. אם אתה חייב לנקוב במספר, התחל ב-1,500.</div>'
+    h += '<div class="say">אני עובד בשלושה שלבים. אחד: אתם שולחים לי דוח ומסמך של בניין אחד, '
+      +  'ותוך שבוע אני מראה לך את זה עובד על החומר שלכם. זה עליי, בלי התחייבות. '
+      +  'שתיים: פיילוט על בניין אחד, שלושה שבועות, במחיר סגור. לפני שמתחילים כותבים ביחד '
+      +  'מה נחשב הצלחה. שלוש: אם זה עובד, מרחיבים לשאר הבניינים, ואני נשאר אחראי בתשלום חודשי.</div>'
+      +  '<table><thead><tr><th>שלב</th><th>מה הוא מקבל</th><th>מחיר</th></tr></thead><tbody>'
+      +  '<tr><td>1 · הוכחה</td><td>עובד על החומר שלו, פגישה של 30 דקות</td><td>חינם</td></tr>'
+      +  '<tr><td>2 · פיילוט</td><td>בניין אחד, היקף סגור, רשימת בדיקות, אישור שלו</td>'
+      +  '<td class="num">8,500 ש"ח</td></tr>'
+      +  '<tr><td>3 · שמירה</td><td>רץ. עלויות AI ו-WhatsApp בפנים, עדכונים, אחראי אחד</td>'
+      +  '<td class="num">1,500 ש"ח לחודש</td></tr>'
+      +  '</tbody></table>'
+      +  '<div class="banner warn"><b>מחיר רק אם הוא שואל.</b> הרחבה לכל הבניינים: 15 עד 25 אלף, '
+      +  'והפיילוט בפנים. את המספר המדויק אחרי הפיילוט.</div>'
+      +  '<p class="note"><b>ההנחה נשמרת לרגע שהוא לוחץ על המחיר, לא לפני:</b> '
+      +  '„בוא נעשה ככה: החודש הראשון אחרי הפיילוט עליי.”</p>'
+      +  '<div class="banner bad">השאלות הן האיפיון, והן חינם. אל תמכור מיפוי ב-5,000, '
+      +  'ואל תשלח הצעה לפני שהוא ראה את זה עובד על החומר שלו.</div>'
       +  '<p class="note">כל המחירים לפני מע״מ. דני עוסק פטור ב-<span class="num en">2026</span>.</p></div>';
 
   } else if (st.type === "close"){
     h += '<div class="card"><h2>הסגירה</h2>'
       +  '<p class="note">זה הבלוק שנעול. בוואלט רשום שב-11 מתוך 12 שיחות המשפט הזה היה על הכרטיס ולא נאמר.</p>'
       +  '<div class="say">'+esc(set.closing)+'</div>'
+      +  '<p class="note">שני דברים יוצאים מהמשפט הזה: החומר שלו עד שלישי, '
+      +  'ותאריך ושעה לפגישה הבאה. הצע 13.12 או 14.12. בלי תאריך זה לא נסגר.</p>'
       +  '<div style="margin-top:12px"><label for="c-date">התאריך שהוא נתן לשיחה הבאה</label>'
       +  '<input type="date" id="c-date" value="'+esc(LIVE.nextDate||"")+'"></div>'
       +  '<div class="row" style="margin-top:14px">'
@@ -758,8 +971,8 @@ function renderStage(){
 
   el("stage").innerHTML = h;
   wireStage();
-  el("back").disabled = POS === 0;
-  el("next").textContent = (POS === STAGES.length-1) ? "סיים ושמור" : "הבא";
+  el("back").disabled = prevIdx(POS) < 0;
+  el("next").textContent = (nextIdx(POS) >= STAGES.length) ? "סיים ושמור" : "הבא";
   tick();
 }
 
@@ -803,6 +1016,15 @@ function wireStage(){
     });
   }
 
+  if (el("plant") && st.type === "q"){
+    var pq = questionByN(set, st.n);
+    el("plant").addEventListener("click", function(){
+      LIVE.planted[pq.n] = !LIVE.planted[pq.n];
+      if (LIVE.buckets[pq.n]) LIVE.buckets[pq.n].prompted = !!LIVE.planted[pq.n];
+      renderStage();
+    });
+  }
+
   var bk = el("buckets");
   if (bk && st.type === "q"){
     var q = questionByN(set, st.n);
@@ -811,7 +1033,7 @@ function wireStage(){
       bs[i].addEventListener("click", function(){
         var id = this.getAttribute("data-b");
         if (LIVE.buckets[q.n] && LIVE.buckets[q.n].id === id) delete LIVE.buckets[q.n];
-        else LIVE.buckets[q.n] = { id:id, prompted: !!q.prompted };
+        else LIVE.buckets[q.n] = { id:id, prompted: !!q.prompted || !!LIVE.planted[q.n] };
         var all = bk.getElementsByTagName("button");
         for (var j=0;j<all.length;j++){
           var on = LIVE.buckets[q.n] && LIVE.buckets[q.n].id === all[j].getAttribute("data-b");
@@ -857,20 +1079,41 @@ function wireStage(){
   }
 }
 
+function nextIdx(from){ var i = from + 1; while (i < STAGES.length && DROPPED[i]) i++; return i; }
+function prevIdx(from){ var i = from - 1; while (i >= 0 && DROPPED[i]) i--; return i; }
+
+/* the screen you leave is charged what it really took, then the plan is redrawn */
+function leaveStage(){
+  SPENT[POS] = (SPENT[POS] || 0) + stageSpent();
+  STAGE_T0 = nowMs();
+}
+
 el("next").addEventListener("click", function(){
-  if (POS === STAGES.length - 1){
+  if (nextIdx(POS) >= STAGES.length){
     /* last screen is the close screen; its own buttons finish the interview */
     var said = el("c-said");
     if (said) { said.focus(); return; }
     finish(); return;
   }
-  POS++; renderStage();
+  leaveStage();
+  POS = nextIdx(POS);
+  renderStage(); reflow();
 });
-el("back").addEventListener("click", function(){ if (POS > 0){ POS--; renderStage(); } });
+el("back").addEventListener("click", function(){
+  var p = prevIdx(POS);
+  if (p < 0) return;
+  leaveStage();
+  POS = p;
+  renderStage(); reflow();
+});
 
 function finish(){
   if (TICK) clearInterval(TICK);
+  leaveStage();
   LIVE.minutesTaken = Math.round(elapsed()/60);
+  var dr = [];
+  for (var i=0;i<STAGES.length;i++) if (DROPPED[i]) dr.push(dropLabel(i));
+  LIVE.droppedForTime = dr;
   DB.interviews.push(LIVE);
   save();
   LIVE = null;

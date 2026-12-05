@@ -126,24 +126,33 @@ async function suiteChrome(browser) {
 }
 
 /* ------------------------------------------------------------------ *
- * 2. The budget: the card is 36 minutes in a 30-minute call
+ * 2. The budget: the 2026-12-05 card, and what changed from the old one
  * ------------------------------------------------------------------ */
 async function suiteBudget(browser) {
   const { ctx, page, errors } = await newPage(browser, VIEWPORTS[0], 'light');
   const tag = '[budget]';
 
-  /* the default plan lands exactly on 30 and start is enabled */
+  /* the card plans 29 of the 30, so it starts with a minute of slack */
   const total = await page.locator('#budget-total').innerText();
-  ok(`${tag} default total is 30/30`, /30\s*\/\s*30/.test(total), total);
+  ok(`${tag} default total is 29/30`, /29\s*\/\s*30/.test(total), total);
   eq(`${tag} start enabled at 30`, await page.locator('#start').isDisabled(), false);
 
-  /* the intro states the honest arithmetic */
+  /* the intro states the honest arithmetic of the new card: 29 of 30 on
+     paper, seven questions inside a ten-minute block = 86 seconds each */
   const intro = await page.locator('#budget-intro').innerText();
-  ok(`${tag} intro names 30`, intro.includes('30'), intro);
-  ok(`${tag} intro names 36`, intro.includes('36'), intro);
+  ok(`${tag} intro names the card date`, intro.includes('2026-12-05'), intro);
+  ok(`${tag} intro names 29`, intro.includes('29'), intro);
+  ok(`${tag} intro names 7 questions`, intro.includes('7'), intro);
+  ok(`${tag} intro names seconds per question`, intro.includes('86'), intro);
 
-  /* seven blocks for the supervision set */
-  eq(`${tag} seven blocks`, await page.locator('#budget .brow').count(), 7);
+  /* the page says, in writing, what changed from the card it ran yesterday */
+  const changed = await page.locator('#pre .card').nth(2).innerText();
+  ok(`${tag} names the retired closing`, changed.includes('נדבר בחמישי'), 'close row');
+  ok(`${tag} names the retired 5,000 map`, changed.includes('5,000'), 'offer row');
+  ok(`${tag} names the question-1 change`, changed.includes('שאלה 1'), 'q1 row');
+
+  /* six blocks for the supervision set */
+  eq(`${tag} six blocks`, await page.locator('#budget .brow').count(), 6);
 
   /* the close block is locked: both its buttons are disabled */
   const closeRow = page.locator('#budget .brow').last();
@@ -153,14 +162,15 @@ async function suiteBudget(browser) {
   ok(`${tag} close stays 3`, (await closeRow.locator('.mins').innerText()).trim() === '3');
 
   /* going over 30 blocks the start button and says how much to cut */
-  await page.locator('#budget .brow').first().locator('button').last().click();  // open 2 -> 3
+  const plus = page.locator('#budget .brow').first().locator('button').last();
+  await plus.click(); await plus.click();          // open 4 -> 6, total 31
   const over = await page.locator('#budget-total').innerText();
   ok(`${tag} total shows 31`, /31\s*\/\s*30/.test(over), over);
   eq(`${tag} start disabled over 30`, await page.locator('#start').isDisabled(), true);
   ok(`${tag} says cut 1 minute`,
     (await page.locator('#budget-note').innerText()).includes('1'), 'note text');
 
-  /* back to 30 re-enables it */
+  /* back under 30 re-enables it */
   await page.locator('#budget .brow').first().locator('button').first().click();
   eq(`${tag} start enabled again`, await page.locator('#start').isDisabled(), false);
 
@@ -168,7 +178,7 @@ async function suiteBudget(browser) {
   await page.selectOption('#f-vertical', 'accounting');
   eq(`${tag} generic set has five blocks`, await page.locator('#budget .brow').count(), 5);
   await page.selectOption('#f-vertical', 'tzafon');
-  eq(`${tag} back to seven blocks`, await page.locator('#budget .brow').count(), 7);
+  eq(`${tag} back to six blocks`, await page.locator('#budget .brow').count(), 6);
   eq(`${tag} tzafon prefills company`, await page.inputValue('#f-company'), 'צ.ב. מפקחי בניין');
 
   eq(`${tag} zero console errors`, errors.length, 0);
@@ -176,7 +186,7 @@ async function suiteBudget(browser) {
 }
 
 /* ------------------------------------------------------------------ *
- * 3. Running the eight questions
+ * 3. Running the seven questions of the 2026-12-05 card
  * ------------------------------------------------------------------ */
 async function suiteRun(browser) {
   const { ctx, page, errors } = await newPage(browser, VIEWPORTS[0], 'light');
@@ -190,18 +200,66 @@ async function suiteRun(browser) {
   const first = await page.locator('#clock-big').innerText();
   ok(`${tag} clock renders m:ss`, /^\d+:\d\d/.test(first), first);
 
-  /* stage 1 is the opening, not a question */
-  ok(`${tag} opens on the opening block`,
-    (await page.locator('#stage').innerText()).includes('פתיחה'), 'stage text');
+  /* the clock names the wall-clock minute the close must start */
+  const sub = await page.locator('#clock-sub').innerText();
+  ok(`${tag} clock sub names the close time`, /סגירה ב-\d\d:\d\d/.test(sub), sub);
 
-  /* walk to question 1 */
-  await page.click('#next');
-  ok(`${tag} q1 text`, (await page.locator('.qtext').innerText()).includes('GetStatus'), 'q1');
-  await page.fill('textarea[data-q="1"]', 'הכול בוואטסאפ לנייד של המפקח');
+  /* the flow banner is there from the first second, and nothing is dropped yet */
+  const flow0 = await page.locator('#flow').innerText();
+  ok(`${tag} flow states the close minute`, /הסגירה חייבת להתחיל ב-\d\d:\d\d/.test(flow0), flow0);
+  ok(`${tag} flow says the close is 3 minutes`, flow0.includes('3 דקות'), flow0);
+  ok(`${tag} nothing dropped at the start`, !flow0.includes('ויתרתי'), flow0);
+  eq(`${tag} no dropped dots at the start`, await page.locator('#steps i.drop').count(), 0);
 
-  /* question 2 holds the three numbers and computes the hours live */
+  /* the opening is three blocks and the guard on what not to say */
+  const open = await page.locator('#stage').innerText();
+  ok(`${tag} opening has block A`, open.includes('מהנדס תעשייה וניהול'), 'A');
+  ok(`${tag} opening has the research`, open.includes('15%'), 'B');
+  ok(`${tag} opening has his office`, open.includes('GetStatus'), 'C');
+  ok(`${tag} opening forbids "there is none"`, open.includes('חיפשתי ולא מצאתי'), 'guard');
+  ok(`${tag} opening forbids the 62%`, open.includes('62%'), 'guard 62');
+  ok(`${tag} opening warns it planted GetStatus`, open.includes('נטעתי'), 'planting warning');
+
+  /* question 1 is the open question, and it is the one that counts */
   await page.click('#next');
-  ok(`${tag} q2 is the numbers question`, await page.locator('#n-week').isVisible(), 'n-week');
+  const q1 = await page.locator('.qtext').innerText();
+  ok(`${tag} q1 is the open question`, q1.includes('הכי הרבה זמן'), q1);
+  ok(`${tag} q1 does not name a category`,
+    !q1.includes('דוחות') && !q1.includes('דיירים'), q1);
+  eq(`${tag} q1 shows buckets`, await page.locator('#buckets').isVisible(), true);
+  const q1note = await page.locator('#stage .note').nth(1).innerText();
+  ok(`${tag} q1 marked "without help"`, q1note.includes('בלי עזרה'), q1note);
+  await page.fill('textarea[data-q="1"]', 'הדוח השבועי לדיירים');
+  await page.locator('#buckets button').nth(1).click();     // reports, unprompted
+
+  /* the planting toggle: one tap and the answer stops counting */
+  eq(`${tag} plant button present`, await page.locator('#plant').isVisible(), true);
+  await page.click('#plant');
+  const planted = await page.locator('#stage').innerText();
+  ok(`${tag} planted flag shown`, planted.includes('נטעתי'), 'planted');
+  eq(`${tag} plant is pressed`, await page.locator('#plant').getAttribute('aria-pressed'), 'true');
+  await page.click('#plant');                               // back to counting
+  eq(`${tag} plant released`, await page.locator('#plant').getAttribute('aria-pressed'), 'false');
+
+  /* q2: who does it and how long, free text */
+  await page.click('#next');
+  ok(`${tag} q2 asks who and how long`,
+    (await page.locator('.qtext').innerText()).includes('כמה זמן'), 'q2');
+  await page.fill('textarea[data-q="2"]', 'רכזת אחת, שעתיים לדוח');
+
+  /* q3 is marked droppable on the card */
+  await page.click('#next');
+  const q3 = await page.locator('#stage').innerText();
+  ok(`${tag} q3 is "what did you try"`, q3.includes('מה ניסיתם'), 'q3');
+  ok(`${tag} q3 marked if-there-is-time`, q3.includes('אם יש זמן'), 'droppable');
+  await page.fill('textarea[data-q="3"]', 'תבנית בוורד');
+
+  /* q4 holds the two numbers AND a prompted category */
+  await page.click('#next');
+  ok(`${tag} q4 is the numbers question`, await page.locator('#n-week').isVisible(), 'n-week');
+  eq(`${tag} q4 also shows buckets`, await page.locator('#buckets').isVisible(), true);
+  const q4all = await page.locator('#stage').innerText();
+  ok(`${tag} q4 marked "after I hinted"`, q4all.includes('רמזתי'), q4all);
   const before = await page.locator('#n-live').innerText();
   ok(`${tag} no number before input`, before.includes('חסר'), before);
   await page.fill('#n-week', '40');
@@ -209,52 +267,22 @@ async function suiteRun(browser) {
   await page.fill('#n-who', 'רכזת אחת');
   const after = await page.locator('#n-live').innerText();
   ok(`${tag} 40 x 6 / 60 = 4 hours`, after.includes('4') && after.includes('שעות'), after);
+  await page.locator('#buckets button').nth(0).click();     // tenant-q, prompted
 
-  /* q3 free text */
+  /* q5: the report, also prompted */
   await page.click('#next');
-  await page.fill('textarea[data-q="3"]', 'מתי מתחילים, איפה החניה');
+  const q5 = await page.locator('#stage').innerText();
+  ok(`${tag} q5 is the report question`, q5.includes('הדוח לבעלי הדירות'), 'q5');
+  ok(`${tag} q5 marked "after I hinted"`, q5.includes('רמזתי'), 'prompted');
+  await page.fill('textarea[data-q="5"]', 'הרכזת כותבת מהסיור');
 
-  /* q4 is the prompted problem question: its bucket must be flagged as prompted */
-  await page.click('#next');
-  eq(`${tag} q4 shows buckets`, await page.locator('#buckets').isVisible(), true);
-  const q4note = await page.locator('#stage .note').last().innerText();
-  ok(`${tag} q4 marked "after I hinted"`, q4note.includes('רמזתי'), q4note);
-  await page.locator('#buckets button').nth(1).click();   // reports
-  eq(`${tag} q4 bucket pressed`,
-    await page.locator('#buckets button').nth(1).getAttribute('aria-pressed'), 'true');
-
-  /* q5 is the one that counts */
-  await page.click('#next');
-  const q5note = await page.locator('#stage .note').last().innerText();
-  ok(`${tag} q5 marked "without help"`, q5note.includes('בלי עזרה'), q5note);
-  await page.fill('textarea[data-q="5"]', 'הדוח השבועי לדיירים');
-  await page.locator('#buckets button').nth(1).click();   // reports, unprompted
-
-  /* the number screen now has something to say */
-  await page.click('#next');
-  const numText = await page.locator('#stage').innerText();
-  ok(`${tag} number screen reads it back`, numText.includes('40') && numText.includes('4'), 'number');
-  ok(`${tag} number screen cites first-number`, numText.includes('first-number'), 'cite');
-
-  /* demo screen links the tenant-bot demo */
-  await page.click('#next');
-  const href = await page.locator('#stage a').first().getAttribute('href');
-  ok(`${tag} demo links tenant-bot`, href.includes('tenant-bot'), href);
-
-  /* offer screen: prices present, monthly warning present */
-  await page.click('#next');
-  const offer = await page.locator('#stage').innerText();
-  ok(`${tag} offer has 5,000`, offer.includes('5,000'), 'A');
-  ok(`${tag} offer has 8,500`, offer.includes('8,500'), 'B');
-  ok(`${tag} offer warns on the monthly`, offer.includes('1,500'), 'monthly');
-  ok(`${tag} offer says before VAT`, offer.includes('מע״מ'), 'vat');
-
-  /* Ziv's three questions, the middle one collects names */
+  /* q6 supplier trust, droppable */
   await page.click('#next');
   ok(`${tag} q6 is the supplier question`,
     (await page.locator('.qtext').innerText()).includes('ספק'), 'q6');
   await page.fill('textarea[data-q="6"]', 'עורך דין של הפרויקט');
 
+  /* q7 collects the name: the second measurement */
   await page.click('#next');
   eq(`${tag} q7 collects names`, await page.locator('#nm-add').isVisible(), true);
   ok(`${tag} q7 starts with no name`,
@@ -264,13 +292,39 @@ async function suiteRun(browser) {
   ok(`${tag} name added`, (await page.locator('#nm-list').innerText()).includes('משרד בדיקה'), 'added');
   eq(`${tag} input cleared`, await page.inputValue('#nm-new'), '');
 
+  /* the number screen reads his own numbers back */
   await page.click('#next');
-  await page.fill('textarea[data-q="8"]', 'GetStatus');
+  const numText = await page.locator('#stage').innerText();
+  ok(`${tag} number screen reads it back`, numText.includes('40') && numText.includes('4'), 'number');
+  ok(`${tag} number screen cites first-number`, numText.includes('first-number'), 'cite');
+
+  /* demo screen: five minutes, both jobs, the two rules */
+  await page.click('#next');
+  const demo = await page.locator('#stage').innerText();
+  const href = await page.locator('#stage a').first().getAttribute('href');
+  ok(`${tag} demo links tenant-bot`, href.includes('tenant-bot'), href);
+  ok(`${tag} demo has the tenant path`, demo.includes('מסך'), 'path A');
+  ok(`${tag} demo warns under 1,500`, demo.includes('1,500'), 'floor rule');
+  ok(`${tag} demo forbids his live document`, demo.includes('אל תגרור'), 'doc rule');
+
+  /* offer screen: one offer, three steps, no 5,000 map */
+  await page.click('#next');
+  const offer = await page.locator('#stage').innerText();
+  ok(`${tag} offer step 1 is free`, offer.includes('חינם'), 'free proof');
+  ok(`${tag} offer has 8,500`, offer.includes('8,500'), 'pilot');
+  ok(`${tag} offer has the monthly 1,500`, offer.includes('1,500'), 'monthly');
+  ok(`${tag} the 5,000 map is not on offer any more`, !offer.includes('מסלול א'), 'retired map');
+  ok(`${tag} and the page says not to sell it`, offer.includes('אל תמכור מיפוי'), 'guard');
+  ok(`${tag} offer holds the give-away back`, offer.includes('החודש הראשון'), 'give-away');
+  ok(`${tag} offer says before VAT`, offer.includes('מע״מ'), 'vat');
 
   /* the close screen is last, and it is the gate */
   await page.click('#next');
   const close = await page.locator('#stage').innerText();
-  ok(`${tag} closing line verbatim`, close.includes('עד מחר אני שולח'), 'closing');
+  ok(`${tag} closing line is the new one`, close.includes('אתה שולח לי עד יום שלישי'), 'closing');
+  ok(`${tag} closing asks for a dated session`, close.includes('מראה לך את זה עובד'), 'session');
+  ok(`${tag} closing no longer promises an offer email`,
+    !close.includes('עד מחר אני שולח'), 'retired closing gone');
   ok(`${tag} close names the 11 of 12`, close.includes('11'), '11/12');
   eq(`${tag} said button exists`, await page.locator('#c-said').isVisible(), true);
   eq(`${tag} missed button exists`, await page.locator('#c-missed').isVisible(), true);
@@ -279,7 +333,7 @@ async function suiteRun(browser) {
   await page.click('#next');
   eq(`${tag} next does not skip the close`, await page.locator('#c-said').isVisible(), true);
 
-  await page.fill('#c-date', '2026-12-11');
+  await page.fill('#c-date', '2026-12-13');
   await page.click('#c-said');
 
   /* it saved and jumped to the board */
@@ -287,6 +341,107 @@ async function suiteRun(browser) {
     await page.getAttribute('#tab-board', 'aria-selected'), 'true');
   const board = await page.locator('#board').innerText();
   ok(`${tag} new interview on the board`, board.includes('צ.ב. מפקחי בניין'), 'row');
+
+  eq(`${tag} zero console errors`, errors.length, 0);
+  if (errors.length) fails.push(`${tag} console: ` + errors[0]);
+  await ctx.close();
+}
+
+/* ------------------------------------------------------------------ *
+ * 3b. The call that runs long — what the clock gives up, and what it never does
+ * ------------------------------------------------------------------ */
+async function suiteOverrun(browser) {
+  const tag = '[overrun]';
+  const { ctx, page, errors } = await newPage(browser, VIEWPORTS[0], 'light');
+
+  /* a fixed, controllable clock: 09:30 on the day of the call */
+  await page.clock.install({ time: new Date('2026-12-06T09:30:00') });
+  await page.reload();
+
+  await page.click('#start');
+
+  /* the close minute is arithmetic, not a guess: 09:30 + 30 - 3 = 09:57 */
+  const flow = await page.locator('#flow').innerText();
+  ok(`${tag} start time printed`, flow.includes('09:30'), flow);
+  ok(`${tag} close must start 09:57`, flow.includes('09:57'), flow);
+
+  /* six minutes on a four-minute opening: one minute over the whole slot.
+     One question has to go, and the card says which one goes first. */
+  await page.clock.fastForward('06:00');
+  await page.click('#next');                       // leave the opening -> q1
+
+  const f1 = await page.locator('#flow').innerText();
+  ok(`${tag} it gave something up`, f1.includes('ויתרתי'), f1);
+  ok(`${tag} question 3 goes first`, f1.includes('שאלה 3'), f1);
+  ok(`${tag} question 6 still stands`, !f1.includes('שאלה 6'), f1);
+  ok(`${tag} question 7 still stands`, !f1.includes('שאלה 7'), f1);
+  ok(`${tag} the close keeps its three minutes`, f1.includes('3 דקות'), f1);
+  ok(`${tag} close minute did not move`, f1.includes('09:57'), f1);
+  ok(`${tag} it no longer claims to be inside the time`, !f1.includes('אתה בתוך הזמן'), f1);
+
+  /* the rail shows it, and walking forward skips it */
+  ok(`${tag} a dropped dot appears`, (await page.locator('#steps i.drop').count()) >= 1, 'dots');
+  await page.fill('textarea[data-q="1"]', 'הדוח');
+  await page.click('#next');                       // q2
+  ok(`${tag} q2 after q1`, (await page.locator('.qtext').innerText()).includes('כמה זמן'), 'q2');
+  await page.click('#next');                       // should skip q3 -> q4
+  ok(`${tag} q3 was skipped`, await page.locator('#n-week').isVisible(), 'landed on q4');
+
+  /* Dani can overrule it: the last one dropped comes back, by name */
+  const undrop = page.locator('#undrop');
+  ok(`${tag} an undo button is offered`, await undrop.isVisible(), 'undrop');
+  const label = await undrop.innerText();
+  ok(`${tag} undo names what comes back`, label.includes('שאלה 3'), label);
+  await undrop.click();
+  const f2 = await page.locator('#flow').innerText();
+  ok(`${tag} the restored question is off the given-up list`, !f2.includes('ויתרתי'), f2);
+  ok(`${tag} and it does not get dropped again`,
+    (await page.locator('#steps i.drop').count()) === 0, 'kept');
+  /* a restored question is useless if you have already walked past it, so the
+     undo also puts you back on it */
+  ok(`${tag} the undo lands on that question`,
+    (await page.locator('.qtext').innerText()).includes('מה ניסיתם'), 'on q3');
+  /* and the projection is honest both ways: q1 and q2 took no time here, so
+     the minute the opening lost really is back */
+  ok(`${tag} time given back is counted too`, f2.includes('בתוך הזמן'), f2);
+
+  /* burn the rest of the call: it may give up everything droppable, and then
+     it says so plainly, but the close still owns its three minutes */
+  await page.clock.fastForward('20:00');
+  await page.click('#next');
+  const f3 = await page.locator('#flow').innerText();
+  ok(`${tag} over is stated in minutes`, /מעל/.test(f3), f3);
+  ok(`${tag} it says the close does not move`, f3.includes('הסגירה לא זזה'), f3);
+  ok(`${tag} close minute still 09:57`, f3.includes('09:57'), f3);
+
+  /* the two clock times must read left to right. tenant-bot night 3 lost a
+     chart label to exactly this, and a reversed 09:57 is a missed close. */
+  const times = await page.evaluate(() => {
+    const out = [];
+    document.querySelectorAll('#flow .ttc').forEach(el => {
+      const t = el.firstChild;
+      if (!t || t.nodeType !== 3 || t.data.length < 2) return;
+      const a = document.createRange(), z = document.createRange();
+      a.setStart(t, 0); a.setEnd(t, 1);
+      z.setStart(t, t.data.length - 1); z.setEnd(t, t.data.length);
+      out.push({ text: t.data, first: a.getBoundingClientRect().x, last: z.getBoundingClientRect().x });
+    });
+    return out;
+  });
+  ok(`${tag} two clock times on screen`, times.length === 2, 'got ' + times.length);
+  for (const t of times) ok(`${tag} time reads ltr: ${t.text}`, t.first < t.last, 'flipped');
+
+  /* the close screen is still reachable and still the gate */
+  for (let i = 0; i < 8; i++) {
+    if (await page.locator('#c-said').count()) break;
+    await page.click('#next');
+  }
+  eq(`${tag} the close screen is reached`, await page.locator('#c-said').isVisible(), true);
+  await page.click('#c-missed');
+
+  /* what was given up is saved with the interview, not lost */
+  const board = await page.locator('#board').innerText();
+  ok(`${tag} the row is on the board`, board.includes('צ.ב. מפקחי בניין'), 'row');
 
   eq(`${tag} zero console errors`, errors.length, 0);
   if (errors.length) fails.push(`${tag} console: ` + errors[0]);
@@ -384,7 +539,10 @@ async function suiteHonesty(browser) {
   const txt = await page.locator('#p-honest').innerText();
 
   ok(`${tag} buckets called a guess`, txt.includes('ניחוש'), 'guess');
-  ok(`${tag} q4 limitation explained`, txt.includes('שאלה 4'), 'q4');
+  ok(`${tag} only question 1 counts`, txt.includes('רק שאלה 1 נספרת'), 'q1 only');
+  ok(`${tag} the planting risk is named`, txt.includes('נטעתי'), 'planting');
+  ok(`${tag} the question-7 contradiction is named`, txt.includes('שאלה 7'), 'q7');
+  ok(`${tag} the clock now measures the call`, txt.includes('מודד את השיחה'), 'real clock');
   ok(`${tag} samples called invented`, txt.includes('מומצאים'), 'invented');
   ok(`${tag} no recording claimed`, txt.includes('תמלול'), 'no transcript');
   ok(`${tag} storage is local only`, txt.includes('localStorage'), 'storage');
@@ -702,6 +860,7 @@ try {
   await suiteChrome(browser);
   await suiteBudget(browser);
   await suiteRun(browser);
+  await suiteOverrun(browser);
   await suiteBoard(browser);
   await suiteLines(browser);
   await suiteHonesty(browser);
