@@ -96,6 +96,7 @@
   th{background:var(--surface2);font-size:.74rem;font-family:var(--mono);color:var(--muted);
     letter-spacing:.04em;text-transform:uppercase;font-weight:600}
   .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .scroll th,.scroll td{white-space:nowrap}
   .meter{display:flex;gap:4px;margin:6px 0 0}
   .meter i{flex:1 1 0;height:10px;border-radius:3px;background:var(--surface2);border:1px solid var(--line)}
   .meter i.on{background:var(--ok);border-color:var(--ok)}
@@ -168,20 +169,45 @@
       </div>
 
       <div class="card">
-        <h2>מה השתנה מהכרטיס שהיה פה אתמול</h2>
-        <p class="sub">הכרטיס שהדף הריץ עד הלילה נכתב ב-26.11. אתמול נכתב כרטיס חדש
-        (<span class="en num">2026-12-05</span>) שמבטל אותו. שלושה דברים שונים, ושלושתם
-        דברים שנאמרים בקול.</p>
-        <table><thead><tr><th>איפה</th><th>הדף הריץ</th><th>הכרטיס של מחר</th></tr></thead><tbody>
-        <tr><td>סגירה</td><td>„עד מחר אני שולח הצעה, נדבר בחמישי”</td>
-            <td>החומר שלו עד שלישי, ופגישה עם תאריך ושעה</td></tr>
-        <tr><td>הצעה</td><td>מיפוי ב-5,000, שני מסלולים</td>
-            <td>הצעה אחת, שלושה שלבים. השאלות הן האיפיון והן חינם</td></tr>
-        <tr><td>שאלה 1</td><td>GetStatus וּוואטסאפ, כלומר שאלה שרמזה</td>
-            <td>שאלה פתוחה. היא היחידה שנספרת</td></tr>
+        <h2>מה השתנה אחרי הראיון האמיתי הראשון</h2>
+        <p class="sub">הבוקר רצה ראיון 1 מתוך 5, 24 דקות עם עידן צפון. הכרטיס שהדף הריץ
+        נבנה למשרד איטי יותר, והמשרד הזה מריץ קלוד קוד בכל הארגון. שלושה דברים שהוא הפיל:</p>
+        <table><thead><tr><th>מה</th><th>הדף הריץ</th><th>מה השיחה הראתה</th></tr></thead><tbody>
+        <tr><td>שאלה ראשונה</td><td>„מה לוקח לך הכי הרבה זמן”</td>
+            <td>קודם „מה אתם עושים עם AI היום”. התשובה מחליפה את כל הכרטיס</td></tr>
+        <tr><td>המוצר</td><td>בוט דיירים, איפיון חינם, דמו</td>
+            <td>הוא מעל זה. הצורך שנקב: הדרכה ל-15 אנשים בצוות</td></tr>
+        <tr><td>הדלת</td><td>אין שאלה על לשכה או פורום</td>
+            <td>הלשכה נפתחה בדקה 8 — כ-140 משרדים — ועברה בלי שאלה אחת</td></tr>
         </tbody></table>
-        <p class="note">זה לא ניסוח אחר. בהרצה של אתמול הדף היה סופר תשובה אחרי רמז
-        כאילו היא „בלי עזרה”, ומקריא משפט סגירה שהכרטיס החדש אוסר.</p>
+        <p class="note">שתי המדידות לא זזו: 3 מתוך 5 בלי עזרה, 2 מתוך 5 נותנים שם.
+        ראיון 1 נתן אפס ואפס, והוא על הלוח ככה.</p>
+      </div>
+
+      <div class="card">
+        <h2>שאלת השער: מה אתם עושים עם AI היום?</h2>
+        <p class="sub">זאת השאלה הראשונה בשיחה, לפני המחקר ולפני שבע השאלות.
+        בחר פה מה שהמחקר שלך אומר. בדקה הראשונה הדף שואל אותה שוב, ואם התשובה אחרת
+        הוא מחליף את הכרטיס בלחיצה אחת.</p>
+        <div class="chips" id="ready-pick"></div>
+        <p class="note" id="ready-note"></p>
+      </div>
+
+      <div class="card">
+        <h2>כמה זמן נשאר לך באמת</h2>
+        <div class="row">
+          <div>
+            <label for="f-slot">הפגישה ביומן, בדקות</label>
+            <input type="number" id="f-slot" min="5" max="120" step="5" value="30" inputmode="numeric">
+          </div>
+          <div>
+            <label for="f-late">כמה דקות כבר הלכו באיחור</label>
+            <input type="number" id="f-late" min="0" max="60" step="1" value="0" inputmode="numeric">
+          </div>
+        </div>
+        <p class="note">השיחה של הבוקר נקבעה ל-<span class="num en">09:30</span>,
+        התחילה ב-<span class="num en">09:40</span> ונגמרה אחרי 24 דקות. הדף היה מריץ תכנון
+        של 30 ומחשב סגירה בשעה שלא קיימת. עכשיו אפשר להגיד לו.</p>
       </div>
 
       <div class="banner warn">
@@ -244,6 +270,25 @@
       </ul>
     </div>
     <div class="card">
+      <h2>מה הראיון האמיתי הראשון הפיל</h2>
+      <p class="sub">6.12, 24 דקות עם עידן צפון. ראיון 1 מתוך 5. שלוש הנחות של הכלי
+      נבדקו בפעם הראשונה מול אדם אמיתי, ושלושתן נפלו.</p>
+      <ol>
+        <li><b>„הכרטיס מתאים למשרד”.</b> לא. המשרד מריץ קלוד קוד בכל הארגון, בנה CRM
+        משלו, וכתב כללי תיקיות לסוכן. הכרטיס מכר לו בוט דיירים.</li>
+        <li><b>„שבע השאלות מכסות את השיחה”.</b> לא. הדבר הגדול בשיחה היה הלשכה,
+        כ-140 משרדים, והוא נפתח בדקה השמינית. אין שאלה אחת על ערוץ בשבע.</li>
+        <li><b>„שלושים דקות”.</b> לא. הפגישה נקבעה ל-09:30, התחילה ב-09:40 ונגמרה
+        אחרי 24 דקות. הדף היה מריץ תכנון של 30 ומדפיס שעת סגירה שלא קיימת.</li>
+      </ol>
+      <p class="note">מה שהחזיק: הכלל שתשובה אחרי רמז לא נספרת. הצורך שהוא נקב
+      (הדרכה ל-15 אנשים) בא אחרי שהדרכה הוזכרה, ולכן ראיון 1 נרשם כאפס במדידה
+      הראשונה. זה הנתון, לא כישלון של הכלי.</p>
+      <p class="note">מה שהכלי לא יכול לתקן: הסגירה לא נאמרה, פעם 12 מתוך 14 בוואלט.
+      משפט הסגירה היה בראש פתק ההכנה.</p>
+    </div>
+
+    <div class="card">
       <h2>מה הוא לא מוכיח</h2>
       <ul>
         <li><b>הקטגוריות של הבעיה הן ניחוש שלי.</b> שבע הקטגוריות נבנו מהוואלט,
@@ -263,8 +308,15 @@
         <li><b>השעון מודד את השיחה, לא את התכנון</b> (שינוי של הלילה). הוא מחייב כל מסך
         בשניות שהוא באמת לקח, וכשהסיכום חורג מ-30 הוא מוריד שאלה. מה שהוא לא יודע: אם
         עברת מסך בלי לשאול, או אם אמרת את המשפט בקול. את זה אתה מדווח.</li>
-        <li><b>ארבעת הראיונות שמופיעים כבר בלוח הם מומצאים</b> והם מסומנים ככה.
-        מחק אותם לפני שאתה מסתכל על מספר אמיתי.</li>
+        <li><b>הלוח נפתח עכשיו על ראיון אחד אמיתי</b> (צ.ב., 6.12), לא על ארבעה מומצאים.
+        הארבעה המומצאים הם כפתור אחד למטה, והם מסומנים.</li>
+        <li><b>הכרטיס „משרד שכבר בונה” נכתב מסקירה אחת.</b> שבע שאלות שנגזרו משיחה אחת
+        בת 24 דקות, לא מחמש. הן ניחוש מבוסס יותר מקודם, אבל ניחוש.</li>
+        <li><b>שאלת השער היא שיפוט שלך, לא מדידה.</b> „בונים בעצמם” מול „כלים פה ושם”
+        זה מה שסימנת, ואפשר לסמן לא נכון. אם סימנת לא נכון, הדף יריץ את הכרטיס הלא נכון
+        בביטחון מלא.</li>
+        <li><b>הערוץ לא נספר במדידה.</b> לשכה של 140 משרדים שווה יותר משם אחד,
+        והסף נקבע על שמות ב-2026-12-02. סף לא מזיזים אחרי שרואים נתון, גם לטובה.</li>
         <li><b>אין פה מחיר מחושב.</b> המספר החודשי בלוח ההצעה הוא טווח מהוואלט,
         והאזהרה עליו היא מה שלילה 4 של tenant-bot מצא על המספרים שלהם. הכלי לא מחליט מחיר.</li>
       </ul>
@@ -274,13 +326,14 @@
       <p class="sub">הכול ב-<span class="en num">localStorage</span> של הדפדפן הזה, במכשיר הזה.
       לא נשלח כלום, אין שרת, אין בסיס נתונים. מכשיר אחר לא יראה את זה, ומחיקת נתוני אתר מוחקת הכול.
       מה שחייב לשרוד הוא חמש השורות שאתה מעתיק לוואלט בסוף כל ראיון.</p>
+      <p><button class="ghost" id="restore-real">החזר את הראיון האמיתי של 6.12</button></p>
       <p><button class="ghost" id="reset-samples">החזר את ארבעת הראיונות המומצאים</button></p>
       <p><button class="ghost danger" id="wipe">מחק הכול מהמכשיר הזה</button></p>
     </div>
   </section>
 
   <footer>
-    <p>Night Shift · interview-card · night 3/5 ·
+    <p>Night Shift · interview-card · night 4/5 ·
     המדידה נקבעה ב-<span class="num en">2026-12-02</span> אחרי השיחה עם זיו פז · דדליין <span class="num en">2027-01-15</span></p>
   </footer>
 </div>
@@ -303,8 +356,11 @@ var BUCKETS = [
   { id:"chase-doc", he:"מרדף אחרי מסמכים" },
   { id:"schedule",  he:"תיאום פגישות וסיורים" },
   { id:"billing",   he:"חשבונות וחיוב" },
+  { id:"team-gap",  he:"הצוות לא עובד כמו הבעלים", real:true },
   { id:"other",     he:"אחר" }
 ];
+/* team-gap is the only category here that came out of a real interview
+   (2026-12-06, צ.ב.). The other six are an agent guess from the vault. */
 function bucketName(id){
   for (var i=0;i<BUCKETS.length;i++) if (BUCKETS[i].id===id) return BUCKETS[i].he;
   return id || "—";
@@ -375,7 +431,68 @@ var SET_GENERIC = {
   ]
 };
 
-var SETS = [SET_SUPERVISION, SET_GENERIC];
+/* ---------- the card for an office that is already ahead of us ----------
+ * Written 2026-12-06, after interview 1 of 5. The whole firm works in Claude
+ * Code, connected to Microsoft 365, the Drive and their own systems; they built
+ * their own CRM. The card the page ran was built for a slower office, so ten
+ * minutes of a 24-minute call went on explaining tools the owner already uses.
+ * Source: the call review, "change next time", items 4, 5 and 7.
+ */
+var SET_AHEAD = {
+  id:"ahead",
+  he:"משרד שכבר בונה בעצמו",
+  source:"סקירת השיחה עם עידן צפון, 2026-12-06, „לשנות בפעם הבאה” 4, 5, 7",
+  numberKind:"team",
+  offerKind:"training",
+  closing:"אז סיכמנו: עד שלישי אני שולח לך עמוד אחד — סדר יום של ההדרכה, מה כל אחד מהצוות יוצא יודע לעשות, וכמה זמן זה. ביום ___ בשעה ___ אני עובר עליו איתך. ולגבי הלשכה: מי מחליט שם על ספק, ומה הם צריכים לראות ממני?",
+  questions:[
+    { n:1, kind:"problem", prompted:false, plantable:true, must:true,
+      he:"מה עוד אוכל לכם זמן, ומה לא מצליח — גם אחרי כל מה שבניתם?",
+      hint:"השאלה הפתוחה, והיחידה שנספרת. אל תציע קטגוריה. אצל משרד שכבר בונה, זאת גם השאלה שמונעת ממך להסביר לו כלים שהוא מכיר." },
+    { n:2, kind:"text", role:"built", must:true,
+      he:"מה בניתם בעצמכם? מי בנה את זה, ועל מה הוא יושב עכשיו?",
+      hint:"סעיף 5 בסקירה: כשבעל משרד מראה שהוא מקדימה, שואלים מה הוא בנה. לא מלמדים אותו." },
+    { n:3, kind:"text", role:"stuck", must:true,
+      he:"מה מזה נתקע? מה הייתם רוצים שיעבוד ולא עובד?",
+      hint:"הפער במילים שלו. בשיחה הראשונה הוא אמר „הפער בין מה שאנחנו יודעים למה שאפשר הוא גדול”. זה היה הכי קרוב לכאב." },
+    { n:4, kind:"numbers", bucket:true, prompted:true, must:true,
+      he:"מי בצוות לא עובד ככה כמוכם? כמה אנשים, וכמה זמן בשבוע הם מפסידים על זה?",
+      hint:"זאת העבודה שהוא נקב בשיחה הראשונה — 15 אנשים — אבל רק אחרי שהצעת הדרכה. השאלה מונה את הפער בעצמה, לכן היא לא נספרת לעולם." },
+    { n:5, kind:"channel", role:"channel", must:true,
+      he:"ספר לי על הלשכה או הפורום שאתם בו: איך בוחנים שם ספק חדש, ומי מחליט?",
+      hint:"הדלת הגדולה בשיחה הראשונה. היא נפתחה בדקה השמינית ולא נשאלה עליה שאלה אחת. פה גם הטווח: כמה משרדים יש שם." },
+    { n:6, kind:"names", role:"talks", must:true,
+      he:"עם אילו בעלי משרדים אחרים אתה מדבר, ולמי כדאי שאפנה בשמך?",
+      hint:"המדידה השנייה. לשכה היא ערוץ, לא שם — הלוח סופר אותם בנפרד, והמדידה סופרת רק שם." },
+    { n:7, kind:"text", role:"supplier", must:false, dropOrder:1, short:"על מי סומכים",
+      he:"כשאתם בוחרים ספק חדש, על מי אתם סומכים?",
+      hint:"שאלה של זיו. היחידה פה שמסומנת „אם יש זמן”, והראשונה שיורדת." }
+  ],
+  blocks:[
+    { id:"open",  he:"פתיחה קצרה: מי אתה, ושאלת השער", min:3,  was:0, lock:false },
+    { id:"ask",   he:"שבע השאלות",                      min:13, was:0, lock:false, qs:[1,2,3,4,5,6,7] },
+    { id:"num",   he:"המספר שלהם בחזרה",                min:3,  was:0, lock:false, stage:"number" },
+    { id:"offer", he:"הדרכה, לא כלי",                   min:3,  was:0, lock:false, stage:"offer" },
+    { id:"close", he:"סגירה",                           min:3,  was:0, lock:true,  stage:"close" }
+  ]
+};
+
+/* ---------- the gate: the question the first real interview says comes first ----------
+ * Takeaway 1 of the 2026-12-06 review: ask in the first minute what they already
+ * do with AI, because the answer decides the whole call. An office that is ahead
+ * buys help for its staff, not a tool. Nothing in the seven questions asked it.
+ */
+var READINESS = [
+  { id:"none",  he:"כמעט כלום",     sub:"וורד, אקסל, וואטסאפ. אולי מישהו מנסה ChatGPT לבד.", set:null },
+  { id:"some",  he:"כלים פה ושם",   sub:"יש מערכת או שתיים, אף אחד לא בנה כלום בעצמו.",      set:null },
+  { id:"ahead", he:"בונים בעצמם",   sub:"סוכן או אוטומציה שהם כתבו, מחובר למערכות שלהם.",    set:"ahead" }
+];
+function readinessById(id){
+  for (var i=0;i<READINESS.length;i++) if (READINESS[i].id===id) return READINESS[i];
+  return READINESS[1];
+}
+
+var SETS = [SET_SUPERVISION, SET_GENERIC, SET_AHEAD];
 var VERTICALS = [
   { id:"tzafon",      he:"פיקוח בנייה — צ.ב. מפקחי בניין", set:"supervision",
     company:"צ.ב. מפקחי בניין", person:"עידן צפון" },
@@ -391,10 +508,46 @@ function setById(id){
   for (var i=0;i<SETS.length;i++) if (SETS[i].id===id) return SETS[i];
   return SET_SUPERVISION;
 }
-function setForVertical(id){ return setById(verticalById(id).set); }
+var READY = "some";   /* the gate's answer, chosen before the call, re-asked in minute one */
+function setForVertical(id, ready){
+  var r = (ready === undefined || ready === null) ? READY : ready;
+  var rr = readinessById(r);
+  if (rr.set) return setById(rr.set);
+  return setById(verticalById(id).set);
+}
+function liveSet(){ return setById(LIVE.set); }
 function questionByN(set,n){
   for (var i=0;i<set.questions.length;i++) if (set.questions[i].n===n) return set.questions[i];
   return null;
+}
+
+/* ---------- interview 1 of 5. Real. Ran 2026-12-06, 09:40 to 10:04. ----------
+ * Every cell here is from the call review note in the vault
+ * (00_Inbox/2026-12-06 — Idan Tzafon — first call…). Nothing is rounded up:
+ * no job was named without help, no owner name was given, and the close was
+ * not said. Those three zeros are the first real reading the board has.
+ */
+function realOne(){
+  return {
+    id:"r-tzafon-20261206", sample:false, real:true,
+    vertical:"tzafon", set:"ahead", ready:"ahead", readySwapped:false,
+    company:"צ.ב. מפקחי בניין", person:"עידן צפון", date:"2026-12-06",
+    answers:{
+      1:"„הפער בין מה שאנחנו יודעים לבין מה שאפשר הוא גדול.” והשוטף היומי מקשה להתקדם. לא נקב עבודה אחת.",
+      2:"כל הארגון עובד עם קלוד קוד, מחובר למיקרוסופט 365, לדרייב ולמערכות שלהם. בנו CRM משלהם בקלוד, אדם אחד משנה אותו והצוות עובד איתו. כללי תיקיות (CLAUDE.md) מגדירים מה הסוכן מותר לעשות ומה דורש אישור.",
+      3:"הגיבה שמריצה את ה-CRM: „חסר לי דברים, אני לא יודעת מה” (לא ברור בתמלול). מעבר לזה לא נאמר מה נתקע.",
+      4:"„תסביר איך אתה יכול להדריך את העובדים שלנו, כי לא כולנו משתמשים בזה כמו שאנחנו.” 15 אנשים. זה נאמר אחרי שהוזכרה הדרכה, כלומר אחרי רמז.",
+      5:"הוא עצמו אמר: „אנחנו מהמייסדים של לשכת מפקחי הדיירים ומובילים שם את נושא ה-AI. צריך לבחון ספקים ולהביא אנשים להציג למייסדי הלשכה.” כ-140 משרדים (בתמלול נשמע גם 40). לא נשאלה עליו שאלה אחת.",
+      6:"לא נשאל. לא נמסר שם של בעל משרד.",
+      7:"לא נשאל."
+    },
+    buckets:{ 4:{ id:"team-gap", prompted:true } },
+    names:[],
+    channel:{ name:"לשכת מפקחי הדיירים", reach:null, decides:"" },
+    numbers:{ perWeek:15, minutes:null, who:"15 אנשים בצוות" },
+    closed:false, closeMiss:"לא נאמרה", nextDate:"",
+    minutesTaken:24, slotBooked:30, slotLate:10, planned:30, droppedForTime:[]
+  };
 }
 
 /* ---------- the four invented interviews, clearly flagged ---------- */
@@ -456,7 +609,9 @@ function load(){
       if (o && Object.prototype.toString.call(o.interviews) === "[object Array]") return o;
     }
   } catch (e) { /* private mode, blocked storage, bad JSON — fall through */ }
-  return { interviews: samples() };
+  /* night 4: the board opens on the one real interview, not on four invented
+     ones. The invented four are one button away in the honesty tab. */
+  return { interviews: [realOne()] };
 }
 function save(){
   try { window.localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
@@ -473,7 +628,10 @@ var PLAN = null;     /* [{id,he,min,...}] after the budget edit */
 var STAGES = null;   /* flattened list of screens */
 var POS = 0;
 var T0 = 0, PAUSED_AT = 0, TICK = null;
-var SLOT_MIN = 30;   /* the meeting is 30 minutes. The plan may be shorter. */
+var SLOT_BOOKED = 30;  /* the slot as it was booked in the calendar */
+var SLOT_LATE   = 0;   /* minutes already gone when the call actually started */
+var SLOT_MIN    = 30;  /* what is really left to run. Recomputed from the two above. */
+function slotRecalc(){ SLOT_MIN = Math.max(5, SLOT_BOOKED - SLOT_LATE); return SLOT_MIN; }
 var SPENT = [];      /* real seconds actually spent on each finished screen */
 var STAGE_T0 = 0;    /* ms when the current screen opened */
 var DROPPED = {};    /* index -> true, screens the clock gave up on */
@@ -571,38 +729,77 @@ function renderBudget(){
     });
   }
   var tot = planTotal(PLAN), was = planWas(PLAN);
-  var over = tot > 30;
+  slotRecalc();
+  var over = tot > SLOT_MIN;
   el("budget-total").className = "total" + (over ? " over" : "");
-  el("budget-total").innerHTML = '<span>סך הכול</span><span class="num">'+tot+' / 30 דקות</span>';
+  el("budget-total").innerHTML = '<span>סך הכול</span><span class="num">'+tot+' / '+SLOT_MIN+' דקות</span>';
   var qn = set.questions.length;
   var askBlock = null;
   for (var bi=0;bi<PLAN.length;bi++) if (PLAN[bi].qs) askBlock = PLAN[bi];
   var perQ = askBlock ? Math.round(askBlock.min*60/askBlock.qs.length) : 0;
-  el("budget-intro").innerHTML = 'הכרטיס של <span class="en num">2026-12-05</span> מבקש '
-    + '<b class="num">'+was+'</b> דקות בפגישה של <b class="num">30</b>, אז על הנייר הוא נכנס. '
-    + 'מה שלא נכנס הוא בתוך הבלוק: <b class="num">'+qn+'</b> שאלות בתוך '
+  var mustN = 0;
+  for (var mi=0; mi<set.questions.length; mi++) if (set.questions[mi].must !== false) mustN++;
+  el("budget-intro").innerHTML = (was
+      ? ('הכרטיס של <span class="en num">2026-12-05</span> מבקש <b class="num">'+was+'</b> דקות. ')
+      : ('הכרטיס הזה נכתב הלילה, מהשיחה האמיתית של <span class="en num">2026-12-06</span>. '))
+    + 'נשארו לך <b class="num">'+SLOT_MIN+'</b> דקות'
+    + (SLOT_LATE ? (' (מתוך '+SLOT_BOOKED+', פחות '+SLOT_LATE+' שהלכו באיחור)') : '')
+    + '. מה שלא נכנס הוא בתוך הבלוק: <b class="num">'+qn+'</b> שאלות בתוך '
     + '<b class="num">'+(askBlock?askBlock.min:0)+'</b> דקות, כלומר <b class="num">'+perQ+'</b> '
-    + 'שניות לשאלה, וארבע מהן חובה. לכן השעון למטה מודד את השיחה ולא את התכנון.';
+    + 'שניות לשאלה, ו-<b class="num">'+mustN+'</b> מהן חובה. לכן השעון למטה מודד את השיחה ולא את התכנון.';
   el("budget-note").innerHTML = over
-    ? '<span class="flag bad">חריגה</span> צריך להוריד '+(tot-30)+' דקות. הסגירה נעולה.'
-    : (tot < 30
-        ? '<span class="flag warn">נשארו '+(30-tot)+'</span> אפשר להתחיל ככה. מרווח הוא לא דבר רע.'
-        : '<span class="flag ok">שלושים</span> זה בדיוק השיבוץ של הכרטיס, והסגירה נעולה.');
+    ? '<span class="flag bad">חריגה</span> צריך להוריד '+(tot-SLOT_MIN)+' דקות. הסגירה נעולה.'
+    : (tot < SLOT_MIN
+        ? '<span class="flag warn">נשארו '+(SLOT_MIN-tot)+'</span> אפשר להתחיל ככה. מרווח הוא לא דבר רע.'
+        : '<span class="flag ok">בדיוק '+SLOT_MIN+'</span> הסגירה נעולה.');
   el("start").disabled = over;
+}
+function renderReadyPick(){
+  var box = el("ready-pick"), h = "";
+  for (var i=0;i<READINESS.length;i++){
+    var r = READINESS[i];
+    h += '<button type="button" data-ready="'+r.id+'" aria-pressed="'+(r.id===READY?"true":"false")+'">'
+      +  esc(r.he)+'</button>';
+  }
+  box.innerHTML = h;
+  var bs = box.getElementsByTagName("button");
+  for (var k=0;k<bs.length;k++){
+    bs[k].addEventListener("click", function(){
+      READY = this.getAttribute("data-ready");
+      PLAN = null;
+      renderReadyPick(); renderBudget();
+    });
+  }
+  var cur = readinessById(READY), set = setForVertical(el("f-vertical").value);
+  el("ready-note").innerHTML = esc(cur.sub) + ' · הכרטיס שייפתח: <b>' + esc(set.he) + '</b>'
+    + ' <span class="note">(' + esc(set.source) + ')</span>'
+    + (cur.id === "ahead"
+        ? ' <span class="flag warn">בלי דמו</span> הדמו ירד מהכרטיס הזה. למשרד שבונה בעצמו הוא לא ראיה, הוא שיעור.'
+        : '');
+}
+function wireSlot(){
+  el("f-slot").addEventListener("input", function(){
+    SLOT_BOOKED = Math.max(5, parseInt(this.value,10) || 30);
+    renderBudget();
+  });
+  el("f-late").addEventListener("input", function(){
+    SLOT_LATE = Math.max(0, parseInt(this.value,10) || 0);
+    renderBudget();
+  });
 }
 el("f-vertical").addEventListener("change", function(){
   var v = verticalById(this.value);
   el("f-company").value = v.company;
   el("f-person").value  = v.person;
   PLAN = null;
-  renderBudget();
+  renderBudget(); renderReadyPick();
 });
 
 /* ================================================================== *
  * RUNNING THE CALL
  * ================================================================== */
 function buildStages(){
-  var set = setForVertical(LIVE.vertical);
+  var set = liveSet();
   var out = [];
   for (var i=0;i<PLAN.length;i++){
     var b = PLAN[i];
@@ -636,6 +833,9 @@ el("start").addEventListener("click", function(){
     date:    el("f-date").value    || todayISO(),
     answers:{}, buckets:{}, names:[], planted:{},
     numbers:{ perWeek:null, minutes:null, who:"" },
+    channel:{ name:"", reach:null, decides:"" },
+    ready: READY, readySwapped:false,
+    slotBooked: SLOT_BOOKED, slotLate: SLOT_LATE,
     closed:false, closeMiss:"", nextDate:"", planned: planTotal(PLAN)
   };
   buildStages();
@@ -801,13 +1001,21 @@ function renderSteps(){
 }
 
 function renderStage(){
-  var set = setForVertical(LIVE.vertical);
+  var set = liveSet();
   var st = STAGES[POS];
   renderSteps();
   var h = "";
 
   if (st.type === "open"){
-    h += '<div class="card"><h2>פתיחה, ארבע דקות</h2>'
+    h += '<div class="card"><h2>דקה ראשונה: שאלת השער</h2>'
+      +  '<div class="say">לפני שאתה מספר על עצמך: מה אתם עושים עם AI היום?</div>'
+      +  '<div class="chips" id="gate-live"></div>'
+      +  '<p class="note" id="gate-live-note"></p>'
+      +  '<div id="gate-swap"></div>'
+      +  '<p class="note">בשיחה של <span class="num en">2026-12-06</span> השאלה הזאת נשאלה '
+      +  'בדקה התשיעית, בעקיפין, אחרי שכבר הוסברו כלים. התשובה היתה „כל הארגון פה עובד עם קלוד”.</p>'
+      +  '</div>';
+    h += '<div class="card"><h2>פתיחה, ' + st.share + ' דקות</h2>'
       +  '<p class="eyebrow">א · מי אתה, 75 שניות</p>'
       +  '<div class="say">מהנדס תעשייה וניהול. תשע שנים אני עושה דבר אחד: מוצא בארגון את העבודה '
       +  'שחוזרת על עצמה, וגורם לה לקרות לבד. EY, אחר כך חמש שנים פיתוח, ומ-2025 עצמאי שמוביל '
@@ -866,14 +1074,18 @@ function renderStage(){
     }
 
     if (q.kind === "numbers"){
+      var tm = set.numberKind === "team";
       h += '<div class="row" style="margin-top:12px">'
-        +   '<div><label for="n-week">פניות בשבוע</label><input type="number" min="0" id="n-week" value="'
+        +   '<div><label for="n-week">'+(tm?'כמה אנשים':'פניות בשבוע')+'</label>'
+        +     '<input type="number" min="0" id="n-week" value="'
         +     (LIVE.numbers.perWeek==null?"":LIVE.numbers.perWeek)+'"></div>'
-        +   '<div><label for="n-min">דקות לכל אחת</label><input type="number" min="0" id="n-min" value="'
+        +   '<div><label for="n-min">'+(tm?'דקות בשבוע לאדם':'דקות לכל אחת')+'</label>'
+        +     '<input type="number" min="0" id="n-min" value="'
         +     (LIVE.numbers.minutes==null?"":LIVE.numbers.minutes)+'"></div>'
         + '</div>'
-        + '<div style="margin-top:10px"><label for="n-who">מי עונה</label>'
-        + '<input type="text" id="n-who" value="'+esc(LIVE.numbers.who||"")+'" placeholder="רכזת אחת"></div>'
+        + '<div style="margin-top:10px"><label for="n-who">'+(tm?'מי הם':'מי עונה')+'</label>'
+        + '<input type="text" id="n-who" value="'+esc(LIVE.numbers.who||"")+'" placeholder="'
+        + (tm?'רכזות ומפקחי שטח':'רכזת אחת')+'"></div>'
         + '<p class="note" id="n-live" style="margin-top:8px"></p>';
     }
 
@@ -886,13 +1098,42 @@ function renderStage(){
     }
     h += '</div>';
 
+    if (q.kind === "channel"){
+      h += '<div class="card"><h2>הערוץ</h2>'
+        +  '<p class="sub">לשכה, פורום, קבוצה. זה לא שם של בעל משרד, והלוח סופר אותו בנפרד — '
+        +  'אבל זה הדבר הגדול שעבר בשיחה הראשונה בלי שאלה אחת.</p>'
+        +  '<div><label for="ch-name">שם הלשכה או הפורום</label>'
+        +  '<input type="text" id="ch-name" value="'+esc(LIVE.channel.name)+'" placeholder="לשכת מפקחי הדיירים"></div>'
+        +  '<div class="row" style="margin-top:10px">'
+        +  '<div><label for="ch-reach">כמה משרדים יש שם</label>'
+        +  '<input type="number" id="ch-reach" min="0" step="1" inputmode="numeric" value="'
+        +  (LIVE.channel.reach == null ? "" : LIVE.channel.reach)+'"></div>'
+        +  '<div><label for="ch-dec">מי מחליט שם על ספק</label>'
+        +  '<input type="text" id="ch-dec" value="'+esc(LIVE.channel.decides)+'"></div></div>'
+        +  '<p class="note" id="ch-live"></p>'
+        +  '<div class="banner warn">המספר שלו הוא מה שנרשם, גם אם הוא סותר את המחקר. '
+        +  'בתמלול של הבוקר נשמע גם „40” וגם „140”, ולכן אין פה ברירת מחדל.</div></div>';
+    }
+
   } else if (st.type === "number"){
     var hrs = hoursAWeek(LIVE.numbers);
+    var team = set.numberKind === "team";
     h += '<div class="card"><h2>תגיד להם את המספר שלהם</h2>';
     if (hrs == null){
       h += '<div class="banner bad">אין מספר. שאלה 4 לא נענתה במספרים, אז אין מה להגיד בחזרה. '
-        +  'חזור אחורה ושאל: כמה פניות בשבוע, וכמה דקות כל אחת.</div>'
+        +  'חזור אחורה ושאל: ' + (team ? 'כמה אנשים בצוות, וכמה זמן בשבוע הולך לכל אחד.'
+                                       : 'כמה פניות בשבוע, וכמה דקות כל אחת.') + '</div>'
         +  '<p class="note">הכלי לא ימציא פה מספר. משפט שמבוסס על אוויר הוא מה שהורג את האמון.</p>';
+    } else if (team){
+      h += '<div class="say">בוא נראה אם הבנתי: <b class="num">'+LIVE.numbers.perWeek
+        +  '</b> אנשים בצוות לא עובדים ככה, ולכל אחד זה בערך <b class="num">'+LIVE.numbers.minutes
+        +  '</b> דקות בשבוע. זה בערך <b class="num">'+fmt1(hrs)+'</b> שעות בשבוע על כל הצוות.</div>'
+        +  '<p class="note">החשבון: '+LIVE.numbers.perWeek+' × '+LIVE.numbers.minutes+' ÷ 60 = '
+        +  fmt1(hrs)+' שעות בשבוע. אותו חשבון כמו ב-first-number, רק שהיחידה היא אדם ולא פנייה.</p>'
+        +  '<div class="banner warn"><b>מה שאין פה: מחיר.</b> בוואלט אין מחיר להדרכה. '
+        +  'המספר היחיד שקיים הוא ניחוש מהסקירה של הבוקר, <span class="num">6,000 ש"ח</span> '
+        +  'ל-15 אנשים, ושם כתוב במפורש שזה ניחוש ולא מחיר שוק. אל תגיד אותו בשיחה הזאת.</div>'
+        +  '<p class="note">תגיד את המספר שלו ותשתוק. אם הוא מתקן אותך, המספר שלו טוב יותר משלך.</p>';
     } else {
       h += '<div class="say">בוא נראה אם הבנתי: מגיעות אליכם בערך <b class="num">'+LIVE.numbers.perWeek
         +  '</b> פניות בשבוע, כל אחת לוקחת בערך <b class="num">'+LIVE.numbers.minutes
@@ -924,6 +1165,33 @@ function renderStage(){
       +  'המסך משווה מילים, לא משמעות, והוא יכול לפספס. המסמכים שלו הם הפגישה הבאה.</div>'
       +  '<p class="note">הדמו אחרי השאלות, לא לפניהן. דמו בדקה השלישית הופך כל מה שהוא יגיד '
       +  'אחר כך לתגובה למה שבנית.</p></div>';
+
+  } else if (st.type === "offer" && set.offerKind === "training"){
+    var hrs3 = hoursAWeek(LIVE.numbers);
+    h += '<div class="card"><h2>הדרכה, לא כלי</h2>'
+      +  '<p class="sub">הוא מעל הבוט ומעל האיפיון. מה שהוא נקב בעצמו, אחרי שרמזת: '
+      +  'הפער בין מה שהבעלים יודעים לבין מה שהצוות עושה.</p>';
+    h += '<div class="say">אתם כבר בונים. מה שחסר זה לא עוד כלי, זה שהצוות יעבוד כמוכם. '
+      +  'אני עושה את זה על הסביבה שכבר בניתם, לא על סביבה שלי. '
+      +  (hrs3 == null ? '' : 'אמרת '+LIVE.numbers.perWeek+' אנשים. ')
+      +  'כל אחד יוצא מהיום עם משימה אחת שלו שעובדת.</div>';
+    h += '<table><thead><tr><th>שלב</th><th>מה הם מקבלים</th><th>מחיר</th></tr></thead><tbody>'
+      +  '<tr><td>1 · עמוד אחד</td><td>סדר יום, מה כל אדם יוצא יודע לעשות, אורך</td><td>חינם, עד שלישי</td></tr>'
+      +  '<tr><td>2 · מפגש ראשון</td><td>על הסביבה שלהם, כל אחד עם משימה אחת שעובדת</td>'
+      +  '<td class="note">אין מחיר בוואלט</td></tr>'
+      +  '<tr><td>3 · הלשכה</td><td>אותו דבר מול הפורום, אחרי שזה עבד אצלם</td>'
+      +  '<td class="note">אחרי 2</td></tr>'
+      +  '</tbody></table>';
+    h += '<div class="banner bad"><b>אל תנקוב מחיר בשיחה הזאת.</b> בוואלט אין מחיר להדרכה, '
+      +  'ולא נמדד אף פעם. אם הוא שואל: „אשלח את זה בעמוד, עם המחיר, עד שלישי”. '
+      +  'הניחוש היחיד שקיים הוא <span class="num">6,000 ש"ח</span> ל-15 אנשים, מהסקירה של הבוקר, '
+      +  'והוא מסומן שם כניחוש.</div>'
+      +  '<div class="banner warn"><b>שתי מילים שלא נאמרות.</b> לא „אני לא עובד עם לקוחות קטנים” — '
+      +  'זה נאמר בבוקר ללקוח קטן. ולא „עוד שנה לא יהיה לי זמן לפגישות מכירה”. '
+      +  'שתיהן אומרות לקונה: אתה זמני.</div>'
+      +  '<p class="note">שמות של לקוחות (PwC, דואר ישראל) דורשים אישור של נטלי לפני שאומרים אותם. '
+      +  'בשיחה של הבוקר שניהם נאמרו בשם.</p>'
+      +  '<p class="note">כל המחירים לפני מע״מ. דני עוסק פטור ב-<span class="num en">2026</span>.</p></div>';
 
   } else if (st.type === "offer"){
     var hrs2 = hoursAWeek(LIVE.numbers);
@@ -1005,9 +1273,79 @@ function numbersLine(){
       + ' ÷ 60 = <b class="num">' + fmt1(hrs) + '</b> שעות בשבוע.';
 }
 
+/* The gate inside the call. Answered again in the first minute, because the
+ * research can be wrong: on 2026-12-06 the research said a slower office and the
+ * owner said "the whole organisation here works with Claude". Swapping the card
+ * is allowed only on the opening screen — a card swapped halfway would renumber
+ * questions under answers already typed. */
+function renderGateLive(){
+  var box = el("gate-live");
+  if (!box) return;
+  var h = "";
+  for (var i=0;i<READINESS.length;i++){
+    var r = READINESS[i];
+    h += '<button type="button" data-gl="'+r.id+'" aria-pressed="'+(r.id===LIVE.ready?"true":"false")+'">'
+      +  esc(r.he)+'</button>';
+  }
+  box.innerHTML = h;
+  var bs = box.getElementsByTagName("button");
+  for (var k=0;k<bs.length;k++){
+    bs[k].addEventListener("click", function(){
+      LIVE.ready = this.getAttribute("data-gl");
+      renderGateLive();
+    });
+  }
+  var want = setForVertical(LIVE.vertical, LIVE.ready);
+  var same = want.id === LIVE.set;
+  el("gate-live-note").innerHTML = esc(readinessById(LIVE.ready).sub)
+    + (same ? ' <span class="flag ok">זה הכרטיס שפתוח</span>'
+            : ' <span class="flag bad">הכרטיס שפתוח הוא לא זה</span>');
+  el("gate-swap").innerHTML = same ? ''
+    : '<div class="banner bad" style="margin-top:10px"><b>הכרטיס שבידך נכתב למשרד אחר.</b> '
+      + 'פתוח: <b>' + esc(setById(LIVE.set).he) + '</b>. לפי התשובה שלו צריך: <b>'
+      + esc(want.he) + '</b>.<div style="margin-top:10px">'
+      + '<button class="go" id="gate-do" style="width:100%">החלף כרטיס עכשיו</button></div>'
+      + '<p class="note" style="margin-bottom:0">אפשר רק פה, בדקה הראשונה. השעון ממשיך לרוץ '
+      + 'ולא מתאפס. מה שהוקלד עד עכשיו נמחק, כי המספרים של השאלות אומרים דבר אחר בכרטיס אחר.</p></div>';
+  if (el("gate-do")){
+    el("gate-do").addEventListener("click", function(){
+      var ns = setForVertical(LIVE.vertical, LIVE.ready);
+      LIVE.set = ns.id; LIVE.readySwapped = true;
+      LIVE.answers = {}; LIVE.buckets = {}; LIVE.names = []; LIVE.planted = {};
+      LIVE.numbers = { perWeek:null, minutes:null, who:"" };
+      LIVE.channel = { name:"", reach:null, decides:"" };
+      PLAN = planFromSet(ns); PLAN._set = ns.id;
+      LIVE.planned = planTotal(PLAN);
+      buildStages();
+      POS = 0; DROPPED = {}; KEPT = {}; DROP_LOG = []; SHRUNK = {};
+      renderStage(); reflow();
+    });
+  }
+}
+
 function wireStage(){
-  var set = setForVertical(LIVE.vertical);
+  var set = liveSet();
   var st = STAGES[POS];
+
+  if (el("gate-live")) renderGateLive();
+
+  if (el("ch-name")){
+    var chLine = function(){
+      var c = LIVE.channel;
+      el("ch-live").innerHTML = !c.name
+        ? '<span class="flag warn">אין ערוץ</span> בלי שם, זה לא נרשם בלוח.'
+        : ('<span class="flag ok">נרשם</span> ' + esc(c.name)
+           + (c.reach ? (' · טווח <b class="num">' + c.reach + '</b> משרדים') : ' · בלי טווח')
+           + ' · <span class="note">ערוץ, לא שם. המדידה השנייה לא זזה מזה.</span>');
+    };
+    el("ch-name").addEventListener("input", function(){ LIVE.channel.name = this.value; chLine(); });
+    el("ch-reach").addEventListener("input", function(){
+      LIVE.channel.reach = this.value === "" ? null : Math.max(0, parseInt(this.value,10) || 0);
+      chLine();
+    });
+    el("ch-dec").addEventListener("input", function(){ LIVE.channel.decides = this.value; });
+    chLine();
+  }
 
   var ta = el("stage").querySelector("textarea[data-q]");
   if (ta){
@@ -1186,10 +1524,12 @@ function renderBoard(){
     var real = [], sample = 0;
     for (var i=0;i<list.length;i++){ if (list[i].sample) sample++; else real.push(list[i]); }
     var rep = topRepeat(list);
-    var withName = 0, closedN = 0;
+    var withName = 0, closedN = 0, chans = [];
     for (var j=0;j<list.length;j++){
       if (list[j].names && list[j].names.length) withName++;
       if (list[j].closed) closedN++;
+      var ch = list[j].channel;
+      if (ch && ch.name) chans.push(ch);
     }
     var m1 = rep.n >= 3, m2 = withName >= 2;
 
@@ -1204,7 +1544,7 @@ function renderBoard(){
     h += '<p>' + (rep.id
       ? ('<b>'+esc(bucketName(rep.id))+'</b> — <b class="num">'+rep.n+'</b> מתוך 5 '
          + (m1 ? '<span class="flag ok">עובר</span>' : '<span class="flag warn">עוד '+(3-rep.n)+'</span>'))
-      : 'אף ראיון לא סומן בקטגוריה בלי עזרה. <span class="flag warn">אין נתון</span>') + '</p>';
+      : 'אף ראיון לא סומן בקטגוריה בלי עזרה. <span class="flag warn">עוד 3</span>') + '</p>';
     h += meter(rep.n, 3, 5);
 
     h += '<h3 style="margin-top:14px">מדידה 2 — שם של בעל משרד אחר</h3>';
@@ -1212,18 +1552,41 @@ function renderBoard(){
       +  (m2 ? '<span class="flag ok">עובר</span>' : '<span class="flag warn">עוד '+(2-withName)+'</span>') + '</p>';
     h += meter(withName, 2, 5);
 
+    h += '<h3 style="margin-top:14px">ערוצים — נספרים בנפרד, לא במדידה</h3>';
+    if (!chans.length){
+      h += '<p class="note">לא נרשם ערוץ. לשכה או פורום הם לא שם של בעל משרד, '
+        +  'והמדידה השנייה לא זזה מהם — אבל ערוץ אחד שווה יותר משם אחד.</p>';
+    } else {
+      h += '<ul>';
+      for (var ci=0; ci<chans.length; ci++){
+        h += '<li><b>'+esc(chans[ci].name)+'</b> — '
+          +  (chans[ci].reach ? ('<b class="num">'+chans[ci].reach+'</b> משרדים')
+                              : '<span class="flag warn">טווח לא נמסר</span>')
+          +  (chans[ci].decides ? (' · מחליט: '+esc(chans[ci].decides))
+                                : ' · <span class="note">מי מחליט: לא נשאל</span>')
+          +  '</li>';
+      }
+      h += '</ul><p class="note">זה לא נספר במדידה 2 בכוונה. הסף נקבע ב-2026-12-02 '
+        +  'על שמות של בעלי משרדים, וסף לא מזיזים אחרי שרואים נתון.</p>';
+    }
+
     h += '<h3 style="margin-top:14px">הסגירה</h3>';
     h += '<p><b class="num">'+closedN+'</b> מתוך '+list.length+' שיחות נסגרו בקול. '
-      +  '<span class="note">הבסיס לפני הכלי: 1 מתוך 12.</span></p>';
+      +  '<span class="note">הבסיס לפני הכלי, מתוך הוואלט: שיחה אחת מתוך 14 נסגרה, '
+      +  'אחת חצי, ו-12 בלי סגירה בכלל.</span></p>';
 
     h += '<div class="scroll" style="margin-top:12px"><table><thead><tr>'
-      +  '<th>תאריך</th><th>מי</th><th>הבעיה בלי עזרה</th><th>שמות</th><th>נסגר</th><th></th>'
+      +  '<th>תאריך</th><th>מי</th><th>איפה הם ב-AI</th><th>הבעיה בלי עזרה</th>'
+      +  '<th>שמות</th><th>נסגר</th><th></th>'
       +  '</tr></thead><tbody>';
     for (var r=0;r<list.length;r++){
       var it = list[r], ub = unpromptedBucket(it);
       h += '<tr>'
         +   '<td class="num en">'+esc(it.date)+'</td>'
-        +   '<td>'+esc(it.company)+(it.sample?' <span class="flag warn">מומצא</span>':'')+'</td>'
+        +   '<td>'+esc(it.company)
+        +     (it.sample?' <span class="flag warn">מומצא</span>':'')
+        +     (it.real?' <span class="flag ok">אמיתי</span>':'')+'</td>'
+        +   '<td>'+(it.ready?esc(readinessById(it.ready).he):'<span class="note">לא נשאל</span>')+'</td>'
         +   '<td>'+(ub?esc(bucketName(ub)):'<span class="note">—</span>')+'</td>'
         +   '<td class="num">'+((it.names&&it.names.length)||0)+'</td>'
         +   '<td>'+(it.closed?'<span class="flag ok">כן</span>':'<span class="flag bad">לא</span>')+'</td>'
@@ -1268,6 +1631,13 @@ function problemWords(it){
   }
   return best;
 }
+function promptedBucket(it){
+  for (var k in it.buckets){
+    if (!Object.prototype.hasOwnProperty.call(it.buckets,k)) continue;
+    if (it.buckets[k] && it.buckets[k].prompted === true) return it.buckets[k].id;
+  }
+  return null;
+}
 function fiveLines(it){
   var ub = unpromptedBucket(it);
   var L = [];
@@ -1278,8 +1648,17 @@ function fiveLines(it){
   L.push("- **עם מי מדברים:** " + (roleAnswer(it,"talks") || "—"));
   L.push("- **שם שקיבלתי:** " + ((it.names && it.names.length) ? it.names.join(" · ") : "לא נתנו שם"));
   var hrs = hoursAWeek(it.numbers);
+  var pb = promptedBucket(it);
+  var extra = "";
+  if (it.ready) extra += "\n- **איפה הם ב-AI היום:** " + readinessById(it.ready).he
+      + (roleAnswer(it,"built") ? (" — " + roleAnswer(it,"built")) : "");
+  if (roleAnswer(it,"stuck")) extra += "\n- **מה נתקע אצלם:** " + roleAnswer(it,"stuck");
+  if (pb) extra += "\n- **הצורך שנקב אחרי שרמזתי (לא נספר):** " + bucketName(pb);
+  if (it.channel && it.channel.name) extra += "\n- **ערוץ:** " + it.channel.name
+      + (it.channel.reach ? (" — " + it.channel.reach + " משרדים") : " — טווח לא נמסר")
+      + (it.channel.decides ? (", מחליט: " + it.channel.decides) : ", מי מחליט לא נשאל");
   var head = "## ראיון — " + it.company + " — " + it.date + "\n\n";
-  var tail = "\n\n- **המספר שלהם:** " + (hrs == null ? "לא נמסר"
+  var tail = extra + "\n\n- **המספר שלהם:** " + (hrs == null ? "לא נמסר"
       : (it.numbers.perWeek + " פניות × " + it.numbers.minutes + " דק׳ = " + fmt1(hrs) + " שעות בשבוע"
          + (it.numbers.who ? ", עונה: " + it.numbers.who : "")))
     + "\n- **סגירה:** " + (it.closed
@@ -1496,9 +1875,10 @@ function renderPipe(){
   var c = pipeCounts();
   var left = daysTo(DEADLINE);
   var weeks = Math.max(1, Math.round(left/7));
-  /* 1 (Sunday, booked) + real interviews already done + dates already set */
-  var sundayCounted = 1;
-  var have = sundayCounted + c.real + c.booked + c.refBooked;
+  /* Until 2026-12-06 the first slot was a promise on the calendar and was
+     counted as 1. It happened. Now it is a row on the board, so it is counted
+     once, as a real interview, and never again as a booking. */
+  var have = c.real + c.booked + c.refBooked;
   var need = Math.max(0, 5 - have);
   var perBooked = COLD.booked > 0 ? (COLD.sent / COLD.booked) : null;
   var sendsNeeded = perBooked == null ? null : Math.ceil(need * perBooked);
@@ -1510,7 +1890,7 @@ function renderPipe(){
   var h = "";
 
   /* ---- the gap ---- */
-  h += '<div class="card"><h2>חמישה ראיונות, ואחד מהם קיים</h2>'
+  h += '<div class="card"><h2>חמישה ראיונות, ואחד מהם נעשה</h2>'
     +  '<p class="sub">הניסוי מבקש חמישה ראיונות בוורטיקל אחד עד '
     +  '<span class="num en">' + DEADLINE + '</span>. '
     +  (left >= 0 ? ('נשארו <b class="num">' + left + '</b> ימים, בערך <b class="num">' + weeks + '</b> שבועות.')
@@ -1522,7 +1902,7 @@ function renderPipe(){
     +  '<p style="margin-top:8px"><b class="num">' + have + '</b> מתוך 5 '
     +  (need > 0 ? ('<span class="flag warn">חסרים ' + need + '</span>') : '<span class="flag ok">מלא</span>')
     +  '</p>'
-    +  '<p class="note">הראיון הראשון הוא השיחה של יום ראשון. '
+    +  '<p class="note">הראיון הראשון קרה ב-<span class="num en">6.12</span>, 24 דקות, והוא על הלוח. '
     +  'ארבעת האחרים לא קיימים — לא נקבע להם תאריך, ולא נשלחה הודעה אחת. '
     +  '<b>משבצת נספרת רק כשיש תאריך.</b> תשובה מנומסת בלי תאריך היא אפס, '
     +  'אותו כלל כמו במדד של הניסוי.</p>'
@@ -1617,8 +1997,10 @@ function renderPipe(){
     h += '<div class="banner bad">אין אף שם אמיתי על הלוח'
       +  (sampleRf ? (' — ' + sampleRf + ' השמות שם הם מהראיונות המומצאים') : '')
       +  '. הדרך הזאת היא דלת סגורה עד שראיון אמיתי ייתן שם.</div>'
-      +  '<p class="note">זה מה שהופך את שאלה 7 ביום ראשון לשאלה שמכריעה אם הניסוי יכול להסתיים בכלל. '
-      +  'לא שאלה 2, ולא הדמו.</p>';
+      +  '<p class="note">בראיון 1 ב-<span class="num en">6.12</span> שאלת השם לא נשאלה בכלל, '
+      +  'והיא יצאה משם בלי שם. היא השאלה שמכריעה אם הניסוי יכול להסתיים: '
+      +  'שאלה 7 בכרטיס הפיקוח, שאלה 6 בכרטיס „בונים בעצמם”, ובשניהם היא מסומנת חובה עכשיו. '
+      +  'מה שכן יצא משם הוא ערוץ — לשכה — והערוץ לא נספר במדידה.</p>';
   }
   h += '</div>';
 
@@ -1733,6 +2115,12 @@ function wirePipe(){
 /* ================================================================== *
  * HONESTY TAB buttons
  * ================================================================== */
+el("restore-real").addEventListener("click", function(){
+  for (var i=0;i<DB.interviews.length;i++) if (DB.interviews[i].id === "r-tzafon-20261206") { DB.interviews.splice(i,1); break; }
+  DB.interviews.unshift(realOne());
+  save(); renderBoard(); renderPipe(); renderLines();
+  showTab("tab-board");
+});
 el("reset-samples").addEventListener("click", function(){
   var keep = [];
   for (var i=0;i<DB.interviews.length;i++) if (!DB.interviews[i].sample) keep.push(DB.interviews[i]);
@@ -1750,10 +2138,12 @@ el("wipe").addEventListener("click", function(){
  * BOOT
  * ================================================================== */
 fillVerticals();
-el("f-vertical").value = "tzafon";
-el("f-company").value = "צ.ב. מפקחי בניין";
-el("f-person").value  = "עידן צפון";
-el("f-date").value    = "2026-12-06";
+el("f-vertical").value = "supervision";
+el("f-company").value = "";
+el("f-person").value  = "";
+el("f-date").value    = todayISO();
+wireSlot();
+renderReadyPick();
 renderBudget();
 renderBoard();
 renderPipe();

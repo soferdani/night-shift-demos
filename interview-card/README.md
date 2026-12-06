@@ -6,10 +6,12 @@ and a metric with a deadline. It never turned it into something that runs on a
 phone during a call. This is that.
 
 **Open it:** https://soferdani.github.io/night-shift-demos/interview-card/
-Nothing to install. One file, four invented interviews baked in so the board is
-alive on first open, no network request of any kind, no server, no database.
+Nothing to install. One file, no network request of any kind, no server, no
+database. Since night 4 the board opens on **interview 1 of 5, the real one** —
+the 24 minutes with עידן צפון on 2026-12-06. The four invented interviews that
+used to fill it are one button away in the honesty tab.
 
-**Run the checks:** `node tests.mjs` from this folder — 881 browser checks at
+**Run the checks:** `node tests.mjs` from this folder — 972 browser checks at
 phone and desktop width, light and dark, zero console errors. Needs Playwright
 and Chromium already on the machine; this file installs nothing.
 
@@ -123,7 +125,9 @@ Set 2026-12-02, before any results, recipient Ziv Paz, deadline 2027-01-15:
   **Fail:** change the vertical, not the service.
 - Not a measurement: emails sent, site visits, the size of the CRM.
 
-Interview 1 is the call on Sunday 2026-12-06, 09:30.
+Interview 1 happened: 2026-12-06, 09:40 to 10:04. It named no job without help,
+gave no owner name, and the close was not said. Those three zeros are on the
+board, as zeros.
 
 ## What night 3 found, and what it changed
 
@@ -175,9 +179,80 @@ Two conflicts it surfaces instead of hiding:
   source of the second measurement.** The tool drops it last and says that
   dropping it freezes the board.
 
-Status: night 3/5 — the card is the one Sunday will actually use, the clock
+Status after night 3: the card is the one Sunday actually used, the clock
 measures the real call and gives up the right questions in the right order, the
 close keeps its three minutes and its minute on the wall clock, only the
 unhinted question counts, the board counts both measurements, the five lines
 export, and the pipeline screen still says where the other four interviews come
 from.
+
+
+## What night 4 found, and what it changed
+
+Interview 1 of 5 ran. 24 minutes with עידן צפון of צ.ב. מפקחי בניין. Three of
+the tool's own assumptions met a real owner for the first time, and all three
+broke.
+
+**1. The card was written for a slower office.** The whole firm works in Claude
+Code, connected to Microsoft 365, their Drive and their systems. They built
+their own CRM with it, and they write folder rules telling the agent what needs
+approval. The page was holding a card that sells them a tenant bot and a free
+mapping session. Ten minutes of a 24-minute call went on explaining tools the
+owner already uses, until he stopped it: "we work in Claude Code, connected to
+everything. We are inside."
+
+So the page now asks a question before the seven: **what do you do with AI
+today?** Three answers. "They build it themselves" swaps in a different card —
+seven questions that ask what he built, what is stuck, who on the team is off
+the pace and how many, which forum he sits in and who decides there — drops the
+demo block, and turns the offer into training rather than a tool. The gate is
+chosen before the call from research, and **asked again in the first minute**,
+because the research can be wrong: on 6.12 it was. If his answer differs from
+the card in your hand the page says so and swaps the card in one tap, while the
+clock keeps running. It will only do that on the opening screen; a card swapped
+halfway would renumber the questions under answers already typed.
+
+**2. Seven questions did not cover the call.** The biggest thing in it was not
+a problem at all. In minute 8 the owner said his office is among the founders of
+the tenant supervisors' chamber and leads AI there — roughly 140 offices, and
+they need to vet suppliers and bring people to present. He handed over a channel
+and not one question was asked about it. The new card has one, and the board
+counts channels: name, reach, who decides there.
+
+It counts them **apart from the metric**. Measurement 2 is "2 of 5 give the name
+of another owner", set on 2026-12-02 before any result. A chamber of 140 offices
+is worth more than one name, and that is exactly why it does not get to move a
+threshold set in advance. The board shows both numbers and says which one is the
+test.
+
+**3. Thirty minutes was never true.** The call was booked for 09:30, started at
+09:40 and ran 24 minutes. The page would have planned 30 and printed a close
+time that did not exist. The slot and the minutes lost to a late start are now
+two fields; everything downstream — the budget, the drop order, the wall-clock
+minute the close must start — follows the number that is left.
+
+### What held
+
+The rule that an answer given after a hint does not count. The need the owner
+named — training for 15 staff — came **after** training was offered to him, so
+it is recorded `prompted` and interview 1 counts as zero on measurement 1. That
+is the reading, not a failure of the tool. The board says "3 more needed" with
+one interview done, which is the truth.
+
+### What the tool still cannot fix
+
+The close was not said. Twelfth time out of fourteen conversations in the vault.
+The closing line was at the top of the prep note. A page can lock three minutes
+for it and print the minute it starts; it cannot say it out loud.
+
+### Also honest
+
+The "office that is ahead" card is built from **one** 24-minute conversation,
+not five. The gate's three answers are a judgement you make, not a measurement,
+and a wrong tap runs the wrong card with full confidence. Both are in the
+honesty tab.
+
+Status: night 4/5 — the gate runs and swaps the card mid-call without resetting
+the clock, the ahead card runs end to end with its own numbers and its own
+offer, the slot is the real slot, the channel is captured and kept out of the
+metric, and the board opens on one real interview reading 0 and 0.

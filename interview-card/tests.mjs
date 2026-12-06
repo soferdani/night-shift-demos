@@ -145,11 +145,14 @@ async function suiteBudget(browser) {
   ok(`${tag} intro names 7 questions`, intro.includes('7'), intro);
   ok(`${tag} intro names seconds per question`, intro.includes('86'), intro);
 
-  /* the page says, in writing, what changed from the card it ran yesterday */
+  /* the page says, in writing, what the first real interview changed */
   const changed = await page.locator('#pre .card').nth(2).innerText();
-  ok(`${tag} names the retired closing`, changed.includes('נדבר בחמישי'), 'close row');
-  ok(`${tag} names the retired 5,000 map`, changed.includes('5,000'), 'offer row');
-  ok(`${tag} names the question-1 change`, changed.includes('שאלה 1'), 'q1 row');
+  ok(`${tag} names the real interview`, changed.includes('24 דקות'), 'length row');
+  ok(`${tag} names the gate question`, changed.includes('מה אתם עושים עם AI'), 'gate row');
+  ok(`${tag} names the training need`, changed.includes('15'), 'training row');
+  ok(`${tag} names the chamber door`, changed.includes('140'), 'chamber row');
+  ok(`${tag} says the thresholds did not move`,
+    changed.includes('3 מתוך 5') && changed.includes('2 מתוך 5'), 'thresholds');
 
   /* six blocks for the supervision set */
   eq(`${tag} six blocks`, await page.locator('#budget .brow').count(), 6);
@@ -463,20 +466,29 @@ async function suiteBoard(browser) {
   ok(`${tag} deadline printed`, txt.includes('2027-01-15'), 'deadline');
   ok(`${tag} names the non-metrics`, txt.includes('CRM'), 'anti-vanity');
 
-  /* three invented supervision interviews: two said "reports" unprompted,
-     one said "chasing documents" -> top repeat is 2 of 5, not yet passing */
-  ok(`${tag} top repeat is 2 of 5`, txt.includes('דוחות ופרוטוקולים'), 'bucket name');
-  ok(`${tag} measurement 1 not passing yet`, txt.includes('עוד 1'), 'needs one more');
+  /* night 4: the board opens on interview 1 of 5, the real one of 2026-12-06.
+     It named no job without help and gave no owner name, so both measurements
+     read zero and the board must say so without dressing it up. */
+  ok(`${tag} no unprompted category yet`,
+    txt.includes('אף ראיון לא סומן בקטגוריה בלי עזרה'), 'm1 empty');
+  ok(`${tag} measurement 1 needs three`, txt.includes('עוד 3'), 'm1 gap');
+  ok(`${tag} measurement 2 needs two`, txt.includes('עוד 2'), 'm2 gap');
+  ok(`${tag} nothing is marked passing`, !txt.includes('עובר</span>') && !/\bעובר\b/.test(
+    txt.split('הסגירה')[0].split('מדידה 2')[1] || ''), 'false pass');
 
-  /* names: s1 gave one, s3 gave two, s2 none -> 2 of 5 -> passes */
-  ok(`${tag} measurement 2 passes`, txt.includes('עובר'), 'pass flag');
+  /* the real row is flagged real, and the gate's answer is on it */
+  ok(`${tag} the real row is flagged`, txt.includes('אמיתי'), 'real flag');
+  ok(`${tag} the gate answer is on the row`, txt.includes('בונים בעצמם'), 'readiness col');
 
-  /* the invented rows are flagged as invented */
-  const flagged = await page.locator('#board .flag.warn').count();
-  ok(`${tag} invented rows flagged`, flagged >= 3, 'flags ' + flagged);
+  /* the channel is counted, and counted apart from the metric */
+  ok(`${tag} the channel is on the board`, txt.includes('לשכת מפקחי הדיירים'), 'channel');
+  ok(`${tag} the channel has no invented reach`, txt.includes('טווח לא נמסר'), 'reach');
+  ok(`${tag} the channel is kept out of the metric`,
+    txt.includes('לא נספר במדידה 2 בכוונה'), 'metric purity');
 
-  /* the no-close baseline from the vault is on screen */
-  ok(`${tag} baseline 1 of 12`, txt.includes('1 מתוך 12'), 'baseline');
+  /* the no-close baseline from the vault, as the vault now records it */
+  ok(`${tag} baseline 1 of 14`, txt.includes('אחת מתוך 14'), 'baseline');
+  ok(`${tag} the real interview had no close`, txt.includes('לא'), 'close col');
 
   /* deleting a row changes the count */
   const rowsBefore = await page.locator('#board tbody tr').count();
@@ -484,10 +496,20 @@ async function suiteBoard(browser) {
   const rowsAfter = await page.locator('#board tbody tr').count();
   eq(`${tag} delete removes one row`, rowsAfter, rowsBefore - 1);
 
-  /* restoring the samples puts them back */
+  /* the real row comes back on its own button, with its own data */
+  await page.click('#tab-honest');
+  await page.click('#restore-real');
+  eq(`${tag} real row restored`, await page.locator('#board tbody tr').count(), rowsBefore);
+  ok(`${tag} restored row still reads zero`,
+    (await page.locator('#board').innerText()).includes('עוד 3'), 'm1 gap lost');
+
+  /* and the invented four are a separate button, added to it, still flagged */
   await page.click('#tab-honest');
   await page.click('#reset-samples');
-  eq(`${tag} samples restored`, await page.locator('#board tbody tr').count(), rowsBefore);
+  eq(`${tag} samples added beside the real row`,
+    await page.locator('#board tbody tr').count(), rowsBefore + 4);
+  ok(`${tag} invented rows flagged`,
+    (await page.locator('#board .flag.warn').count()) >= 4, 'flags');
 
   /* wiping leaves an honest empty board, not a crash */
   await page.click('#tab-honest');
@@ -516,13 +538,22 @@ async function suiteLines(browser) {
   }
   ok(`${tag} prints the lead folder path`, txt.includes('Outreach/Leads'), 'path');
   ok(`${tag} an interview with no name says so`, txt.includes('לא נתנו שם'), 'no-name case');
-  ok(`${tag} the number is in the export`, txt.includes('שעות בשבוע'), 'hours');
+  /* the real interview gave a head-count and no minutes, so there is no hour
+     figure and the export says so rather than guessing one */
+  ok(`${tag} a half number is not turned into hours`, txt.includes('לא נמסר'), 'invented hours');
   ok(`${tag} a missed close is reported`, txt.includes('לא נאמרה'), 'missed close');
+
+  /* night 4: three lines the first real interview forced into the export */
+  ok(`${tag} where they are with AI`, txt.includes('איפה הם ב-AI היום'), 'readiness line');
+  ok(`${tag} the need named after a hint`,
+    txt.includes('הצורך שנקב אחרי שרמזתי'), 'prompted line');
+  ok(`${tag} the channel line`, txt.includes('ערוץ:'), 'channel line');
+  ok(`${tag} the prompted need is marked unCOUNTED`, txt.includes('לא נספר'), 'count warning');
 
   /* one block per interview, copy button on each */
   const blocks = await page.locator('#lines pre').count();
   const copies = await page.locator('#lines button[data-copy]').count();
-  eq(`${tag} four invented interviews`, blocks, 4);
+  eq(`${tag} one real interview`, blocks, 1);
   eq(`${tag} a copy button each`, copies, blocks);
 
   eq(`${tag} zero console errors`, errors.length, 0);
@@ -730,17 +761,29 @@ async function suitePipe(browser) {
       ok(`${tag} no real name on the board`, txt.includes('אין אף שם אמיתי'), 'fuel');
       ok(`${tag} question 7 is the decider`, txt.includes('שאלה 7'), 'q7');
 
-      /* every invented referral is labelled */
+      /* night 4: the board no longer opens on invented names, so there is no
+         referral draft at all, and the page says the route is a closed door */
       const refCards = await page.locator('#pipe pre[id^="ref-"]').count();
-      ok(`${tag} referral drafts exist for the sample names`, refCards === 4, 'got ' + refCards);
+      eq(`${tag} no referral draft without a real name`, refCards, 0);
+      ok(`${tag} says the warm route is shut`, txt.includes('דלת סגורה'), 'no refusal');
+      ok(`${tag} says the name question was never asked`,
+        txt.includes('שאלת השם לא נשאלה בכלל'), 'interview 1 record');
+
+      /* restore the invented four: the drafts appear, each flagged and priceless */
+      await page.click('#tab-honest');
+      await page.click('#reset-samples');
+      await page.click('#tab-pipe');
+      const refCards2 = await page.locator('#pipe pre[id^="ref-"]').count();
+      ok(`${tag} drafts come back with the invented names`, refCards2 === 4, 'got ' + refCards2);
       const refTexts = await page.locator('#pipe pre[id^="ref-"]').allInnerTexts();
       for (let i = 0; i < refTexts.length; i++) {
         ok(`${tag} intro ask ${i + 1} asks the giver, not the name`,
           refTexts[i].includes('תוכל להעביר להם את השם שלי'), 'wrong target');
         ok(`${tag} intro ask ${i + 1} has no price`, !/₪|שקל|מחיר/.test(refTexts[i]), 'price leaked');
       }
+      const txt2 = await page.locator('#pipe').innerText();
       eq(`${tag} invented names flagged`,
-        (txt.match(/מומצא/g) || []).length >= 4, true);
+        (txt2.match(/מומצא/g) || []).length >= 4, true);
 
       /* every LTR run (dates, n=13, English names) must still read left to right.
          tenant-bot night 3 lost a chart label to exactly this. */
@@ -854,6 +897,211 @@ async function suitePipeFuel(browser) {
   await ctx.close();
 }
 
+
+/* ------------------------------------------------------------------ *
+ * 13. Night 4 — the gate, the real slot, and the card for an office
+ *     that is already ahead of us. All three came out of interview 1 of 5
+ *     (2026-12-06, צ.ב.), which the page could not have run honestly.
+ * ------------------------------------------------------------------ */
+async function advanceTo(page, marker, limit) {
+  for (let i = 0; i < (limit || 8); i++) {
+    const txt = await page.locator('#stage').innerText();
+    if (txt.includes(marker)) return true;
+    await page.click('#next');
+  }
+  return (await page.locator('#stage').innerText()).includes(marker);
+}
+
+async function suiteGate(browser) {
+  for (const vp of VIEWPORTS) {
+    const { ctx, page, errors } = await newPage(browser, vp, 'light');
+    const tag = `[gate/${vp.name}]`;
+
+    /* the gate is on the pre-call screen, three answers, one chosen */
+    eq(`${tag} three readiness chips`, await page.locator('#ready-pick button').count(), 3);
+    const pressed = await page.locator('#ready-pick button[aria-pressed="true"]').count();
+    eq(`${tag} exactly one chosen`, pressed, 1);
+
+    /* the supervision card is the default, six blocks, demo included */
+    eq(`${tag} six blocks by default`, await page.locator('#budget .brow').count(), 6);
+
+    /* "they build it themselves" swaps the card and takes the demo out */
+    await page.locator('#ready-pick button[data-ready="ahead"]').click();
+    const note = await page.locator('#ready-note').innerText();
+    ok(`${tag} names the ahead card`, note.includes('משרד שכבר בונה בעצמו'), note);
+    ok(`${tag} says the demo is gone`, note.includes('בלי דמו'), note);
+    eq(`${tag} five blocks on the ahead card`, await page.locator('#budget .brow').count(), 5);
+    const rows = await page.locator('#budget .brow .nm').allInnerTexts();
+    ok(`${tag} no demo block`, !rows.join('|').includes('דמו'), rows.join('|'));
+    ok(`${tag} the offer block is training`, rows.join('|').includes('הדרכה'), rows.join('|'));
+
+    /* the close is still locked on the new card */
+    const closeRow = page.locator('#budget .brow').last();
+    eq(`${tag} close still locked`, (await closeRow.getAttribute('class')).includes('locked'), true);
+
+    /* the slot is no longer wired to 30: ten minutes lost to a late start */
+    await page.fill('#f-late', '10');
+    const tot = await page.locator('#budget-total').innerText();
+    ok(`${tag} total is measured against 20`, /\/\s*20/.test(tot), tot);
+    eq(`${tag} start blocked over the real slot`, await page.locator('#start').isDisabled(), true);
+    ok(`${tag} says how much to cut`,
+      (await page.locator('#budget-note').innerText()).includes('5'), 'cut note');
+    const intro = await page.locator('#budget-intro').innerText();
+    ok(`${tag} the intro states the loss`, intro.includes('10'), intro);
+
+    /* cut the five minutes the late start took, and it starts */
+    const ask = page.locator('#budget .brow').nth(1);
+    for (let i = 0; i < 5; i++) await ask.locator('button').first().click();
+    eq(`${tag} start enabled after the cut`, await page.locator('#start').isDisabled(), false);
+
+    await page.fill('#f-company', 'משרד שבונה לבד');
+    await page.click('#start');
+
+    /* minute one: the gate is asked again, on the opening screen */
+    let stage = await page.locator('#stage').innerText();
+    ok(`${tag} the gate is asked in the call`, stage.includes('מה אתם עושים עם AI היום'), 'gate');
+    eq(`${tag} three chips in the call`, await page.locator('#gate-live button').count(), 3);
+    ok(`${tag} the open card matches`,
+      (await page.locator('#gate-live-note').innerText()).includes('זה הכרטיס שפתוח'), 'match');
+    eq(`${tag} no swap banner when it matches`,
+      (await page.locator('#gate-swap').innerText()).trim(), '');
+
+    /* he answers differently: the page says the card in your hand is wrong */
+    await page.locator('#gate-live button[data-gl="none"]').click();
+    ok(`${tag} mismatch is named`,
+      (await page.locator('#gate-live-note').innerText()).includes('לא זה'), 'no mismatch');
+    eq(`${tag} swap button offered`, await page.locator('#gate-do').isVisible(), true);
+
+    /* the clock does not restart on a swap */
+    const before = await page.locator('#clock-big').innerText();
+    const secBefore = parseInt(before.split(':')[1], 10) + 60 * parseInt(before.split(':')[0], 10);
+    await page.click('#gate-do');
+    const after = await page.locator('#clock-big').innerText();
+    const secAfter = parseInt(after.split(':')[1], 10) + 60 * parseInt(after.split(':')[0], 10);
+    ok(`${tag} the clock kept running through the swap`, secAfter >= secBefore,
+      before + ' -> ' + after);
+    stage = await page.locator('#stage').innerText();
+    ok(`${tag} the swap lands on the opening`, stage.includes('שאלת השער'), 'not at the open');
+    ok(`${tag} the supervision opening is back`, stage.includes('GetStatus'), 'wrong card');
+
+    /* back to the ahead card and run it to the end */
+    await page.locator('#gate-live button[data-gl="ahead"]').click();
+    await page.click('#gate-do');
+    await page.click('#next');
+
+    /* q1 asks what is still eating time AFTER what they built, and counts */
+    let q = await page.locator('.qtext').innerText();
+    ok(`${tag} q1 is the open question of the ahead card`, q.includes('גם אחרי כל מה שבניתם'), q);
+    await page.fill('textarea[data-q="1"]', 'השוטף לא נותן להתקדם');
+
+    /* q2 asks what he built. The review's rule: ask, do not teach. */
+    await page.click('#next');
+    q = await page.locator('.qtext').innerText();
+    ok(`${tag} q2 asks what they built`, q.includes('בניתם בעצמכם'), q);
+
+    /* q4 counts people, not enquiries, and can never count as unprompted */
+    ok(`${tag} reaches q4`, await advanceTo(page, 'לא עובד ככה'), 'q4 not reached');
+    q = await page.locator('.qtext').innerText();
+    ok(`${tag} q4 asks who is off the pace`, q.includes('לא עובד ככה'), q);
+    const labels = await page.locator('#stage label').allInnerTexts();
+    ok(`${tag} the number is people`, labels.join('|').includes('כמה אנשים'), labels.join('|'));
+    ok(`${tag} per-person minutes`, labels.join('|').includes('דקות בשבוע לאדם'), labels.join('|'));
+    ok(`${tag} q4 is marked prompted`,
+      (await page.locator('#stage').innerText()).includes('אחרי שרמזתי'), 'not flagged');
+    await page.fill('#n-week', '15');
+    await page.fill('#n-min', '40');
+    await page.locator('#buckets button[data-b="team-gap"]').click();
+
+    /* q5 is the channel: the door that was handed over and never asked about */
+    ok(`${tag} reaches q5`, await advanceTo(page, 'ספר לי על הלשכה'), 'q5 not reached');
+    q = await page.locator('.qtext').innerText();
+    ok(`${tag} q5 asks about the chamber`, q.includes('לשכה'), q);
+    eq(`${tag} channel fields present`, await page.locator('#ch-name').isVisible(), true);
+    await page.fill('#ch-name', 'לשכת מפקחי הדיירים');
+    await page.fill('#ch-reach', '140');
+    let chLine = await page.locator('#ch-live').innerText();
+    ok(`${tag} the channel line counts the reach`, chLine.includes('140'), chLine);
+    ok(`${tag} the channel is marked not a name`, chLine.includes('ערוץ, לא שם'), chLine);
+    ok(`${tag} no default reach is invented`,
+      (await page.locator('#stage').innerText()).includes('40'), 'transcript caveat');
+
+    /* q6 is the name question, and it is a must on this card */
+    ok(`${tag} reaches q6`, await advanceTo(page, 'בעלי משרדים אחרים'), 'q6 not reached');
+    q = await page.locator('.qtext').innerText();
+    ok(`${tag} q6 asks for a name`, q.includes('בעלי משרדים אחרים'), q);
+    ok(`${tag} q6 is not "if there is time"`,
+      !(await page.locator('#stage').innerText()).includes('אם יש זמן'), 'droppable');
+    await page.fill('#nm-new', 'משרד שנתן שם');
+    await page.click('#nm-add');
+
+    /* the number screen speaks about a team, and refuses to price it */
+    ok(`${tag} reaches the number screen`,
+      await advanceTo(page, 'תגיד להם את המספר שלהם'), 'number screen not reached');
+    let num = await page.locator('#stage').innerText();
+    ok(`${tag} the team sentence is built`, num.includes('אנשים בצוות לא עובדים ככה'), num);
+    ok(`${tag} 15 x 40 is ten hours`, num.includes('10'), num);
+    ok(`${tag} it says the vault has no training price`,
+      num.includes('אין מחיר להדרכה'), 'price silence');
+    ok(`${tag} the one figure is flagged a guess`, num.includes('ניחוש'), 'guess flag');
+
+    /* the offer is training, and names no price out loud */
+    ok(`${tag} reaches the offer`, await advanceTo(page, 'הדרכה, לא כלי'), 'offer not reached');
+    const offer = await page.locator('#stage').innerText();
+    ok(`${tag} the offer is training`, offer.includes('הדרכה, לא כלי'), offer.slice(0, 60));
+    ok(`${tag} no price in the offer`, !/8,500|1,500|5,000/.test(offer), 'a price leaked');
+    ok(`${tag} it forbids naming a price`, offer.includes('אל תנקוב מחיר'), 'no guard');
+    ok(`${tag} it forbids the small-client line`,
+      offer.includes('לא עובד עם לקוחות קטנים'), 'missing guard');
+    ok(`${tag} it names the client-name consent`, offer.includes('נטלי'), 'consent');
+
+    /* the close of the ahead card: his material by Tuesday, and the chamber */
+    ok(`${tag} reaches the close`, await advanceTo(page, 'הסגירה'), 'close not reached');
+    const close = await page.locator('#stage').innerText();
+    ok(`${tag} close promises the page by Tuesday`, close.includes('עד שלישי'), close.slice(0, 80));
+    ok(`${tag} close asks who decides in the chamber`, close.includes('מי מחליט'), 'chamber ask');
+    await page.fill('#c-date', '2026-12-10');
+    await page.click('#c-said');
+
+    /* the board took it: the gate answer, the channel, the name */
+    const board = await page.locator('#board').innerText();
+    ok(`${tag} the new row is on the board`, board.includes('משרד שבונה לבד'), 'row missing');
+    ok(`${tag} the gate answer is stored`, board.includes('בונים בעצמם'), 'readiness lost');
+    ok(`${tag} the channel is stored with its reach`,
+      board.includes('לשכת מפקחי הדיירים') && board.includes('140'), 'channel lost');
+    ok(`${tag} the prompted need did not count`,
+      board.includes('עוד 3'), 'a hinted answer was counted');
+
+    /* and the export carries the three new lines */
+    await page.click('#tab-lines');
+    const lines = await page.locator('#lines pre').first().innerText();
+    ok(`${tag} export names where they are with AI`, lines.includes('איפה הם ב-AI היום'), 'line');
+    ok(`${tag} export flags the hinted need`, lines.includes('אחרי שרמזתי'), 'line');
+    ok(`${tag} export carries the channel`, lines.includes('לשכת מפקחי הדיירים'), 'line');
+
+    /* every left-to-right run still reads left to right on these screens */
+    const runs = await page.evaluate(() => {
+      const out = [];
+      document.querySelectorAll('#lines .en, #board .en, #board .num').forEach(el => {
+        const t = el.firstChild;
+        if (!t || t.nodeType !== 3 || t.data.trim().length < 2) return;
+        const a = document.createRange(), z = document.createRange();
+        a.setStart(t, 0); a.setEnd(t, 1);
+        z.setStart(t, t.data.length - 1); z.setEnd(t, t.data.length);
+        out.push({ text: t.data, first: a.getBoundingClientRect().x, last: z.getBoundingClientRect().x });
+      });
+      return out;
+    });
+    for (const r of runs) {
+      ok(`${tag} "${r.text.trim().slice(0, 14)}" reads left to right`, r.last >= r.first,
+        'reversed');
+    }
+
+    eq(`${tag} zero console errors`, errors.length, 0);
+    if (errors.length) fails.push(`${tag} console: ` + errors[0]);
+    await ctx.close();
+  }
+}
+
 /* ------------------------------------------------------------------ */
 const browser = await chromium.launch();
 try {
@@ -869,6 +1117,7 @@ try {
   await suitePipe(browser);
   await suitePipeTracker(browser);
   await suitePipeFuel(browser);
+  await suiteGate(browser);
 } finally {
   await browser.close();
 }
