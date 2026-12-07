@@ -72,7 +72,7 @@ async function suiteChrome(browser) {
       ok(`${tag} ink colour resolved`, /^rgb/.test(ink), ink);
 
       /* four tabs, first one selected */
-      eq(`${tag} tab count`, await page.locator('nav.tabs button').count(), 5);
+      eq(`${tag} tab count`, await page.locator('nav.tabs button').count(), 6);
       eq(`${tag} first tab selected`,
         await page.getAttribute('#tab-call', 'aria-selected'), 'true');
 
@@ -747,16 +747,23 @@ async function suitePipe(browser) {
           || bodies[i].includes('צוריאל'), 'no phone');
       }
 
-      /* the arithmetic, from the one measured point */
+      /* the arithmetic, now pooled (night 5) with the winning batch beside it */
       ok(`${tag} names the measured batch`, txt.includes('13') && txt.includes('2026-11-25'), 'n=13');
-      ok(`${tag} says 13 per interview`, /הודעות לראיון אחד[\s\S]{0,40}13/.test(txt), 'rate row');
-      ok(`${tag} 52 messages for four`, txt.includes('52'), '4 x 13');
-      ok(`${tag} the five are not enough`, txt.includes('לא ממלאות את הניסוי'), 'conclusion');
+      ok(`${tag} names the pooled CRM read`, txt.includes('101') && txt.includes('2026-12-07'), 'n=101');
+      ok(`${tag} says 101 per interview`, /הודעות לראיון אחד[\s\S]{0,40}101/.test(txt), 'rate row');
+      ok(`${tag} the batch is flagged as chosen after it won`,
+        txt.includes('נבחרה אחרי שהיא ניצחה'), 'selection not flagged');
+      ok(`${tag} 404 messages for four`, txt.includes('404'), '4 x 101');
+      ok(`${tag} the batch column is still there`, txt.includes('52'), '4 x 13');
+      ok(`${tag} cold does not finish the test`,
+        txt.includes('הדואר הקר לא מסיים את הניסוי הזה'), 'conclusion');
+      ok(`${tag} quotes the experiment on emails sent`,
+        txt.includes('לא מדד'), 'the experiment own line');
       ok(`${tag} flags n=13 as one point`, txt.includes('n=13'), 'caveat');
       ok(`${tag} warns form and phone unmeasured`, txt.includes('טופס או טלפון'), 'route caveat');
 
       /* the referral route refuses to invent a rate, and has no real fuel */
-      ok(`${tag} referral bar stated`, txt.includes('1 ל-13'), 'break-even');
+      ok(`${tag} referral bar stated against the pooled rate`, txt.includes('1 ל-101'), 'break-even');
       ok(`${tag} refuses an unmeasured percent`, txt.includes('לא אשים פה אחוז שלא נמדד'), 'refusal');
       ok(`${tag} no real name on the board`, txt.includes('אין אף שם אמיתי'), 'fuel');
       ok(`${tag} question 7 is the decider`, txt.includes('שאלה 7'), 'q7');
@@ -1102,6 +1109,183 @@ async function suiteGate(browser) {
   }
 }
 
+/* ------------------------------------------------------------------ *
+ * 14. THE DOORS (night 5)
+ * ------------------------------------------------------------------ */
+async function suiteDoors(browser) {
+  for (const vp of VIEWPORTS) {
+    for (const theme of THEMES) {
+      const tag = `[${vp.name}/${theme}] doors`;
+      const { ctx, page, errors } = await newPage(browser, vp, theme);
+      await page.click('#tab-doors');
+
+      const txt = await page.locator('#doors').innerText();
+
+      /* why the screen exists: the pooled cold number, and the close leak */
+      ok(`${tag} names the pooled cold number`, txt.includes('101'), 'pooled');
+      ok(`${tag} the one call gave a door, not a customer`,
+        txt.includes('היא הביאה דלת'), 'framing');
+      ok(`${tag} the close leak is named`,
+        txt.includes('13') && txt.includes('15') && txt.includes('הנזילה היא בסגירה'), 'leak');
+      ok(`${tag} a door with no date is zero`, txt.includes('בלי תאריך זה אפס'), 'rule');
+
+      /* the count opens at zero, because nothing has been asked */
+      ok(`${tag} zero of five asked`, /דלתות שנשאלו[\s\S]{0,30}0 מתוך 5/.test(txt), 'asked row');
+      ok(`${tag} zero dated`, /דלתות עם תאריך[\s\S]{0,20}0/.test(txt), 'dated row');
+
+      /* the proposed marks are printed as a proposal, never as a gate */
+      ok(`${tag} the proposed marks are named as guesses`,
+        txt.includes('pass marks are guesses'), 'source');
+      ok(`${tag} no pass or fail is printed for them`,
+        txt.includes('לא מדפיס פה עובר או נכשל'), 'no gate');
+      ok(`${tag} it points at the only thresholds set in advance`,
+        txt.includes('2026-12-02'), 'the real metric');
+      ok(`${tag} it owns night 3 inventing a gate`,
+        txt.includes('המציא סף בעצמו'), 'own the defect');
+
+      /* the breakeven is a requirement, not a forecast */
+      ok(`${tag} cold rate printed as measured`, /1%|1\.0%/.test(txt), 'cold rate');
+      ok(`${tag} both chamber sizes, no pick`,
+        txt.includes('40') && txt.includes('140') && txt.includes('לא בוחר'), 'picked one');
+      ok(`${tag} says what must happen, not a prediction`,
+        txt.includes('לא תחזית'), 'forecast language');
+      ok(`${tag} refuses an unmeasured referral rate`,
+        txt.includes('לא שם פה אחוז שלא נמדד'), 'refusal');
+
+      /* five doors, each with one question */
+      const cards = await page.locator('#doors div[data-door]').count();
+      eq(`${tag} five doors`, cards, 5);
+      const asks = await page.locator('#doors pre').count();
+      eq(`${tag} one question per door`, asks, 5);
+      ok(`${tag} the chamber ask is the vault's sentence`,
+        txt.includes('מה התהליך לבחון ספקים'), 'chamber ask');
+      ok(`${tag} the chamber counts for the experiment`,
+        txt.includes('נספר לניסוי'), 'vertical flag');
+      ok(`${tag} the other doors do not count for it`,
+        txt.includes('לא נספר לניסוי'), 'vertical flag');
+
+      /* the four unnamed doors stay unnamed on a public page */
+      ok(`${tag} names are deliberately off the page`,
+        txt.includes('לא על הדף הזה'), 'exposure');
+      for (const name of ['PwC', 'CloudZone', 'נטלי', 'נטלי', 'דואר ישראל', '8400']) {
+        ok(`${tag} "${name}" is not on the page`, !txt.includes(name), 'name leaked');
+      }
+      /* and no price, ever, on a public URL */
+      ok(`${tag} no workshop price`, !/6,000|6000|3,500|8,500|3,000/.test(txt), 'price leaked');
+
+      eq(`${tag} zero console errors`, errors.length, 0);
+      if (errors.length) fails.push(`${tag} console: ` + errors[0]);
+      await ctx.close();
+    }
+  }
+}
+
+/* the door tracker: a status, a date, and the counting rule */
+async function suiteDoorTracker(browser) {
+  const { ctx, page, errors } = await newPage(browser, VIEWPORTS[0], 'light');
+  const tag = '[doors tracker]';
+  await page.click('#tab-doors');
+
+  const group = page.locator('#doors div[data-door="chamber"]');
+
+  /* asked, but no date: counted as asked, not as a result */
+  await group.locator('button[data-st="asked"]').click();
+  let txt = await page.locator('#doors').innerText();
+  ok(`${tag} an ask is counted`, /דלתות שנשאלו[\s\S]{0,30}1 מתוך 5/.test(txt), txt.slice(0, 60));
+  ok(`${tag} it is not counted as dated`, /דלתות עם תאריך[\s\S]{0,20}0/.test(txt), 'dated');
+
+  /* replied with no date is explicitly zero */
+  await page.locator('#doors div[data-door="chamber"] button[data-st="replied"]').click();
+  txt = await page.locator('#doors').innerText();
+  ok(`${tag} replied with no date is zero`, txt.includes('ענה ולא נתן תאריך = אפס'), 'rule');
+
+  /* dated, but the date field is still empty: still not counted */
+  await page.locator('#doors div[data-door="chamber"] button[data-st="dated"]').click();
+  txt = await page.locator('#doors').innerText();
+  ok(`${tag} dated with an empty date warns`, txt.includes('בלי תאריך זה לא נספר'), 'warn');
+  ok(`${tag} and is not counted yet`, /דלתות עם תאריך[\s\S]{0,20}0/.test(txt), 'counted early');
+
+  /* now the date */
+  await page.fill('#dd-chamber', '2026-12-10');
+  txt = await page.locator('#doors').innerText();
+  ok(`${tag} a dated door counts`, /דלתות עם תאריך[\s\S]{0,20}1/.test(txt), 'dated');
+  ok(`${tag} and counts in the experiment's vertical`,
+    /אותו ורטיקל כמו הניסוי[\s\S]{0,20}1/.test(txt), 'vertical count');
+
+  /* who set it survives a reload, like everything else */
+  await page.fill('#dw-chamber', 'עידן');
+  await page.reload();
+  await page.click('#tab-doors');
+  eq(`${tag} the date survives a reload`, await page.inputValue('#dd-chamber'), '2026-12-10');
+  eq(`${tag} who set it survives a reload`, await page.inputValue('#dw-chamber'), 'עידן');
+
+  /* a door that closes stays on the screen: "no" is data */
+  await page.locator('#doors div[data-door="dinner"] button[data-st="closed"]').click();
+  txt = await page.locator('#doors').innerText();
+  ok(`${tag} a closed door stays visible`, txt.includes('„לא” היא נתון'), 'kept');
+  ok(`${tag} a closed door is counted apart`, /נסגרו בלא[\s\S]{0,20}1/.test(txt), 'closed row');
+  ok(`${tag} a closed door is not counted as asked`,
+    /דלתות שנשאלו[\s\S]{0,30}1 מתוך 5/.test(txt), 'asked row moved');
+
+  /* the pipe screen hands over to this one */
+  await page.click('#tab-pipe');
+  await page.click('#go-doors');
+  eq(`${tag} the pipe screen links here`,
+    await page.getAttribute('#tab-doors', 'aria-selected'), 'true');
+
+  /* every left-to-right run on the new screen reads left to right */
+  const runs = await page.evaluate(() => {
+    const out = [];
+    document.querySelectorAll('#doors .en, #doors .num').forEach(el => {
+      const t = el.firstChild;
+      if (!t || t.nodeType !== 3 || t.data.trim().length < 2) return;
+      const a = document.createRange(), z = document.createRange();
+      a.setStart(t, 0); a.setEnd(t, 1);
+      z.setStart(t, t.data.length - 1); z.setEnd(t, t.data.length);
+      out.push({ text: t.data, first: a.getBoundingClientRect().x, last: z.getBoundingClientRect().x });
+    });
+    return out;
+  });
+  ok(`${tag} there are runs to check`, runs.length > 0, 'none found');
+  for (const r of runs) {
+    ok(`${tag} "${r.text.trim().slice(0, 14)}" reads left to right`, r.last >= r.first, 'reversed');
+  }
+
+  eq(`${tag} zero console errors`, errors.length, 0);
+  if (errors.length) fails.push(`${tag} console: ` + errors[0]);
+  await ctx.close();
+}
+
+/* the page is a public URL: the night-5 honesty card, and nothing on it that
+ * should not be on a public URL */
+async function suiteNight5(browser) {
+  const { ctx, page, errors } = await newPage(browser, VIEWPORTS[0], 'light');
+  const tag = '[night5]';
+
+  await page.click('#tab-honest');
+  const txt = await page.locator('#p-honest').innerText();
+  ok(`${tag} it owns the batch selection`, txt.includes('נבחרה אחרי שהיא ניצחה'), 'selection');
+  ok(`${tag} it names the pooled read`, txt.includes('101'), 'pooled');
+  ok(`${tag} it states the factor`, txt.includes('7.8'), 'factor');
+  ok(`${tag} the conclusion flipped, and it says so`, txt.includes('המסקנה התהפכה'), 'flip');
+  ok(`${tag} it moved no threshold`, txt.includes('לא הזיז שום סף'), 'threshold');
+  ok(`${tag} it reports tonight's two defects`, txt.includes('שתי תקלות'), 'defects');
+
+  eq(`${tag} footer says night 5/5`,
+    (await page.locator('footer').innerText()).includes('night 5/5'), true);
+
+  /* nothing that needs consent, and no price, anywhere on the whole page */
+  const whole = await page.evaluate(() => document.body.innerText);
+  for (const name of ['PwC', 'CloudZone', 'נטלי', 'דואר ישראל', '8400', 'אלעד']) {
+    ok(`${tag} "${name}" is nowhere on the public page`, !whole.includes(name), 'leaked');
+  }
+  ok(`${tag} no shekel price anywhere`, !/6,000|3,500|8,500|3,000 ₪/.test(whole), 'price leaked');
+
+  eq(`${tag} zero console errors`, errors.length, 0);
+  if (errors.length) fails.push(`${tag} console: ` + errors[0]);
+  await ctx.close();
+}
+
 /* ------------------------------------------------------------------ */
 const browser = await chromium.launch();
 try {
@@ -1118,6 +1302,9 @@ try {
   await suitePipeTracker(browser);
   await suitePipeFuel(browser);
   await suiteGate(browser);
+  await suiteDoors(browser);
+  await suiteDoorTracker(browser);
+  await suiteNight5(browser);
 } finally {
   await browser.close();
 }

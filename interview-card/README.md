@@ -11,7 +11,7 @@ database. Since night 4 the board opens on **interview 1 of 5, the real one** �
 the 24 minutes with עידן צפון on 2026-12-06. The four invented interviews that
 used to fill it are one button away in the honesty tab.
 
-**Run the checks:** `node tests.mjs` from this folder — 972 browser checks at
+**Run the checks:** `node tests.mjs` from this folder — 1,355 browser checks at
 phone and desktop width, light and dark, zero console errors. Needs Playwright
 and Chromium already on the machine; this file installs nothing.
 
@@ -21,7 +21,8 @@ and Chromium already on the machine; this file installs nothing.
 |---|---|
 | השיחה | Who is on the other side, the 30-minute budget, then the seven questions one at a time with a clock that measures the call. |
 | המדד | The two measurements set on 2026-12-02, counted across interviews, per vertical. |
-| החמישה | The other four interviews the test needs. Who to send to, what to send, and what the arithmetic says it costs. |
+| החמישה | The other four interviews the test needs. Who to send to, what to send, and what the arithmetic says it costs — on the pooled CRM number, not the batch that won. |
+| הדלתות | The five doors a person holds, each with one question and a date. A door with no date is zero. |
 | חמש שורות | The five lines the GTM note asks for after each interview, ready to paste into the lead's folder. |
 | מה זה לא מוכיח | What the tool proves and what it does not. Read this before trusting a number on the board. |
 
@@ -252,7 +253,90 @@ not five. The gate's three answers are a judgement you make, not a measurement,
 and a wrong tap runs the wrong card with full confidence. Both are in the
 honesty tab.
 
-Status: night 4/5 — the gate runs and swaps the card mid-call without resetting
-the clock, the ahead card runs end to end with its own numbers and its own
-offer, the slot is the real slot, the channel is captured and kept out of the
-metric, and the board opens on one real interview reading 0 and 0.
+## What night 5 found, and what it changed
+
+Night 5 is the last one. It did not add a question. It checked the tool's own
+arithmetic against a number that did not exist until 2026-12-07, and the
+arithmetic lost.
+
+### The page had been quoting the batch that won
+
+Four nights the pipeline screen printed the same plan: five drafted messages
+return about 0.4 of an interview, so reaching five by cold email costs about
+**8 sends a week** until January. That came from one measured point — 13 cold
+emails on 2026-11-25, one reply, one booked call.
+
+The CRM read of 2026-12-07, done for the Door Map, has the whole cold channel:
+**101 cold emails, one owner call.** The 13-email batch is the batch that
+produced that one call, which is why the page knew about it. Picking it as the
+rate is choosing the winner after the race. The pooled number is **101 sends per
+interview — 7.8× what the page printed**, and it is the number the screen leads
+with now. The batch stays beside it, labelled as the optimistic bound.
+
+What that does to the plan:
+
+| | pooled (n=101) | the batch (n=13) |
+|---|---|---|
+| sends per interview | 101 | 13 |
+| sends for the four missing | 404 | 52 |
+| what the five drafts return | 0.05 | 0.4 |
+| sends a week to the deadline | 67 | 8 |
+
+**The conclusion flipped.** It is no longer "send more". Cold email does not
+finish this experiment before 2027-01-15 at any believable volume — and the
+experiment wrote that down in advance: *"Not a metric: site visits, emails sent,
+the size of the CRM."* The screen had been planning in the one unit its own
+experiment ruled out.
+
+### The new screen: הדלתות
+
+The one cold call that did land did not produce a customer. It produced a
+**door** — the owner leads AI in his vertical's chamber. Every conversation in
+the vault that moved money came through a person. So the last night built the
+instrument for that, on the same rule the experiment set for a booking: **a door
+with no date is zero.**
+
+Five doors. Each carries who holds it, what it reaches, **one question**, what
+it unblocks, a status, and a date field. The leak it is built against is in the
+Door Map: of 15 reviewed conversations, 13 ended with no dated next step, and
+interview 1 on 6.12 was one of them.
+
+Three things the screen refuses to do:
+
+1. **It will not count a door toward the experiment unless it is the same
+   vertical.** Four of the five doors can bring money; only one can finish a
+   five-interview test in one vertical. The screen marks each and never adds
+   them together.
+2. **It will not print a pass or fail for the Door Map's two marks** (3 door
+   asks → 2 meetings by 21.12; a priced offer to 2 owners → 1 yes by 31.12).
+   That note calls them guesses in its own words, and they were written after
+   the first result came in. The only thresholds set in advance are the two from
+   2026-12-02. On night 3 this page invented a gate and printed it like a
+   measurement; it does not do that any more.
+3. **It will not forecast a door's rate**, because no referral or chamber rate
+   has ever been measured. It prints the **requirement** instead: the experiment
+   needs 4 more interviews, the chamber holds 40 or 140 offices (the transcript
+   says both and the page does not pick), so the door must convert at 2.9% to
+   10% against cold email's measured 1% — it has to be 2.9× to 10× better. That
+   is what must happen, not a prediction.
+
+### Two defects, both mine, both found by the checks before publishing
+
+- A name typed into "who set this with you" and left without blurring the field
+  was dropped on reload — the field saved on `change` instead of `input`.
+- A count was written as one cell mixing a number and a Hebrew word inside a
+  `.num` run, which is the exact shape the left-to-right guard exists to catch.
+  The numbers now sit in their own runs.
+
+### What is deliberately not on this page
+
+Four of the five doors are not named. Two of them involve a client whose name
+needs consent before it is said in a sales call, so it is not going on a public
+URL either; the names live in the Door Map note. No price appears anywhere on
+the page, and a check now fails the build if one does.
+
+Status: night 5/5, shipped — seven questions on a clock that measures the call,
+a gate that swaps the card in the first minute, a board counting the two
+measurements set on 2026-12-02, a pipeline screen that now prices cold email
+honestly and says it cannot finish the test, and a doors screen that counts the
+route that can, with no invented rate and no invented threshold.

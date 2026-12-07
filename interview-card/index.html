@@ -128,6 +128,7 @@
     <button role="tab" id="tab-call" aria-controls="p-call" aria-selected="true">השיחה</button>
     <button role="tab" id="tab-board" aria-controls="p-board" aria-selected="false">המדד</button>
     <button role="tab" id="tab-pipe" aria-controls="p-pipe" aria-selected="false">החמישה</button>
+    <button role="tab" id="tab-doors" aria-controls="p-doors" aria-selected="false">הדלתות</button>
     <button role="tab" id="tab-lines" aria-controls="p-lines" aria-selected="false">חמש שורות</button>
     <button role="tab" id="tab-honest" aria-controls="p-honest" aria-selected="false">מה זה לא מוכיח</button>
   </nav>
@@ -253,6 +254,11 @@
     <div id="pipe"></div>
   </section>
 
+  <!-- ===================== THE DOORS ===================== -->
+  <section class="panel" id="p-doors" role="tabpanel" aria-labelledby="tab-doors" hidden>
+    <div id="doors"></div>
+  </section>
+
   <section class="panel" id="p-lines" role="tabpanel" aria-labelledby="tab-lines" hidden>
     <div id="lines"></div>
   </section>
@@ -286,6 +292,32 @@
       הראשונה. זה הנתון, לא כישלון של הכלי.</p>
       <p class="note">מה שהכלי לא יכול לתקן: הסגירה לא נאמרה, פעם 12 מתוך 14 בוואלט.
       משפט הסגירה היה בראש פתק ההכנה.</p>
+    </div>
+
+    <div class="card">
+      <h2>מה לילה 5 הפיל — החשבון של עצמו</h2>
+      <p class="sub">ארבעה לילות המסך „החמישה” הדפיס שצריך בערך 8 הודעות בשבוע
+      כדי להשלים את הניסוי. המספר הזה בא מאצווה אחת של 13 מיילים — <b>האצווה
+      שהחזירה את השיחה האחת</b>.</p>
+      <p>קריאת ה-<span class="en">CRM</span> של <span class="num en">2026-12-07</span>
+      מראה את כל הקור: <span class="num en">101</span> מיילים, שיחה אחת עם בעל משרד.
+      זה פי <span class="num en">7.8</span> מהמספר שהדף הדפיס.</p>
+      <ol>
+        <li><b>האצווה נבחרה אחרי שהיא ניצחה.</b> זאת בחירה בדיעבד, ואני עשיתי אותה.
+        המספר המאוחד הוא רצפה טובה יותר, כי אין בו בחירה.</li>
+        <li><b>המסקנה התהפכה.</b> לא „צריך לשלוח יותר”. דואר קר לא מסיים את הניסוי
+        הזה עד <span class="num en">15.01</span>, ואף כמות הודעות סבירה לא תשנה את זה.
+        הניסוי עצמו כתב מראש „לא מדד: הודעות שנשלחו”.</li>
+        <li><b>מה שכן נמדד שעובד הוא אדם.</b> כל שיחה שהזיזה כסף הגיעה דרך מכר.
+        לשונית „הדלתות” היא המסך של זה, והיא סופרת דלתות באותו כלל של משבצת:
+        בלי תאריך זה אפס.</li>
+      </ol>
+      <p class="note">מה שלילה 5 לא עשה: לא הזיז שום סף, לא המציא שיעור לדלת,
+      ולא קבע מה שתי המידות של ה-<span class="en">Door Map</span> שוות. הן הצעה
+      של סוכן, והן מסומנות ככה על המסך.</p>
+      <p class="note">שתי תקלות שנמצאו הלילה בבדיקות, שתיהן שלי: שם שהוקלד בשדה
+      „מי קבע את זה איתך” ולא איבד פוקוס נמחק ברענון, ומספר עם מילה עברית בתוך
+      אותו תא נמדד כרצף שהתהפך. שתיהן תוקנו לפני הפרסום.</p>
     </div>
 
     <div class="card">
@@ -333,7 +365,7 @@
   </section>
 
   <footer>
-    <p>Night Shift · interview-card · night 4/5 ·
+    <p>Night Shift · interview-card · night 5/5 ·
     המדידה נקבעה ב-<span class="num en">2026-12-02</span> אחרי השיחה עם זיו פז · דדליין <span class="num en">2027-01-15</span></p>
   </footer>
 </div>
@@ -621,6 +653,8 @@ var DB = load();
 /* night 2 added two stores. An older saved state has neither. */
 if (!DB.sends || typeof DB.sends !== "object") DB.sends = {};
 if (!DB.refs  || typeof DB.refs  !== "object") DB.refs  = {};
+/* night 5 added a third store. Older saved state has none of the three. */
+if (!DB.doors || typeof DB.doors !== "object") DB.doors = {};
 
 /* ---------- live interview state ---------- */
 var LIVE = null;     /* the interview being run */
@@ -665,12 +699,18 @@ function hoursAWeek(n){
   return (n.perWeek * n.minutes) / 60;
 }
 function fmt1(x){ return (Math.round(x*10)/10).toString(); }
+/* fmt1 rounds 0.05 to "0", which on screen reads as none at all rather than
+   as a twentieth. Anything under 1 keeps two decimals. */
+function fmtSmall(x){
+  if (x == null) return "—";
+  return x < 1 ? (Math.round(x*100)/100).toString() : fmt1(x);
+}
 
 /* ================================================================== *
  * TABS
  * ================================================================== */
 var TABS = [["tab-call","p-call"],["tab-board","p-board"],["tab-pipe","p-pipe"],
-            ["tab-lines","p-lines"],["tab-honest","p-honest"]];
+            ["tab-doors","p-doors"],["tab-lines","p-lines"],["tab-honest","p-honest"]];
 function showTab(id){
   for (var i=0;i<TABS.length;i++){
     var on = TABS[i][0] === id;
@@ -679,6 +719,7 @@ function showTab(id){
   }
   if (id === "tab-board") renderBoard();
   if (id === "tab-pipe")  renderPipe();
+  if (id === "tab-doors") renderDoors();
   if (id === "tab-lines") renderLines();
 }
 for (var ti=0; ti<TABS.length; ti++){
@@ -1707,9 +1748,16 @@ function renderLines(){
  * so this screen cannot go stale the way the markdown note did.
  * ================================================================== */
 
-/* The measured cold rate. One batch, one day, one vertical.
-   Source: the צ.ב. call-prep note, section 1. */
+/* The measured cold rate, in two sizes.
+   COLD is the one batch the page ran on until night 5: 13 emails on 2026-11-25,
+   one reply, one booked call. Source: the צ.ב. call-prep note, section 1.
+   COLD_ALL is every cold email the CRM has a record of, read on 2026-12-07 for
+   the Door Map: 101 emails, 1 owner call. The batch was chosen after it won, so
+   it is the optimistic bound, not the rate. Night 5 made the pooled number the
+   headline and left the batch on the screen beside it. */
 var COLD = { sent:13, replies:1, booked:1, when:"2026-11-25", lead:"צ.ב. מפקחי בניין" };
+var COLD_ALL = { sent:101, booked:1, when:"2026-12-07",
+                 src:"Door Map — distribution diagnosis (2026-12-07), CRM read" };
 
 /* The five offices and the five drafted messages.
    Source: Outreach/Templates/Engineering offices — first 5 messages (2026-11-21).
@@ -1880,11 +1928,15 @@ function renderPipe(){
      once, as a real interview, and never again as a booking. */
   var have = c.real + c.booked + c.refBooked;
   var need = Math.max(0, 5 - have);
-  var perBooked = COLD.booked > 0 ? (COLD.sent / COLD.booked) : null;
+  /* night 5: the headline rate is the pooled one, not the winning batch. */
+  var perBooked = COLD_ALL.booked > 0 ? (COLD_ALL.sent / COLD_ALL.booked) : null;
+  var perBatch  = COLD.booked > 0 ? (COLD.sent / COLD.booked) : null;
   var sendsNeeded = perBooked == null ? null : Math.ceil(need * perBooked);
   var fromFive = perBooked == null ? null : (5 / perBooked);
   var stillNeeded = sendsNeeded == null ? null : Math.max(0, sendsNeeded - 5);
   var perWeek = stillNeeded == null ? null : Math.ceil(stillNeeded / weeks);
+  var batchNeeded = perBatch == null ? null : Math.ceil(need * perBatch);
+  var batchWeek = batchNeeded == null ? null : Math.ceil(Math.max(0, batchNeeded - 5) / weeks);
   var slots = twoSlots();
 
   var h = "";
@@ -1952,33 +2004,52 @@ function renderPipe(){
     h += '</div></div>';
   }
 
-  /* ---- the arithmetic ---- */
+  /* ---- the arithmetic (night 5: the pooled number replaced the batch) ---- */
   h += '<div class="card"><h2>כמה הודעות זה באמת</h2>'
-    +  '<p class="sub">נקודת הנתונים האחת שיש: '
-    +  '<b class="num">' + COLD.sent + '</b> מיילים קרים ב-<span class="num en">' + COLD.when + '</span>, '
-    +  '<b class="num">' + COLD.replies + '</b> תשובה, <b class="num">' + COLD.booked + '</b> שיחה שנקבעה '
-    +  '(' + esc(COLD.lead) + ').</p>';
+    +  '<p class="sub">עד אתמול המסך הזה רץ על אצווה אחת: '
+    +  '<b class="num">' + COLD.sent + '</b> מיילים ב-<span class="num en">' + COLD.when + '</span> '
+    +  'שהחזירו <b class="num">' + COLD.booked + '</b> שיחה. '
+    +  'קריאת ה-<span class="en">CRM</span> של <span class="num en">' + COLD_ALL.when + '</span> '
+    +  'מראה את כל הקור: <b class="num">' + COLD_ALL.sent + '</b> מיילים קרים, '
+    +  '<b class="num">' + COLD_ALL.booked + '</b> שיחה אחת עם בעל משרד.</p>'
+    +  '<div class="banner bad"><b>האצווה נבחרה אחרי שהיא ניצחה.</b> '
+    +  'היא האצווה שהחזירה את השיחה האחת, ולכן <b class="num">' + fmt1(perBatch) + '</b> '
+    +  'הודעות לראיון הוא הגבול האופטימי, לא השיעור. השיעור המאוחד הוא '
+    +  '<b class="num">' + fmt1(perBooked) + '</b> הודעות לראיון אחד. '
+    +  'פי <b class="num">' + fmt1(perBooked/perBatch) + '</b> ממה שהדף הדפיס ארבעה לילות.</div>';
   if (perBooked != null){
-    h += '<div class="scroll"><table><thead><tr><th>מה</th><th>מספר</th><th>מאיפה</th></tr></thead><tbody>'
-      +  '<tr><td>הודעות לראיון אחד</td><td class="num">' + fmt1(perBooked) + '</td><td class="note">נמדד, n=' + COLD.sent + '</td></tr>'
-      +  '<tr><td>ראיונות שחסרים</td><td class="num">' + need + '</td><td class="note">5 פחות מה שיש</td></tr>'
-      +  '<tr><td>הודעות לכל החסרים</td><td class="num">' + sendsNeeded + '</td><td class="note">חשבון</td></tr>'
-      +  '<tr><td>מה חמש ההודעות צפויות להחזיר</td><td class="num">' + fmt1(fromFive) + '</td><td class="note">חשבון</td></tr>'
-      +  '<tr><td>הודעות נוספות מעבר לחמש</td><td class="num">' + stillNeeded + '</td><td class="note">חשבון</td></tr>'
-      +  '<tr><td>בשבוע, עד הדדליין</td><td class="num">' + perWeek + '</td><td class="note">חשבון</td></tr>'
+    h += '<div class="scroll"><table><thead><tr><th>מה</th>'
+      +  '<th>מאוחד</th><th>האצווה</th></tr></thead><tbody>'
+      +  '<tr><td>הודעות לראיון אחד <span class="flag ok">נמדד</span></td>'
+      +  '<td class="num">' + fmt1(perBooked) + '</td>'
+      +  '<td class="num">' + fmt1(perBatch) + '</td></tr>'
+      +  '<tr><td>ראיונות שחסרים</td><td class="num">' + need + '</td>'
+      +  '<td class="num">' + need + '</td></tr>'
+      +  '<tr><td>הודעות לכל החסרים</td><td class="num">' + sendsNeeded + '</td>'
+      +  '<td class="num">' + batchNeeded + '</td></tr>'
+      +  '<tr><td>מה חמש ההודעות צפויות להחזיר</td><td class="num">' + fmtSmall(fromFive) + '</td>'
+      +  '<td class="num">' + fmtSmall(5/perBatch) + '</td></tr>'
+      +  '<tr><td>בשבוע, עד הדדליין</td><td class="num">' + perWeek + '</td>'
+      +  '<td class="num">' + batchWeek + '</td></tr>'
       +  '</tbody></table></div>'
-      +  '<div class="banner warn"><b>זאת המסקנה של המסך הזה.</b> חמש ההודעות, גם אם כולן יישלחו מחר, '
-      +  'צפויות להחזיר בערך <b class="num">' + fmt1(fromFive) + '</b> ראיון. '
-      +  'הן לא ממלאות את הניסוי. כדי להגיע לחמישה בקור צריך בערך <b class="num">' + perWeek
-      +  '</b> הודעות בשבוע עד ינואר.</div>'
-      +  '<p class="note"><b>למה לא לסמוך על המספר הזה.</b> אצווה אחת, יום אחד, ורטיקל אחד, '
-      +  '<span class="num en">n=' + COLD.sent + '</span>. תשובה אחת היא מקרה אחד, '
-      +  'אז השיעור האמיתי יכול להיות גם 2% וגם 25%. '
-      +  'חוץ מזה: שלוש מתוך חמש הפניות הן טופס או טלפון, לא מייל, ואין לנו שום מדידה עליהן.</p>';
+      +  '<p class="note">רק השורה הראשונה נמדדה — <span class="en">n=' + COLD_ALL.sent
+      +  '</span> מול <span class="en">n=' + COLD.sent + '</span>. כל השאר חשבון עליה.</p>'
+      +  '<div class="banner warn"><b>זאת המסקנה של המסך הזה, והיא התהפכה הלילה.</b> '
+      +  'על השיעור המאוחד, חמש ההודעות צפויות להחזיר בערך '
+      +  '<b class="num">' + fmt1(fromFive) + '</b> ראיון, ולמלא את הניסוי בקור דורש בערך '
+      +  '<b class="num">' + perWeek + '</b> הודעות בשבוע עד ' + '<span class="num en">15.01</span>. '
+      +  'זה לא תוכנית. <b>הדואר הקר לא מסיים את הניסוי הזה.</b> '
+      +  'והניסוי עצמו כתב את זה מראש: „לא מדד: הודעות שנשלחו, גודל ה-<span class="en">CRM</span>”.</div>'
+      +  '<p class="note"><b>למה לא לסמוך על אף אחד מהשניים.</b> שיחה אחת היא מקרה אחד, '
+      +  'גם על <span class="num en">101</span>. הטווח האמיתי רחב, והמספר המאוחד הוא רצפה טובה יותר '
+      +  'כי הוא לא בוחר את האצווה שניצחה. '
+      +  'חוץ מזה: שלוש מתוך חמש הפניות פה הן טופס או טלפון, לא מייל, ואין עליהן שום מדידה.</p>'
+      +  '<p class="note">מאיפה המספר המאוחד: ' + esc(COLD_ALL.src) + '.</p>';
   } else {
     h += '<div class="banner bad">אין נקודת נתונים. אין חשבון.</div>';
   }
-  h += '</div>';
+  h += '<p style="margin-top:10px"><button class="ghost" id="go-doors">אז מה כן — לשונית הדלתות</button></p>'
+    +  '</div>';
 
   /* ---- the referral route ---- */
   var rf = referrals();
@@ -2060,6 +2131,7 @@ function wirePipe(){
   }
   copyWire("data-copymsg", "msg-", "cpm-");
   copyWire("data-copyref", "ref-", "cpr-");
+  if (el("go-doors")) el("go-doors").addEventListener("click", function(){ showTab("tab-doors"); });
 
   var sgroups = box.querySelectorAll("div[data-send]");
   for (var g=0; g<sgroups.length; g++){
@@ -2113,6 +2185,287 @@ function wirePipe(){
 }
 
 /* ================================================================== *
+ * THE DOORS (night 5)
+ * The pipeline screen asks how the other four interviews arrive and,
+ * on the pooled CRM number, answers "not by cold email". This screen is
+ * the other route: the doors a person holds, each with one question and
+ * a date. A door with no date is zero, the same rule the experiment set
+ * for a booking.
+ *
+ * Names: four of these five doors are NOT named on this page. Two of
+ * them involve a client whose name needs consent before it is said in a
+ * sales call, so it is not going on a public URL either. The names live
+ * in the Door Map note. The chamber is named because it has been on this
+ * page since night 4.
+ * ================================================================== */
+
+/* Source for every line here: Door Map — distribution diagnosis
+   (2026-12-07), the CRM read of the same day, and the 2026-12-06 call
+   review. Nothing below was invented by this page. */
+var CLOSE_LEAK = { noNext:13, reviewed:15, when:"2026-12-07" };
+var CHAMBER = { low:40, high:140, when:"2026-12-06" };
+
+var DOORS = [
+  { id:"chamber", he:"הלשכה",
+    holder:"עידן צפון · צ.ב. מפקחי בניין",
+    reach:"בין " + CHAMBER.low + " ל-" + CHAMBER.high + " משרדי פיקוח דיירים",
+    sameVertical:true,
+    ask:"ספר לי על הלשכה. מה התהליך לבחון ספקים, מי מחליט, ומתי המפגש הבא של המייסדים?",
+    unblocks:"ארבעת הראיונות שחסרים, באותו ורטיקל",
+    note:"הוא נתן את הדלת הזאת בדקה השמינית של השיחה ב-6.12, ולא נשאלה עליה שאלה אחת.",
+    move:"ההודעה כתובה בתיקיית הליד ולא נשלחה. היא מוכרת פגישה של 20 דקות, בלי מחיר." },
+  { id:"paying", he:"הדלת שמשלמת היום",
+    holder:"ארגון גדול, איש קשר פנימי · השם לא על הדף הזה",
+    reach:"צוותי פיתוח בתוך הארגון",
+    sameVertical:false,
+    ask:"איזה צוות או איזה לקוח בא אחרי הפרויקט הנוכחי, ומתי מתחילים?",
+    unblocks:"ההכנסה האחת שקיימת היום",
+    note:"שמות הלקוחות של הדלת הזאת דורשים אישור לפני שאומרים אותם בשיחת מכירה, ולכן גם לא על כתובת ציבורית.",
+    move:"" },
+  { id:"infra", he:"ספק תשתית שמוכר קלוד",
+    holder:"היכרות מכנס · השם בפתק הדלתות",
+    reach:"לקוחות הארגון שלו",
+    sameVertical:false,
+    ask:"איזה לקוח אחד שלך יושב איתי ואיתך לפגישה אחת, ועד איזה תאריך?",
+    unblocks:"לקוח משותף אחד",
+    note:"",
+    move:"שעה לתאם." },
+  { id:"fund", he:"הגוף שהעבודה אצלו מתחילה",
+    holder:"מכר · השם בפתק הדלתות",
+    reach:"גוף אחד, ושני ארגונים שהוא הזכיר",
+    sameVertical:false,
+    ask:"מי המכר האחד שאתה מציג לי, ומתי?",
+    unblocks:"הפניה אחת מתוך הבית",
+    note:"רק אחרי שהעבודה הראשונה שם עובדת. לבקש לפני זה שורף את הדלת.",
+    move:"" },
+  { id:"dinner", he:"ערב המנהלים",
+    holder:"חדר של מנהלים ובעלי עסקים",
+    reach:"החדר עצמו",
+    sameVertical:false,
+    ask:"של מי הצוות שנשאר מאחורי הבעלים ב-AI?",
+    unblocks:"שם אחד של בעל עסק, ושיחה אחת",
+    note:"",
+    move:"תאריך קבוע השבוע." }
+];
+
+var DOOR_STATES = [
+  { id:"none",    he:"לא נשאל" },
+  { id:"asked",   he:"נשאל" },
+  { id:"replied", he:"ענה, בלי תאריך" },
+  { id:"dated",   he:"יש תאריך" },
+  { id:"closed",  he:"לא" }
+];
+function doorState(id){
+  if (!DB.doors[id]) DB.doors[id] = { status:"none", date:"", who:"" };
+  return DB.doors[id];
+}
+function doorCounts(){
+  var asked = 0, dated = 0, datedVertical = 0, closed = 0;
+  for (var i=0;i<DOORS.length;i++){
+    var r = doorState(DOORS[i].id);
+    if (r.status === "closed") { closed++; continue; }
+    if (r.status !== "none") asked++;
+    if (r.status === "dated" && r.date) {
+      dated++;
+      if (DOORS[i].sameVertical) datedVertical++;
+    }
+  }
+  return { asked:asked, dated:dated, datedVertical:datedVertical, closed:closed, total:DOORS.length };
+}
+
+function renderDoors(){
+  var c = doorCounts();
+  var pc = pipeCounts();
+  var have = pc.real + pc.booked + pc.refBooked;
+  var need = Math.max(0, 5 - have);
+  var perBooked = COLD_ALL.booked > 0 ? (COLD_ALL.sent / COLD_ALL.booked) : null;
+  var coldRate = perBooked == null ? null : (1 / perBooked) * 100;
+  var h = "";
+
+  /* ---- why this screen exists ---- */
+  h += '<div class="card"><h2>למה המסך הזה קיים</h2>'
+    +  '<p class="sub">מסך „החמישה” אמר הלילה דבר אחד: על '
+    +  '<b class="num">' + COLD_ALL.sent + '</b> מיילים קרים יש '
+    +  '<b class="num">' + COLD_ALL.booked + '</b> שיחה אחת עם בעל משרד, '
+    +  'והשיחה הזאת לא הביאה לקוח — היא הביאה דלת.</p>'
+    +  '<p>כל שיחה בוואלט שהזיזה כסף הגיעה דרך אדם. '
+    +  'אז הדלת היא היחידה שנמדדה פה שעובדת, והמסך הזה סופר דלתות באותו כלל '
+    +  'שהניסוי קבע למשבצת: <b>בלי תאריך זה אפס.</b></p>'
+    +  '<div class="banner bad"><b>הנזילה היא בסגירה.</b> מתוך '
+    +  '<b class="num">' + CLOSE_LEAK.reviewed + '</b> שיחות שנסקרו, '
+    +  '<b class="num">' + CLOSE_LEAK.noNext + '</b> נגמרו בלי צעד הבא עם תאריך. '
+    +  'הראיון האמיתי של <span class="num en">6.12</span> הוא אחת מהן, פעם 12 מתוך 14.</div>'
+    +  '<p class="note">מאיפה המספרים: <span class="en">Door Map</span> של '
+    +  '<span class="num en">' + CLOSE_LEAK.when + '</span>, וסקירת השיחה של '
+    +  '<span class="num en">' + CHAMBER.when + '</span>.</p>'
+    +  '</div>';
+
+  /* ---- the count ---- */
+  h += '<div class="card"><h2>איפה הדלתות עומדות</h2>'
+    +  '<div class="scroll"><table><thead><tr><th>מה</th><th>מספר</th></tr></thead><tbody>'
+    +  '<tr><td>דלתות שנשאלו</td><td><b class="num">' + c.asked + '</b> מתוך <b class="num">' + c.total + '</b></td></tr>'
+    +  '<tr><td>דלתות עם תאריך</td><td class="num">' + c.dated + '</td></tr>'
+    +  '<tr><td>מהן באותו ורטיקל כמו הניסוי</td><td class="num">' + c.datedVertical + '</td></tr>'
+    +  '<tr><td>נסגרו בלא</td><td class="num">' + c.closed + '</td></tr>'
+    +  '</tbody></table></div>'
+    +  '<div class="meter">';
+  for (var m=0;m<DOORS.length;m++) h += '<i class="' + (m < c.dated ? "on" : (m < c.asked ? "part" : "")) + '"></i>';
+  h += '</div>'
+    +  '<p class="note">ירוק = יש תאריך. כתום = נשאל ואין תאריך. '
+    +  'שאלה בלי תאריך נספרת פה כדי שתראה אותה, והיא לא נספרת כהצלחה.</p>'
+    +  '</div>';
+
+  /* ---- the proposed marks, and whose they are ---- */
+  h += '<div class="card flat"><h3>שתי המידות שהוצעו לדלתות — ולא נקבעו</h3>'
+    +  '<p class="sub">הן מתוך ה-<span class="en">Door Map</span> של '
+    +  '<span class="num en">2026-12-07</span>, והפתק עצמו כותב עליהן '
+    +  '„<b>pass marks are guesses; Dani sets them</b>”.</p>'
+    +  '<ul><li>3 שאלות דלת → 2 פגישות עם בעלים דרך דלת, עד <span class="num en">21.12</span>.</li>'
+    +  '<li>הצעה עם מחיר לשני בעלים ראשונים → כן אחד משולם או חתום, עד <span class="num en">31.12</span>.</li></ul>'
+    +  '<div class="banner warn"><b>הדף לא מדפיס פה עובר או נכשל.</b> '
+    +  'שתי המידות היחידות שנקבעו מראש הן אלה של <span class="num en">2026-12-02</span>, '
+    +  'בלשונית המדד. אלה שלמעלה הן הצעה של סוכן מאתמול. '
+    +  'בלילה 3 הדף הזה המציא סף בעצמו והדפיס אותו כמו מדידה. לא עוד.</div>'
+    +  '<p class="note">סף נקבע לפני שרואים נתון, ואדם אחד קובע אותו. מילה אחת ממך הופכת '
+    +  'את שתי השורות למדידה אמיתית, ואז הדף יספור אותן.</p>'
+    +  '</div>';
+
+  /* ---- the breakeven, not a forecast ---- */
+  h += '<div class="card"><h2>מה דלת צריכה להחזיר כדי להיות עדיפה</h2>';
+  if (coldRate != null){
+    var r40  = (need / CHAMBER.low) * 100;
+    var r140 = (need / CHAMBER.high) * 100;
+    h += '<p class="sub">הניסוי צריך עוד <b class="num">' + need + '</b> ראיונות. '
+      +  'הלשכה מחזיקה <b class="num">' + CHAMBER.low + '</b> או '
+      +  '<b class="num">' + CHAMBER.high + '</b> משרדים — התמלול אומר את שני המספרים '
+      +  'והדף לא בוחר ביניהם.</p>'
+      +  '<div class="scroll"><table><thead><tr><th>מסלול</th><th>שיעור נדרש</th><th>מצב</th></tr></thead><tbody>'
+      +  '<tr><td>דואר קר, כפי שנמדד</td><td class="num">' + fmt1(coldRate) + '%</td>'
+      +  '<td class="note">נמדד, <span class="en">n=' + COLD_ALL.sent + '</span></td></tr>'
+      +  '<tr><td>לשכה של ' + CHAMBER.high + ' משרדים</td><td class="num">' + fmt1(r140) + '%</td>'
+      +  '<td class="note">מה שצריך כדי לסיים</td></tr>'
+      +  '<tr><td>לשכה של ' + CHAMBER.low + ' משרדים</td><td class="num">' + fmt1(r40) + '%</td>'
+      +  '<td class="note">מה שצריך כדי לסיים</td></tr>'
+      +  '</tbody></table></div>'
+      +  '<div class="banner warn">כדי לסיים את הניסוי דרך הלשכה, '
+      +  'הדלת צריכה להיות טובה פי <b class="num">' + fmt1(r140/coldRate) + '</b> עד פי '
+      +  '<b class="num">' + fmt1(r40/coldRate) + '</b> מהדואר הקר. '
+      +  '<b>זה מה שצריך לקרות, לא תחזית.</b></div>'
+      +  '<p class="note">אין שום מדידה על הפניה חמה או על המלצה בלשכה, בוואלט הזה או בכלל. '
+      +  'הדף לא שם פה אחוז שלא נמדד. מה שהוא כן אומר: '
+      +  'הדלת צריכה לנצח <span class="num en">1</span> ל-<span class="num en">'
+      +  Math.round(perBooked) + '</span>, וזה רף נמוך.</p>';
+  }
+  h += '</div>';
+
+  /* ---- the doors, each with one question ---- */
+  for (var i=0;i<DOORS.length;i++){
+    var d = DOORS[i], rec = doorState(d.id);
+    h += '<div class="card">'
+      +  '<p class="eyebrow">' + (i+1) + ' מתוך ' + DOORS.length + ' · '
+      +  (d.sameVertical ? 'אותו ורטיקל' : 'ורטיקל אחר') + '</p>'
+      +  '<h3>' + esc(d.he) + '</h3>'
+      +  '<p class="note">מחזיק את הדלת: ' + esc(d.holder) + '</p>'
+      +  '<p class="note">מגיע ל: ' + esc(d.reach) + '</p>'
+      +  '<p style="margin-top:10px"><b>השאלה האחת</b></p>'
+      +  '<pre id="dask-' + esc(d.id) + '">' + esc(d.ask) + '</pre>'
+      +  '<button class="ghost" data-copydoor="' + esc(d.id) + '">העתק</button>'
+      +  ' <span class="note" id="cpd-' + esc(d.id) + '"></span>'
+      +  '<p class="note" style="margin-top:10px">פותח: ' + esc(d.unblocks) + '</p>'
+      +  (d.sameVertical
+          ? '<p class="note"><span class="flag ok">נספר לניסוי</span> חמשת הראיונות הם בוורטיקל אחד.</p>'
+          : '<p class="note"><span class="flag warn">לא נספר לניסוי</span> דלת לכסף, לא לחמישה.</p>')
+      +  (d.note ? '<p class="note">' + esc(d.note) + '</p>' : '')
+      +  (d.move ? '<p class="note"><b>המצב:</b> ' + esc(d.move) + '</p>' : '')
+      +  '<div style="margin-top:12px"><label>מה קרה</label><div class="chips" data-door="' + esc(d.id) + '">';
+    for (var st=0; st<DOOR_STATES.length; st++){
+      h += '<button type="button" data-st="' + DOOR_STATES[st].id + '" aria-pressed="'
+        +  (rec.status === DOOR_STATES[st].id ? "true" : "false") + '">'
+        +  esc(DOOR_STATES[st].he) + '</button>';
+    }
+    h += '</div>';
+    if (rec.status === "dated"){
+      h += '<label for="dd-' + esc(d.id) + '">תאריך הפגישה</label>'
+        +  '<input type="date" id="dd-' + esc(d.id) + '" data-doordate="' + esc(d.id) + '" value="' + esc(rec.date) + '">'
+        +  (rec.date ? '' : '<p class="note"><span class="flag warn">בלי תאריך זה לא נספר</span></p>')
+        +  '<label for="dw-' + esc(d.id) + '">מי קבע את זה איתך</label>'
+        +  '<input type="text" id="dw-' + esc(d.id) + '" data-doorwho="' + esc(d.id) + '" value="' + esc(rec.who) + '" placeholder="שם, או תפקיד">';
+    } else if (rec.status === "replied"){
+      h += '<p class="note"><span class="flag warn">ענה ולא נתן תאריך = אפס</span> '
+        +  'אותו כלל כמו במשבצת. חזור אליו עם שני מועדים.</p>';
+    } else if (rec.status === "closed"){
+      h += '<p class="note"><span class="flag bad">נסגר</span> לא מחיקה. '
+        +  'דלת שנסגרה נשארת על המסך, כי „לא” היא נתון.</p>';
+    }
+    h += '</div></div>';
+  }
+
+  /* ---- what this screen does not know ---- */
+  h += '<div class="card flat"><h3>מה המסך הזה לא יודע</h3><ul>'
+    +  '<li>אין לו דרך לדעת אם שאלת. מה שמסומן פה הוא מה שסימנת.</li>'
+    +  '<li>אין מדידה אחת על דלת. השיעור הקר נמדד, שיעור הדלת לא, וגם לא בוואלט הזה.</li>'
+    +  '<li>„בין ' + CHAMBER.low + ' ל-' + CHAMBER.high + '” הוא שני מספרים מאותו תמלול. '
+    +  'אחד מהם לא נכון, ואנחנו לא יודעים איזה.</li>'
+    +  '<li>ארבע מהדלתות אינן בוורטיקל של הניסוי, אז הן לא יכולות לסיים אותו. '
+    +  'הן יכולות להביא כסף. זה לא אותו דבר, והמסך לא מערבב.</li>'
+    +  '<li>שמות של ארבע מהחמש לא על הדף הזה, בכוונה. הדף הזה ציבורי.</li>'
+    +  '<li>אם דלת תיתן תאריך, זה עדיין לא ראיון. הראיון נספר בלשונית המדד, '
+    +  'רק אחרי שהוא רץ.</li>'
+    +  '</ul></div>';
+
+  el("doors").innerHTML = h;
+  wireDoors();
+}
+
+function wireDoors(){
+  var box = el("doors");
+  var bs = box.querySelectorAll("button[data-copydoor]");
+  for (var i=0;i<bs.length;i++){
+    bs[i].addEventListener("click", function(){
+      var k = this.getAttribute("data-copydoor");
+      var txt = el("dask-" + k).textContent, note = el("cpd-" + k);
+      var ok = function(){ note.innerHTML = '<span class="flag ok">הועתק</span>'; };
+      var no = function(){ note.innerHTML = '<span class="flag warn">סמן והעתק ידנית</span>'; };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, no);
+        else no();
+      } catch (e) { no(); }
+    });
+  }
+  var groups = box.querySelectorAll("div[data-door]");
+  for (var g=0; g<groups.length; g++){
+    (function(grp){
+      var did = grp.getAttribute("data-door");
+      var sb = grp.querySelectorAll("button[data-st]");
+      for (var b=0;b<sb.length;b++){
+        sb[b].addEventListener("click", function(){
+          var rec = doorState(did);
+          rec.status = this.getAttribute("data-st");
+          if (rec.status !== "dated") { rec.date = ""; rec.who = ""; }
+          save(); renderDoors();
+        });
+      }
+    })(groups[g]);
+  }
+  var dates = box.querySelectorAll("input[data-doordate]");
+  for (var dt=0; dt<dates.length; dt++){
+    dates[dt].addEventListener("change", function(){
+      doorState(this.getAttribute("data-doordate")).date = this.value;
+      save(); renderDoors();
+    });
+  }
+  var whos = box.querySelectorAll("input[data-doorwho]");
+  for (var w=0; w<whos.length; w++){
+    /* "input", not "change": a name typed and then left without blurring the
+       field was lost on reload. Found by the night-5 checks. */
+    whos[w].addEventListener("input", function(){
+      doorState(this.getAttribute("data-doorwho")).who = this.value;
+      save();
+    });
+  }
+}
+
+/* ================================================================== *
  * HONESTY TAB buttons
  * ================================================================== */
 el("restore-real").addEventListener("click", function(){
@@ -2129,8 +2482,8 @@ el("reset-samples").addEventListener("click", function(){
   showTab("tab-board");
 });
 el("wipe").addEventListener("click", function(){
-  DB = { interviews: [], sends: {}, refs: {} };
-  save(); renderBoard(); renderPipe(); renderLines();
+  DB = { interviews: [], sends: {}, refs: {}, doors: {} };
+  save(); renderBoard(); renderPipe(); renderDoors(); renderLines();
   showTab("tab-board");
 });
 
@@ -2147,6 +2500,7 @@ renderReadyPick();
 renderBudget();
 renderBoard();
 renderPipe();
+renderDoors();
 renderLines();
 </script>
 </body>
