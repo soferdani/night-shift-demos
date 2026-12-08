@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>המרדף אחרי המסמכים</title>
+<style>
+  :root{
+    --bg:#fbfaf8; --card:#fff; --ink:#16130f; --muted:#6b6358; --line:#e5e0d8;
+    --accent:#1c4f8f; --accent-soft:#eaf1fa;
+    --late:#9c2b1f; --late-soft:#fbecea;
+    --warn:#8a5a10; --warn-soft:#fdf3e2;
+    --good:#1f6b43; --good-soft:#e9f4ee;
+    --chip:#f2efe9;
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --bg:#14120f; --card:#1d1a16; --ink:#f2efe9; --muted:#a39a8c; --line:#302b25;
+    --accent:#7fb0e8; --accent-soft:#1b2838;
+    --late:#f08a7c; --late-soft:#331d19;
+    --warn:#e0b25f; --warn-soft:#33270f;
+    --good:#73c295; --good-soft:#15291d;
+    --chip:#272320;
+  }}
+  :root[data-theme="dark"]{
+    --bg:#14120f; --card:#1d1a16; --ink:#f2efe9; --muted:#a39a8c; --line:#302b25;
+    --accent:#7fb0e8; --accent-soft:#1b2838;
+    --late:#f08a7c; --late-soft:#331d19;
+    --warn:#e0b25f; --warn-soft:#33270f;
+    --good:#73c295; --good-soft:#15291d;
+    --chip:#272320;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI","Noto Sans Hebrew",Arial,sans-serif;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:680px;margin:0 auto;padding:18px 16px 72px}
+  h1{font-size:1.32rem;margin:0 0 4px;letter-spacing:-.01em}
+  h2{font-size:1.02rem;margin:22px 0 8px}
+  h3{font-size:.94rem;margin:16px 0 6px}
+  p{margin:0 0 10px}
+  .sub{color:var(--muted);font-size:.88rem;margin:0 0 14px}
+  .num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+  .ltr{direction:ltr;unicode-bidi:isolate;text-align:left}
+
+  /* tabs */
+  nav.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 16px;padding-bottom:4px;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{
+    flex:0 0 auto;background:var(--chip);color:var(--muted);border:1px solid var(--line);
+    border-radius:99px;padding:8px 14px;font:inherit;font-size:.9rem;cursor:pointer;
+    white-space:nowrap;
+  }
+  nav.tabs button[aria-selected="true"]{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+  :root[data-theme="dark"] nav.tabs button[aria-selected="true"]{color:#10161f}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) nav.tabs button[aria-selected="true"]{color:#10161f}}
+  section[hidden]{display:none}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
+  .card.tight{padding:12px}
+
+  /* clock */
+  .clock{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+  .clock .box{flex:1 1 30%;min-width:96px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:12px}
+  .clock .big{font-size:1.5rem;font-weight:700;line-height:1.15;display:block}
+  .clock .lbl{font-size:.76rem;color:var(--muted);display:block;margin-top:2px}
+  .clock .box.bad .big{color:var(--late)}
+  .clock .box.warn .big{color:var(--warn)}
+  .clock .box.ok .big{color:var(--good)}
+
+  /* rows */
+  ul.rows{list-style:none;margin:0;padding:0}
+  ul.rows li{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:12px;margin:0 0 10px;cursor:pointer}
+  ul.rows li:hover{border-color:var(--accent)}
+  ul.rows li.done{opacity:.62}
+  .rowtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .who{font-weight:600}
+  .meta{font-size:.8rem;color:var(--muted)}
+  .missing{font-size:.86rem;color:var(--muted);margin-top:5px}
+  .pill{display:inline-block;font-size:.72rem;border-radius:99px;padding:2px 8px;
+    border:1px solid var(--line);background:var(--chip);color:var(--muted);white-space:nowrap}
+  .pill.late{background:var(--late-soft);color:var(--late);border-color:transparent;font-weight:600}
+  .pill.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent;font-weight:600}
+  .pill.good{background:var(--good-soft);color:var(--good);border-color:transparent;font-weight:600}
+  .pill.block{background:var(--late-soft);color:var(--late);border-color:transparent;font-weight:600}
+
+  /* drawer */
+  .drawer{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;
+    justify-content:center;z-index:40;padding:0}
+  .drawer[hidden]{display:none}
+  .drawer .panel{background:var(--bg);width:100%;max-width:680px;max-height:92vh;overflow:auto;
+    border-radius:16px 16px 0 0;padding:16px 16px 28px;border:1px solid var(--line)}
+  .drawer h2{margin-top:0}
+  .msgbox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;
+    white-space:pre-wrap;font-size:.94rem;line-height:1.65}
+  .step{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+  .step button{flex:1 1 auto;background:var(--chip);color:var(--ink);border:1px solid var(--line);
+    border-radius:8px;padding:7px 10px;font:inherit;font-size:.84rem;cursor:pointer}
+  .step button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+  .btn{display:inline-block;background:var(--accent);color:#fff;border:1px solid var(--accent);
+    border-radius:9px;padding:10px 14px;font:inherit;font-size:.92rem;cursor:pointer;font-weight:600}
+  .btn.ghost{background:transparent;color:var(--accent)}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+  /* inputs */
+  label.fld{display:block;margin:0 0 10px}
+  label.fld span{display:block;font-size:.84rem;color:var(--muted);margin-bottom:4px}
+  input[type=number],input[type=text]{
+    width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);
+    border-radius:9px;padding:9px 10px;font:inherit;direction:ltr;text-align:left}
+  input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .grid2{display:flex;gap:10px;flex-wrap:wrap}
+  .grid2 label.fld{flex:1 1 44%;min-width:130px}
+
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th,td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:.8rem}
+  td.n{direction:ltr;unicode-bidi:isolate;text-align:left;font-variant-numeric:tabular-nums}
+
+  .note{font-size:.82rem;color:var(--muted);margin:8px 0 0}
+  .guess{display:inline-block;font-size:.7rem;color:var(--warn);background:var(--warn-soft);
+    border-radius:99px;padding:1px 7px;margin-inline-start:6px;font-weight:600}
+  .q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
+  .q b{display:block;margin-bottom:4px}
+  .say{border-inline-start:3px solid var(--accent);background:var(--accent-soft);
+    border-radius:0 10px 10px 0;padding:10px 12px;margin:10px 0}
+  .stop{border-inline-start:3px solid var(--late);background:var(--late-soft);
+    border-radius:0 10px 10px 0;padding:10px 12px;margin:10px 0}
+  footer{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);
+    font-size:.8rem;color:var(--muted)}
+  .toast{position:fixed;inset-inline:0;bottom:18px;display:flex;justify-content:center;z-index:60;
+    pointer-events:none}
+  .toast[hidden]{display:none}
+  .toast span{background:var(--ink);color:var(--bg);border-radius:99px;padding:8px 16px;font-size:.86rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>המרדף אחרי המסמכים</h1>
+<p class="sub">משרד הנהלת חשבונות, <span class="num">220</span> תיקי לקוח. הלוח למטה מראה
+<span class="num">24</span> תיקים לדוגמה &mdash; מי חייב מה, מה זה עולה, ומה שולחים לו עוד מעט.
+הנתונים בעמוד הם דוגמה, לא לקוחות אמיתיים.</p>
+
+<nav class="tabs" role="tablist" aria-label="מסכים">
+  <button role="tab" id="tab-board" aria-controls="s-board" aria-selected="true">הלוח</button>
+  <button role="tab" id="tab-chase" aria-controls="s-chase" aria-selected="false">המרדף</button>
+  <button role="tab" id="tab-cost"  aria-controls="s-cost"  aria-selected="false">המספר</button>
+  <button role="tab" id="tab-ask"   aria-controls="s-ask"   aria-selected="false">לפני שמראים</button>
+</nav>
+
+<!-- ============ board ============ -->
+<section id="s-board" role="tabpanel" aria-labelledby="tab-board">
+  <div class="clock" id="clock"></div>
+  <div class="card tight" id="gatecard"></div>
+  <h2>מי חייב מה</h2>
+  <p class="note" id="sortnote">לפי סיכון: קודם מי שחוסם דיווח, אחר כך לפי מספר הימים.</p>
+  <ul class="rows" id="rows"></ul>
+</section>
+
+<!-- ============ chase ============ -->
+<section id="s-chase" role="tabpanel" aria-labelledby="tab-chase" hidden>
+  <h2>מה יוצא הבוקר</h2>
+  <p class="sub">כל פנייה כתובה לפי מה שחסר באמת לאותו תיק, בערוץ שהלקוח עונה בו,
+  ובשלב שמתאים ליום בחודש. לוחצים &rdquo;העתק&ldquo; ושולחים.</p>
+  <div id="chaselist"></div>
+</section>
+
+<!-- ============ cost ============ -->
+<section id="s-cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
+  <h2>מה המרדף עולה היום</h2>
+  <p class="sub">המספרים כאן הם הערכה עד שהמשרד ממלא את שלו. שנו כל שדה &mdash; החישוב זז מיד.</p>
+  <div class="card">
+    <div class="grid2">
+      <label class="fld"><span>תיקי לקוח במשרד</span>
+        <input type="number" id="in-files" min="1" max="5000" step="1" value="220"></label>
+      <label class="fld"><span>כמה מהם לא שולחים בזמן (%)</span>
+        <input type="number" id="in-late" min="0" max="100" step="1" value="45"></label>
+      <label class="fld"><span>פניות לתיק מאחר, בחודש</span>
+        <input type="number" id="in-rounds" min="0" max="20" step="1" value="3"></label>
+      <label class="fld"><span>דקות לפנייה (כתיבה, מעקב, תיוק)</span>
+        <input type="number" id="in-min" min="0" max="120" step="1" value="7"></label>
+      <label class="fld"><span>עלות שעה למנהלת חשבונות (₪)</span>
+        <input type="number" id="in-rate" min="0" max="1000" step="5" value="95"></label>
+      <label class="fld"><span>כמה מהפניות אפשר לשלוח אוטומטית (%)</span>
+        <input type="number" id="in-auto" min="0" max="100" step="5" value="70"></label>
+    </div>
+  </div>
+  <div class="card" id="costout"></div>
+  <p class="note">מה נשאר לאדם גם אחרי אוטומציה: השיחה עם מי שלא ענה לשלוש פניות,
+  והחלטה מה עושים עם תיק שחוסם דיווח. זה לא בחישוב החיסכון.</p>
+</section>
+
+<!-- ============ ask ============ -->
+<section id="s-ask" role="tabpanel" aria-labelledby="tab-ask" hidden>
+  <h2>לפני שמראים את זה למישהו</h2>
+  <p class="sub">כל העמוד הזה בנוי על משפט אחד משיחה אחת: משרד ראיית חשבון ביקש עזרה עם
+  &rdquo;איך עובדים עם המערכות&ldquo;. זה כיוון, לא ידיעה. אלה השאלות שמחליפות את הניחוש במידע.</p>
+  <div id="asklist"></div>
+  <h2>מה העמוד הזה לא מוכיח</h2>
+  <div id="notproven"></div>
+</section>
+
+<footer id="foot"></footer>
+</div>
+
+<div class="drawer" id="drawer" hidden>
+  <div class="panel" id="panel"></div>
+</div>
+<div class="toast" id="toast" hidden><span id="toasttxt"></span></div>
+
+<script>
+'use strict';
+
+/* ---------------------------------------------------------------
+   doc-chase — the monthly document chase for an accounting office.
+   One file. No network request of any kind. Sample data only.
+   Nothing here is a real client.
+   --------------------------------------------------------------- */
+
+/* ---------- the clock the office actually runs on ----------
+   Verified 2026-12-08:
+   15th  — periodic VAT report + income-tax advances (מקדמות)
+   16th  — withholding report (ניכויים)
+   19th  — the periodic report when it is filed online
+   23rd  — the detailed VAT report (דיווח מפורט)
+   Sources in the README. "Documents by the 10th" is OUR rule,
+   derived from the 15th minus processing days. It is not the law. */
+var GATE_DAY = 15;
+
+var HEB_MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני',
+                  'יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+
+function today() {
+  var o = window.__DOC_CHASE_TODAY__;
+  return o ? new Date(o) : new Date();
+}
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function ddmm(d){ return pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1); }
+
+/* The month being closed is the month BEFORE the filing gate. */
+function clockState() {
+  var t = today();
+  var day = t.getDate();
+  var gate = new Date(t.getFullYear(), t.getMonth(), GATE_DAY);
+  var closing = new Date(t.getFullYear(), t.getMonth() - 1, 1);
+  if (day > GATE_DAY) {
+    gate = new Date(t.getFullYear(), t.getMonth() + 1, GATE_DAY);
+    closing = new Date(t.getFullYear(), t.getMonth(), 1);
+  }
+  var days = Math.round((gate - new Date(t.getFullYear(), t.getMonth(), day)) / 86400000);
+  return {
+    today: t,
+    day: day,
+    gate: gate,
+    daysToGate: days,
+    closingName: HEB_MONTHS[closing.getMonth()],
+    ourCutoff: new Date(gate.getFullYear(), gate.getMonth(), GATE_DAY - 5)
+  };
+}
+
+/* ---------- what a client can owe ---------- */
+var KINDS = {
+  invoices:    { label: 'חשבוניות קנייה',            core: true  },
+  bank:        { label: 'דפי בנק',                    core: true  },
+  alloc:       { label: 'חשבוניות מעל 5,000 ₪ בלי מספר הקצאה', core: true },
+  cash:        { label: 'דוח קופה וסליקה',            core: true  },
+  payroll:     { label: 'נתוני שכר לחודש',            core: false },
+  withholding: { label: 'אישור ניכוי מס במקור',       core: false },
+  f101:        { label: 'טופס 101',                   core: false }
+};
+
+/* ---------- 24 sample files out of 220 ----------
+   Names are invented. asks = how many times the office already asked. */
+var FILES = [
+  { id:'c01', name:'מסגריית אלון ובניו',      first:'אלון',  kind:'עוסק מורשה', ch:'whatsapp', missing:['invoices','bank','alloc'], allocN:4, asks:3 },
+  { id:'c02', name:'ברק הסעות בעמ',            first:'ברק',   kind:'חברה',       ch:'whatsapp', missing:['bank','alloc'],            allocN:2, asks:2 },
+  { id:'c03', name:'קפה נעמי',                 first:'נעמי',  kind:'עוסק מורשה', ch:'whatsapp', missing:['cash','invoices'],         allocN:0, asks:2 },
+  { id:'c04', name:'דנה שיווק דיגיטלי',        first:'דנה',   kind:'עוסק מורשה', ch:'email',    missing:['invoices'],                allocN:0, asks:1 },
+  { id:'c05', name:'אלקטרה טק התקנות',         first:'יוסי',  kind:'חברה',       ch:'whatsapp', missing:['invoices','payroll'],      allocN:0, asks:2 },
+  { id:'c06', name:'סטודיו ליאת עיצוב',        first:'ליאת',  kind:'עוסק זעיר',  ch:'whatsapp', missing:['invoices','bank'],         allocN:0, asks:1 },
+  { id:'c07', name:'מרכז הצמיגים רמלה',        first:'עומר',  kind:'עוסק מורשה', ch:'whatsapp', missing:['cash'],                    allocN:0, asks:1 },
+  { id:'c08', name:'גל הנדסת מיזוג בעמ',       first:'גל',    kind:'חברה',       ch:'email',    missing:['alloc','withholding'],     allocN:3, asks:2 },
+  { id:'c09', name:'אורלי טיפוח ויופי',        first:'אורלי', kind:'עוסק זעיר',  ch:'whatsapp', missing:['cash','invoices'],         allocN:0, asks:3 },
+  { id:'c10', name:'שחר לוגיסטיקה',            first:'שחר',   kind:'חברה',       ch:'email',    missing:['bank'],                    allocN:0, asks:1 },
+  { id:'c11', name:'פיצוחי השוק',              first:'רמי',   kind:'עוסק מורשה', ch:'whatsapp', missing:['cash','bank','invoices'],  allocN:0, asks:4 },
+  { id:'c12', name:'נטע ייעוץ ארגוני',         first:'נטע',   kind:'עוסק זעיר',  ch:'email',    missing:[],                          allocN:0, asks:0 },
+  { id:'c13', name:'אבי שיפוצים',              first:'אבי',   kind:'עוסק מורשה', ch:'whatsapp', missing:['invoices','alloc'],        allocN:1, asks:2 },
+  { id:'c14', name:'מעדני תימן',               first:'סיגל',  kind:'חברה',       ch:'whatsapp', missing:['payroll','cash'],          allocN:0, asks:1 },
+  { id:'c15', name:'טל אדריכלות',              first:'טל',    kind:'עוסק מורשה', ch:'email',    missing:['invoices'],                allocN:0, asks:1 },
+  { id:'c16', name:'רן מוצרי חשמל בעמ',        first:'רן',    kind:'חברה',       ch:'whatsapp', missing:['alloc'],                   allocN:6, asks:3 },
+  { id:'c17', name:'מיכל קליניקה',             first:'מיכל',  kind:'עוסק זעיר',  ch:'whatsapp', missing:[],                          allocN:0, asks:0 },
+  { id:'c18', name:'עידו צילום אירועים',       first:'עידו',  kind:'עוסק מורשה', ch:'whatsapp', missing:['invoices','bank'],         allocN:0, asks:2 },
+  { id:'c19', name:'ורד פרחים ומשלוחים',       first:'ורד',   kind:'עוסק מורשה', ch:'whatsapp', missing:['cash'],                    allocN:0, asks:1 },
+  { id:'c20', name:'קבוצת זהר נדלן בעמ',       first:'זהר',   kind:'חברה',       ch:'email',    missing:['bank','withholding'],      allocN:0, asks:2 },
+  { id:'c21', name:'אסף מחשוב ותמיכה',         first:'אסף',   kind:'עוסק מורשה', ch:'whatsapp', missing:['invoices'],                allocN:0, asks:1 },
+  { id:'c22', name:'שירה גרפיקה',              first:'שירה',  kind:'עוסק זעיר',  ch:'email',    missing:[],                          allocN:0, asks:0 },
+  { id:'c23', name:'מוסך אחים דרעי',           first:'משה',   kind:'חברה',       ch:'whatsapp', missing:['invoices','bank','cash'],  allocN:0, asks:5 },
+  { id:'c24', name:'לירון קונדיטוריה',         first:'לירון', kind:'עוסק זעיר',  ch:'whatsapp', missing:['f101','cash'],             allocN:0, asks:1 }
+];
+
+/* ---------- state that survives a reload (per viewer, best effort) ---------- */
+var LS_KEY = 'doc-chase.v1';
+var state = { status: {}, cost: {}, tab: 'board' };
+
+function loadState() {
+  try {
+    var raw = window.localStorage.getItem(LS_KEY);
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    if (o && typeof o === 'object') {
+      if (o.status && typeof o.status === 'object') state.status = o.status;
+      if (o.cost && typeof o.cost === 'object') state.cost = o.cost;
+    }
+  } catch (e) { /* private window, blocked storage, bad JSON — run without it */ }
+}
+function saveState() {
+  try { window.localStorage.setItem(LS_KEY, JSON.stringify({ status: state.status, cost: state.cost })); }
+  catch (e) { /* never let a failed write break the page */ }
+}
+
+function statusOf(f) { return state.status[f.id] || (f.missing.length ? 'open' : 'in'); }
+function setStatus(id, v) { state.status[id] = v; saveState(); }
+
+/* ---------- severity ---------- */
+function isBlocking(f) {
+  if (statusOf(f) === 'in') return false;
+  for (var i = 0; i < f.missing.length; i++) {
+    if (KINDS[f.missing[i]] && KINDS[f.missing[i]].core) return true;
+  }
+  return false;
+}
+function missingLabels(f) {
+  return f.missing.map(function (k) {
+    if (k === 'alloc' && f.allocN) return KINDS[k].label + ' (' + f.allocN + ')';
+    return KINDS[k] ? KINDS[k].label : k;
+  });
+}
+
+/* ---------- the escalation ladder ----------
+   Which step a file is on depends on the day of the month and on how
+   many times the office already asked. The ladder is the office's
+   working habit, not a rule of law. */
+var STEPS = [
+  { id: 1, name: 'הבקשה',            when: 'ימים 1&ndash;4 בחודש' },
+  { id: 2, name: 'תזכורת',           when: 'ימים 5&ndash;7' },
+  { id: 3, name: 'התזכורת עם המחיר', when: 'ימים 8&ndash;10' },
+  { id: 4, name: 'שיחה מהמשרד',      when: 'מה-11 והלאה' }
+];
+
+function stepForDay(day, asks) {
+  var byDay = day <= 4 ? 1 : day <= 7 ? 2 : day <= 10 ? 3 : 4;
+  var byAsks = asks >= 4 ? 4 : asks >= 2 ? 3 : asks >= 1 ? 2 : 1;
+  return Math.max(byDay, byAsks);
+}
+
+/* ---------- the drafts ----------
+   Short, plain, the way a bookkeeper writes. Each one names exactly
+   what is missing for that file and nothing else. */
+function draft(f, step, c) {
+  var list = missingLabels(f).map(function (s) { return '• ' + s; }).join('\n');
+  var gate = ddmm(c.gate);
+  var cut = ddmm(c.ourCutoff);
+  var m = c.closingName;
+  var hasAlloc = f.missing.indexOf('alloc') !== -1;
+  var hasBank = f.missing.indexOf('bank') !== -1;
+  var hasCash = f.missing.indexOf('cash') !== -1;
+  var body;
+
+  if (step === 1) {
+    body = 'היי ' + f.first + ', אנחנו סוגרים את ' + m + '.\n\nחסר לנו:\n' + list +
+           '\n\nצריך את זה עד ' + cut + ' כדי לדווח בזמן.';
+  } else if (step === 2) {
+    body = f.first + ', תזכורת קצרה. עוד חסר:\n' + list +
+           '\n\nהדיווח ב-' + gate + '. מה שמגיע אחרי ' + cut + ' כבר לא נכנס בשקט.';
+  } else if (step === 3) {
+    var why = [];
+    if (hasAlloc) {
+      why.push((f.allocN || 1) + ' חשבוניות מעל 5,000 ₪ הגיעו בלי מספר הקצאה. ' +
+               'בלי מספר תקין אין ניכוי מס תשומות עליהן. זו חובה מ-1.6.2026.');
+    }
+    if (hasBank) why.push('בלי דפי בנק אי אפשר להתאים תנועות, והדיווח יוצא חלקי.');
+    if (hasCash) why.push('בלי דוח קופה המחזור שמדווח הוא לא המחזור האמיתי שלך.');
+    if (!why.length) why.push('מה שלא מגיע בזמן נכנס לדיווח הבא, ואז מתקנים.');
+    body = f.first + ', זה כבר עולה לך כסף.\n\nחסר:\n' + list + '\n\n' +
+           why.join('\n') + '\n\nהדיווח ב-' + gate + '.';
+  } else {
+    body = f.first + ', הדיווח ב-' + gate + ' ועוד חסר:\n' + list +
+           '\n\nאני מעדיף לא לדווח לך חלקי. תתקשר אליי היום, או תכתוב לי מתי להתקשר אליך.';
+  }
+
+  if (f.ch === 'email') {
+    return { subject: 'סגירת ' + m + ' — חסרים מסמכים (' + f.name + ')', body: body };
+  }
+  return { subject: null, body: body };
+}
+
+/* ---------- small DOM helpers ---------- */
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                  .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+/* A number always goes inside its own isolated run. Never put a Hebrew
+   word inside .num — that is the bug this guard exists to stop. */
+function n(x) { return '<span class="num">' + esc(x) + '</span>'; }
+function missingHTML(f) {
+  return f.missing.map(function (k) {
+    var lbl = KINDS[k] ? KINDS[k].label : k;
+    if (k === 'alloc' && f.allocN) return esc(lbl) + ' ' + n(f.allocN);
+    return esc(lbl);
+  }).join(' · ');
+}
+function chName(ch) { return ch === 'email' ? 'מייל' : 'וואטסאפ'; }
+function el(id) { return document.getElementById(id); }
+
+var toastTimer = null;
+function toast(msg) {
+  var t = el('toast');
+  el('toasttxt').textContent = msg;
+  t.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.hidden = true; }, 1800);
+}
+
+/* ================= board ================= */
+function renderClock() {
+  var c = clockState();
+  var blocking = FILES.filter(isBlocking).length;
+  var docs = FILES.reduce(function (a, f) {
+    return a + (statusOf(f) === 'in' ? 0 : f.missing.length);
+  }, 0);
+  var cls = c.daysToGate <= 3 ? 'bad' : c.daysToGate <= 7 ? 'warn' : 'ok';
+  el('clock').innerHTML =
+    '<div class="box ' + cls + '"><span class="big">' + n(c.daysToGate) + '</span>' +
+      '<span class="lbl">ימים עד הדיווח ב-' + n(ddmm(c.gate)) + '</span></div>' +
+    '<div class="box ' + (blocking ? 'bad' : 'ok') + '"><span class="big">' + n(blocking) + '</span>' +
+      '<span class="lbl">תיקים שחוסמים את הדיווח</span></div>' +
+    '<div class="box"><span class="big">' + n(docs) + '</span>' +
+      '<span class="lbl">מסמכים שעוד חסרים</span></div>';
+
+  el('gatecard').innerHTML =
+    '<p style="margin:0 0 6px"><b>החודש שנסגר: ' + esc(c.closingName) + '</b></p>' +
+    '<p class="note" style="margin:0">המועדים בחוק: ' + n('15') + ' למע&quot;מ ולמקדמות, ' +
+    n('16') + ' לניכויים, ' + n('19') + ' לדיווח תקופתי מקוון, ' + n('23') + ' לדיווח מפורט. ' +
+    'היעד שלנו למסמכים הוא ' + n(ddmm(c.ourCutoff)) + ' &mdash; זה כלל של המשרד, לא של החוק.</p>';
+}
+
+function renderRows() {
+  var c = clockState();
+  var sorted = FILES.slice().sort(function (a, b) {
+    var ba = isBlocking(a) ? 0 : 1, bb = isBlocking(b) ? 0 : 1;
+    if (ba !== bb) return ba - bb;
+    if (b.asks !== a.asks) return b.asks - a.asks;
+    return b.missing.length - a.missing.length;
+  });
+  var html = sorted.map(function (f) {
+    var st = statusOf(f);
+    var step = stepForDay(c.day, f.asks);
+    var pill;
+    if (st === 'in') pill = '<span class="pill good">הגיע הכל</span>';
+    else if (st === 'sent') pill = '<span class="pill warn">נשלחה פנייה</span>';
+    else if (isBlocking(f)) pill = '<span class="pill block">חוסם דיווח</span>';
+    else pill = '<span class="pill">לא חוסם</span>';
+    var asksTxt = f.asks ? 'ביקשנו ' + n(f.asks) + ' פעמים' : 'עוד לא ביקשנו';
+    return '<li data-id="' + f.id + '" class="' + (st === 'in' ? 'done' : '') + '" tabindex="0" role="button">' +
+      '<div class="rowtop"><span class="who">' + esc(f.name) + '</span>' + pill + '</div>' +
+      '<div class="missing">' + (f.missing.length ? missingHTML(f) : 'אין חוב מסמכים') + '</div>' +
+      '<div class="meta">' + esc(f.kind) + ' · ' + esc(chName(f.ch)) + ' · ' + asksTxt +
+      (f.missing.length ? ' · שלב ' + n(step) : '') + '</div></li>';
+  }).join('');
+  el('rows').innerHTML = html;
+}
+
+/* ================= drawer ================= */
+var openId = null;
+var openStep = null;
+
+function openFile(id) {
+  var f = FILES.filter(function (x) { return x.id === id; })[0];
+  if (!f) return;
+  var c = clockState();
+  openId = id;
+  openStep = stepForDay(c.day, f.asks);
+  if (!f.missing.length) openStep = 1;
+  drawFile();
+  el('drawer').hidden = false;
+}
+function closeFile() {
+  el('drawer').hidden = true;
+  openId = null;
+  openStep = null;
+}
+function drawFile() {
+  var f = FILES.filter(function (x) { return x.id === openId; })[0];
+  if (!f) return;
+  var c = clockState();
+  var st = statusOf(f);
+  var steps = STEPS.map(function (s) {
+    return '<button type="button" data-step="' + s.id + '" aria-pressed="' +
+      (s.id === openStep ? 'true' : 'false') + '">' + esc(s.name) + '</button>';
+  }).join('');
+  var d = draft(f, openStep, c);  /* harmless when the file is closed */
+  var msg = (d.subject ? 'נושא: ' + d.subject + '\n\n' : '') + d.body;
+  var head = '<h2>' + esc(f.name) + '</h2>' +
+    '<p class="sub">' + esc(f.kind) + ' · ' + esc(chName(f.ch)) + ' · ' +
+    (f.missing.length ? 'חסר: ' + missingHTML(f) : 'אין חוב מסמכים') + '</p>';
+  var closed = !f.missing.length || st === 'in';
+  var body = !closed
+    ? '<div class="step">' + steps + '</div>' +
+      '<div class="msgbox" id="msgbox">' + esc(msg) + '</div>' +
+      '<p class="note">' + esc(STEPS[openStep - 1].name) + ' &mdash; ' + STEPS[openStep - 1].when + '.</p>' +
+      '<div class="btnrow">' +
+        '<button class="btn" id="copybtn" type="button">העתק</button>' +
+        '<button class="btn ghost" id="sentbtn" type="button">' +
+          (st === 'sent' ? 'נשלח ✓' : 'סמן כנשלח') + '</button>' +
+        '<button class="btn ghost" id="inbtn" type="button">הגיע הכל</button>' +
+      '</div>'
+    : '<p>התיק הזה סגור לחודש הזה. אין מה לשלוח.</p>' +
+      (f.missing.length
+        ? '<div class="btnrow"><button class="btn ghost" id="reopenbtn" type="button">פתח מחדש</button></div>'
+        : '');
+  el('panel').innerHTML = head + body +
+    '<div class="btnrow"><button class="btn ghost" id="closebtn" type="button">סגור</button></div>';
+}
+
+/* ================= chase ================= */
+function renderChase() {
+  var c = clockState();
+  var open = FILES.filter(function (f) {
+    return f.missing.length && statusOf(f) !== 'in';
+  }).sort(function (a, b) {
+    var ba = isBlocking(a) ? 0 : 1, bb = isBlocking(b) ? 0 : 1;
+    if (ba !== bb) return ba - bb;
+    return b.asks - a.asks;
+  });
+  if (!open.length) {
+    el('chaselist').innerHTML = '<div class="card">אין פניות לשלוח. כל התיקים סגורים.</div>';
+    return;
+  }
+  el('chaselist').innerHTML = open.map(function (f) {
+    var step = stepForDay(c.day, f.asks);
+    var d = draft(f, step, c);
+    var msg = (d.subject ? 'נושא: ' + d.subject + '\n\n' : '') + d.body;
+    return '<div class="card">' +
+      '<div class="rowtop"><span class="who">' + esc(f.name) + '</span>' +
+      '<span class="pill' + (isBlocking(f) ? ' block' : '') + '">' +
+      esc(chName(f.ch)) + ' · שלב ' + n(step) + '</span></div>' +
+      '<div class="msgbox" style="margin-top:10px">' + esc(msg) + '</div>' +
+      '<div class="btnrow"><button class="btn" type="button" data-copy="' + f.id + '">העתק</button></div>' +
+      '</div>';
+  }).join('');
+}
+
+/* ================= cost ================= */
+var COST_FIELDS = ['files', 'late', 'rounds', 'min', 'rate', 'auto'];
+function costInputs() {
+  var o = {};
+  COST_FIELDS.forEach(function (k) {
+    var inp = el('in-' + k);
+    var v = parseFloat(inp.value);
+    o[k] = isFinite(v) ? v : 0;
+  });
+  return o;
+}
+function renderCost() {
+  var v = costInputs();
+  var lateFiles = v.files * (v.late / 100);
+  var chases = lateFiles * v.rounds;
+  var hours = (chases * v.min) / 60;
+  var cost = hours * v.rate;
+  var savedH = hours * (v.auto / 100);
+  var leftH = hours - savedH;
+  var r1 = function (x) { return Math.round(x * 10) / 10; };
+  var r0 = function (x) { return Math.round(x); };
+  el('costout').innerHTML =
+    '<table><tbody>' +
+    '<tr><th>תיקים שמאחרים</th><td class="n">' + r0(lateFiles) + '</td></tr>' +
+    '<tr><th>פניות בחודש</th><td class="n">' + r0(chases) + '</td></tr>' +
+    '<tr><th>שעות בחודש על המרדף</th><td class="n">' + r1(hours) + '</td></tr>' +
+    '<tr><th>עלות בחודש<span class="guess">הערכה</span></th><td class="n">' + r0(cost) + ' ₪</td></tr>' +
+    '<tr><th>עלות בשנה<span class="guess">הערכה</span></th><td class="n">' + r0(cost * 12) + ' ₪</td></tr>' +
+    '<tr><th>שעות שאפשר להוריד מהאדם<span class="guess">הערכה</span></th><td class="n">' + r1(savedH) + '</td></tr>' +
+    '<tr><th>שעות שנשארות לאדם</th><td class="n">' + r1(leftH) + '</td></tr>' +
+    '</tbody></table>' +
+    '<p class="note">החישוב גלוי: תיקים × אחוז מאחרים × פניות × דקות ÷ ' + n('60') +
+    ' × עלות שעה. אין כאן מספר מהעולם &mdash; רק מה שהמשרד הקליד.</p>';
+}
+
+/* ================= ask ================= */
+var ASK_OFFICE = [
+  ['כמה תיקים יש במשרד, וכמה מהם לא שולחים בזמן בלי שרודפים?',
+   'זה מחליף את ההערכה בלוח במספר אמיתי. בלי זה כל חישוב החיסכון הוא ניחוש.'],
+  ['מי רודף היום — מנהלת חשבונות, או את/ה?',
+   'אם הבעלים רודף, העלות היא שעה של בעלים, לא של מנהלת חשבונות.'],
+  ['כמה פניות בחודש יוצאות לתיק שמאחר, ובאיזה ערוץ?',
+   'הערוץ קובע מה בונים. וואטסאפ ומייל הם שני דברים שונים לגמרי.'],
+  ['מה קרה בפעם האחרונה שתיק חסם דיווח?',
+   'כאן שומעים אם זה כאב או רק טרחה. אם אין סיפור, אין כאב.'],
+  ['מאז 1.6.2026 — כמה חשבוניות מעל 5,000 ₪ הגיעו בלי מספר הקצאה?',
+   'זו החובה החדשה. אם התשובה גבוהה, יש כאן הפסד כסף אמיתי ולא רק זמן.'],
+  ['באיזו תוכנה אתם עובדים, ומי מחבר אותה?',
+   'בלי התשובה הזו אי אפשר לדעת אם בכלל אפשר לקרוא ולכתוב לשם.'],
+  ['מה הדבר שהכי מעצבן אותך בסגירת חודש?',
+   'השאלה הפתוחה היחידה. היא מגלה אם רדיפת מסמכים היא בכלל העבודה הנכונה.']
+];
+
+var ASK_PARTNER = [
+  ['הפעילות הזאת היא שלך או של החברה שאתה עובד בה? למי הולכת החשבונית?',
+   'בלי זה לא יודעים עם מי יש עסק, ושום הסכם לא שווה כלום.'],
+  ['מה אתה רוצה משותף: מי שבונה, מי שמוכר, או שניהם?',
+   'התשובה קובעת אם זה שיתוף פעולה או עוד עבודה בלי תמורה.'],
+  ['אפשר להגיע איתך לפגישה הבאה עם הלקוח?',
+   'זו הבדיקה הזולה ביותר של כל הרעיון: פגישה אחת משותפת, לא הסכם שותפות.']
+];
+
+var NOT_PROVEN = [
+  ['העמוד הזה לא מוכיח שיש כאן כאב ששווה כסף.',
+   'כל הכיוון יושב על משפט אחד משיחה אחת. אף בעל משרד לא נשאל עדיין.'],
+  ['המספרים בלוח הם דוגמה שהומצאה.',
+   'הם מראים איך הכלי עובד, לא מה קורה במשרד אמיתי. רק מה שמוקלד במסך "המספר" הוא אמיתי.'],
+  ['מה שבטוח נכון זה רק התאריכים והחובה.',
+   'המועדים ' + '15' + ', ' + '16' + ', ' + '19' + ', ' + '23' + ' ומספר ההקצאה מעל 5,000 ₪ מ-1.6.2026 נבדקו במקור. הכל השאר הוא הצעה.'],
+  ['יכול להיות שזו תכונה, לא עסק.',
+   'יצרניות התוכנה יכולות להוסיף את זה. בחו"ל עשרות חברות עושות איסוף מסמכים ורק מעטות הגיעו לכסף אמיתי.'],
+  ['אחוז האוטומציה הוא הנחה.',
+   'מי שלא ענה לשלוש פניות עובר לאדם. אין מספר שנמדד לכמה מהתיקים זה קורה.']
+];
+
+function renderAsk() {
+  var qa = function (arr) {
+    return arr.map(function (p) {
+      return '<div class="q"><b>' + esc(p[0]) + '</b><span class="note">' + esc(p[1]) + '</span></div>';
+    }).join('');
+  };
+  el('asklist').innerHTML =
+    '<h3>לבעל המשרד</h3>' + qa(ASK_OFFICE) +
+    '<h3>למי שמביא אותך לפגישה</h3>' + qa(ASK_PARTNER) +
+    '<div class="say"><b>המשפט שסוגר את הפגישה</b><br>' +
+    'בוא נבחר לקוח אחד, נלך אליו יחד, ונקבע תאריך עכשיו.</div>' +
+    '<div class="stop"><b>מה לא עושים בפגישה ראשונה</b><br>' +
+    'לא מציגים מחיר, לא מחלקים אחוזים, ולא מספרים מה אתה בונה לפני ששמעת מה הוא מביא. ' +
+    'קודם תוצאה אחת, אחר כך שאלות, ובסוף תאריך.</div>';
+  el('notproven').innerHTML = qa(NOT_PROVEN);
+}
+
+/* ================= tabs ================= */
+var TABS = ['board', 'chase', 'cost', 'ask'];
+function showTab(name) {
+  TABS.forEach(function (t) {
+    var btn = el('tab-' + t), sec = el('s-' + t);
+    var on = t === name;
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    sec.hidden = !on;
+  });
+  state.tab = name;
+  if (name === 'chase') renderChase();
+  if (name === 'cost') renderCost();
+}
+
+/* ================= copy ================= */
+function copyText(txt) {
+  var done = function () { toast('הועתק'); };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt, done); });
+      return;
+    }
+  } catch (e) { /* fall through */ }
+  fallbackCopy(txt, done);
+}
+function fallbackCopy(txt, done) {
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.setAttribute('readonly', 'readonly');
+    ta.style.position = 'fixed';
+    ta.style.insetInlineStart = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    done();
+  } catch (e) { toast('לא הצלחתי להעתיק — סמן והעתק ידנית'); }
+}
+function textFor(id) {
+  var f = FILES.filter(function (x) { return x.id === id; })[0];
+  if (!f) return '';
+  var c = clockState();
+  var d = draft(f, stepForDay(c.day, f.asks), c);
+  return (d.subject ? 'נושא: ' + d.subject + '\n\n' : '') + d.body;
+}
+
+/* ================= footer ================= */
+function renderFooter() {
+  var c = clockState();
+  el('foot').innerHTML =
+    'doc-chase · ליל ' + n('1') + ' מתוך ' + n('5') + ' · נבנה בלילה של ' + n('08.12.2026') + '.<br>' +
+    'דוגמה בלבד. אין כאן לקוחות אמיתיים, אין מחיר, ואין בקשת רשת אחת. ' +
+    'היום לפי השעון של הדפדפן: ' + n(ddmm(c.today)) + '.';
+}
+
+/* ================= wiring ================= */
+function boot() {
+  loadState();
+  renderClock();
+  renderRows();
+  renderAsk();
+  renderFooter();
+  showTab('board');
+
+  TABS.forEach(function (t) {
+    el('tab-' + t).addEventListener('click', function () { showTab(t); });
+  });
+
+  el('rows').addEventListener('click', function (e) {
+    var li = e.target.closest('li[data-id]');
+    if (li) openFile(li.getAttribute('data-id'));
+  });
+  el('rows').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var li = e.target.closest('li[data-id]');
+    if (li) { e.preventDefault(); openFile(li.getAttribute('data-id')); }
+  });
+
+  el('panel').addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.id === 'closebtn') return closeFile();
+    if (t.id === 'copybtn') return copyText(el('msgbox').textContent);
+    if (t.id === 'sentbtn') {
+      var cur = FILES.filter(function (x) { return x.id === openId; })[0];
+      setStatus(openId, statusOf(cur) === 'sent' ? 'open' : 'sent');
+      drawFile(); renderRows(); renderClock();
+      return;
+    }
+    if (t.id === 'inbtn') { setStatus(openId, 'in'); drawFile(); renderRows(); renderClock(); return; }
+    if (t.id === 'reopenbtn') { setStatus(openId, 'open'); drawFile(); renderRows(); renderClock(); return; }
+    var s = t.getAttribute && t.getAttribute('data-step');
+    if (s) { openStep = parseInt(s, 10); drawFile(); }
+  });
+  el('drawer').addEventListener('click', function (e) {
+    if (e.target === el('drawer')) closeFile();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !el('drawer').hidden) closeFile();
+  });
+
+  el('chaselist').addEventListener('click', function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute('data-copy');
+    if (id) copyText(textFor(id));
+  });
+
+  COST_FIELDS.forEach(function (k) {
+    var inp = el('in-' + k);
+    if (state.cost && typeof state.cost[k] === 'number') inp.value = state.cost[k];
+    /* save on input AND on blur — a value left without pressing Enter
+       must survive a reload. */
+    var keep = function () {
+      var v = parseFloat(inp.value);
+      state.cost[k] = isFinite(v) ? v : 0;
+      saveState();
+      renderCost();
+    };
+    inp.addEventListener('input', keep);
+    inp.addEventListener('blur', keep);
+    inp.addEventListener('change', keep);
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+</script>
+</body>
+</html>
