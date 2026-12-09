@@ -10,6 +10,8 @@ import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FILE = join(HERE, 'index.html');
@@ -37,6 +39,18 @@ const CLOCKS = [
   { iso: '2026-12-18T09:00:00+02:00', day: 18, gate: '15.01', cutoff: '10.01', days: 28, closing: 'דצמבר',  step1ask: 4 },
   { iso: '2026-12-14T09:00:00+02:00', day: 14, gate: '15.12', cutoff: '10.12', days: 1,  closing: 'נובמבר', step1ask: 4 }
 ];
+
+/* A list the way an office hands one over: a Hebrew header row, tab
+   separated the way a paste out of Excel arrives, one file that owes
+   nothing, and one row with no name at all. */
+const OWN_PASTE = [
+  'שם לקוח\tאיש קשר\tטלפון\tמייל\tסוג\tחסרים',
+  'אולמי הדקל\tרוני\t050-1111111\t\tחברה\tחשבוניות קנייה, דפי בנק',
+  'מרפאה כלשהי\tדורון\t\tdoron@example.com\tעוסק מורשה\t',
+  'חנות הכלים\t\t052-2222222\t\tעוסק זעיר\tדוח קופה',
+  'מוסך כלשהו\tשירי\t053-3333333\t\tחברה\tטופס 101',
+  '\t\t058-4444444\t\t\tחשבוניות קנייה'
+].join('\n');
 
 async function newPage(browser, vp, theme, clockISO) {
   const ctx = await browser.newContext({
@@ -80,6 +94,16 @@ ok('there are .num runs to check', numRuns.length > 0);
 for (const run of numRuns) {
   ok('no hebrew inside a .num run: ' + run.slice(0, 48), !/[֐-׿]/.test(run));
 }
+/* Night 2: the office's own list. The page must still never reach the
+   network, and it must decode the Hebrew code page rather than show
+   nonsense. */
+ok('the hebrew code page is handled', src.includes("windows-1255"));
+ok('utf-8 is tried strictly first', /TextDecoder\('utf-8', \{ fatal: true \}\)/.test(src));
+ok('a BOM is stripped', src.includes('\\uFEFF'));
+ok('the uniform format is recognised, not guessed at', src.includes('looksUniform'));
+ok('the row cap exists', /ROW_CAP = \d+/.test(src));
+ok('no file is read over the network', !/fetch\(|XMLHttpRequest|new Image\(/.test(src));
+
 /* localStorage must always be guarded. */
 const lsHits = (src.match(/localStorage/g) || []).length;
 ok('localStorage is used', lsHits > 0);
@@ -117,6 +141,55 @@ for (const vp of VIEWPORTS) {
          firstRow.includes('חוסם דיווח') || firstRow.includes('נשלחה פנייה'));
       const clean = await page.$$('#rows li.done');
       eq(tag + ' three files owe nothing', clean.length, 3);
+
+      /* --- night 2: the office's own list, in every width/theme/date --- */
+      await page.click('#tab-mine');
+      ok(tag + ' the own-list tab opens', await page.isVisible('#s-mine'));
+      const priv = await page.textContent('#privnote');
+      ok(tag + ' it says where the list is kept', priv.includes('במכשיר הזה'));
+      ok(tag + ' it says nothing is sent', priv.includes('לא שולח'));
+      ok(tag + ' it says one button erases it', priv.includes('מוחק'));
+      const lim = await page.textContent('#minelimits');
+      ok(tag + ' it admits a client list does not say what is missing',
+         lim.includes('לא אומרת מה חסר'));
+      ok(tag + ' it admits there is no connection to the software',
+         lim.includes('לא קורא את התוכנה'));
+
+      await page.fill('#paste', OWN_PASTE);
+      await page.click('#readbtn');
+      await page.waitForSelector('#usebtn');
+      const mapTxt = await page.textContent('#mapwrap');
+      ok(tag + ' the header row is found', mapTxt.includes('שורת הכותרות זוהתה'));
+      const roles = await page.$$eval('#mapwrap select', s => s.map(x => x.value));
+      eq(tag + ' the columns are mapped', roles.join(','), 'name,contact,phone,email,kind,miss');
+      await page.click('#usebtn');
+      await page.waitForSelector('#rows li');
+      eq(tag + ' the board is now the office list', (await page.$$('#rows li')).length, 4);
+      const lead2 = await page.textContent('#lead');
+      ok(tag + ' the top line says whose list this is', lead2.includes('הרשימה שלכם'));
+      ok(tag + ' the source bar turns green', await page.isVisible('.srcbar.own'));
+      /* the file the list says is blocking must sort first and draft for real */
+      const top = await page.textContent('#rows li:first-child');
+      ok(tag + ' the blocking file from the list sorts first', top.includes('חוסם דיווח'));
+      await page.click('#rows li:first-child');
+      const ownMsg = await page.textContent('#msgbox');
+      ok(tag + ' the draft greets the contact from the list',
+         /^(היי )?רוני/.test(ownMsg.trim()), ownMsg.slice(0, 40));
+      ok(tag + ' the draft lists what the list said was missing',
+         ownMsg.includes('חשבוניות קנייה') && ownMsg.includes('דפי בנק'));
+      await page.click('#closebtn');
+      /* the cost screen stops guessing 220 */
+      await page.click('#tab-cost');
+      eq(tag + ' the real file count reaches the cost screen',
+         await page.inputValue('#in-files'), '4');
+      /* and it all goes away again */
+      await page.click('#tab-mine');
+      await page.click('#erasebtn');
+      await page.click('#tab-board');
+      await page.waitForSelector('#rows li');
+      eq(tag + ' erasing brings the sample back', (await page.$$('#rows li')).length, 24);
+      ok(tag + ' erasing clears the own-list bar', !(await page.isVisible('.srcbar.own')));
+      await page.click('#tab-board');
 
       /* --- no horizontal page scroll at phone width --- */
       const overflow = await page.evaluate(() =>
@@ -318,6 +391,207 @@ for (const vp of VIEWPORTS) {
      (await page.textContent('#costout')).includes('135'));
   eq('no error with storage blocked', errors.length, 0, errors.join(' | '));
   await ctx.close();
+}
+
+/* ---------- 4. the importer, one case at a time ----------
+   These run once, not across the whole matrix: they are about the parser,
+   not about how the page looks. */
+{
+  const tmp = await mkdtemp(join(tmpdir(), 'doc-chase-'));
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'he-IL' });
+  const page = await ctx.newPage();
+  const errors = [];
+  const requests = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('request', r => { if (!r.url().startsWith('file://')) requests.push(r.url()); });
+  await page.goto(URL);
+  await page.waitForSelector('#rows li');
+
+  /* a fresh page each case: wipe whatever the last one imported */
+  const reset = async () => {
+    await page.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await page.reload();
+    await page.waitForSelector('#rows li');
+    await page.click('#tab-mine');
+  };
+  const readPaste = async (text) => {
+    await reset();
+    await page.fill('#paste', text);
+    await page.click('#readbtn');
+  };
+  const rolesNow = () => page.$$eval('#mapwrap select', s => s.map(x => x.value));
+  const useNow = async () => {
+    await page.click('#usebtn');
+    await page.waitForSelector('#rows li');
+  };
+  const names = () => page.$$eval('#rows li .who', n => n.map(x => x.textContent));
+
+  /* --- delimiters --- */
+  await readPaste('שם לקוח;טלפון\nעסק אחד;050-1111111\nעסק שני;050-2222222');
+  ok('semicolon is detected', (await page.textContent('#mapwrap')).includes('מפריד: ;'));
+  eq('semicolon columns map', (await rolesNow()).join(','), 'name,phone');
+  await useNow();
+  eq('semicolon rows load', (await page.$$('#rows li')).length, 2);
+
+  await readPaste('"שם לקוח","טלפון"\n"כלים, ברגים ועוד","050-1111111"\n"עסק שני","050-2222222"');
+  await useNow();
+  const quoted = await names();
+  ok('a quoted name keeps its comma', quoted.indexOf('כלים, ברגים ועוד') !== -1,
+     JSON.stringify(quoted));
+
+  await readPaste('עסק אחד\nעסק שני\nעסק שלישי');
+  ok('one column is understood', (await page.textContent('#mapwrap')).includes('עמודה אחת'));
+  eq('one column is the name', (await rolesNow()).join(','), 'name');
+  ok('no header row claimed where there is none',
+     (await page.textContent('#mapwrap')).includes('לא נמצאה שורת כותרות'));
+  await useNow();
+  eq('names-only list loads every row', (await page.$$('#rows li')).length, 3);
+  eq('a list that says nothing about documents leaves every file unchecked',
+     (await page.$$eval('#rows li .pill', n => n.filter(x => x.textContent === 'לא נבדק').length)), 3);
+  ok('the clock counts the unchecked files',
+     (await page.textContent('#clock')).includes('עוד לא נבדקו'));
+  /* ticking a document on an unchecked file writes a real draft */
+  await page.click('#rows li:first-child');
+  ok('an unchecked file says so instead of pretending to be closed',
+     (await page.textContent('#panel')).includes('עוד לא בדקנו'));
+  await page.click('#docs button[data-doc="alloc"]');
+  const tickMsg = await page.textContent('#msgbox');
+  ok('ticking a document produces the allocation sentence', tickMsg.includes('מספר הקצאה'));
+  ok('the allocation sentence carries its date', tickMsg.includes('1.6.2026'));
+  ok('no invented count when the list never said one', !/\d+ חשבוניות/.test(tickMsg));
+  ok('a file with no contact name opens politely', tickMsg.indexOf('שלום') === 0);
+  await page.click('#closebtn');
+  eq('the ticked file now blocks the filing',
+     (await page.$$('#rows li .pill.block')).length, 1);
+
+  /* --- export-shaped headers: the card key must not become the name --- */
+  await readPaste('מפתח חשבון\tשם חשבון\tטלפון\tיתרה\n1001\tעסק ראשון\t050-1111111\t-240\n1002\tעסק שני\t050-2222222\t0');
+  eq('an accounts export maps the account name, not the key',
+     (await rolesNow()).join(','), 'skip,name,phone,skip');
+  await useNow();
+  const exp = await names();
+  ok('the client name comes from the name column', exp[0] === 'עסק ראשון' || exp[1] === 'עסק ראשון',
+     JSON.stringify(exp));
+
+  /* --- what "missing" text means --- */
+  await readPaste('שם\tחסרים\nא כלשהו\tחשבוניות מעל 5,000 בלי מספר הקצאה\nב כלשהו\tדפי בנק · דוח קופה');
+  await useNow();
+  await page.click('#rows li:first-child');
+  const m1 = await page.textContent('#panel');
+  ok('"invoices with no allocation number" is the allocation line only',
+     m1.includes('בלי מספר הקצאה'));
+  ok('it is not also counted as plain invoices',
+     !/חסר: חשבוניות קנייה/.test(m1), m1.slice(0, 120));
+  await page.click('#closebtn');
+
+  /* --- a numeric allocation column is quoted back as a count --- */
+  await readPaste('שם\tמספר הקצאה\nעסק כלשהו\t6');
+  await useNow();
+  await page.click('#rows li:first-child');
+  await page.click('#panel .step button[data-step="3"]');
+  const m2 = await page.textContent('#msgbox');
+  ok('a counted allocation column reaches the message', m2.includes('6 חשבוניות'));
+  await page.click('#closebtn');
+
+  /* --- rows with no name are skipped and counted, never invented --- */
+  await readPaste('שם\tטלפון\nעסק כלשהו\t050-1111111\n\t050-2222222\n\t050-3333333');
+  ok('nameless rows are reported', (await page.textContent('#mapwrap')).includes('שורות בלי שם'));
+  await useNow();
+  eq('nameless rows do not become clients', (await page.$$('#rows li')).length, 1);
+
+  /* --- changing a mapping by hand --- */
+  await readPaste('שם לקוח\tעמודה ללא שם מוכר\nעסק כלשהו\tמשהו אחר');
+  eq('an unknown column is left out rather than guessed',
+     (await rolesNow()).join(','), 'name,skip');
+  await page.selectOption('#mapwrap select[data-col="1"]', 'contact');
+  eq('a hand-picked role sticks', (await rolesNow()).join(','), 'name,contact');
+  await useNow();
+  await page.click('#rows li:first-child');
+  await page.click('#docs button[data-doc="invoices"]');
+  ok('the hand-picked contact is used in the draft',
+     (await page.textContent('#msgbox')).includes('משהו אחר'));
+  await page.click('#closebtn');
+
+  /* --- a second import must not inherit the first one's marks --- */
+  await readPaste('שם\nעסק ראשון');
+  await useNow();
+  await page.click('#rows li:first-child');
+  await page.click('#docs button[data-doc="bank"]');
+  await page.click('#closebtn');
+  eq('the first import has one marked file', (await page.$$('#rows li .pill.block')).length, 1);
+  await page.click('#tab-mine');
+  await page.fill('#paste', 'שם\nעסק אחר לגמרי');
+  await page.click('#readbtn');
+  await page.click('#usebtn');
+  await page.waitForSelector('#rows li');
+  eq('a new import starts clean', (await page.$$('#rows li .pill.block')).length, 0);
+  eq('and it is the new list', (await names())[0], 'עסק אחר לגמרי');
+
+  /* --- the list survives a reload, and erasing really erases --- */
+  await page.reload();
+  await page.waitForSelector('#rows li');
+  eq('an imported list survives a reload', (await names())[0], 'עסק אחר לגמרי');
+  await page.click('#tab-mine');
+  await page.click('#erasebtn');
+  await page.click('#tab-board');
+  await page.waitForSelector('#rows li');
+  eq('erasing restores the sample', (await page.$$('#rows li')).length, 24);
+  const left = await page.evaluate(() => {
+    try { return localStorage.getItem('doc-chase.v1') || ''; } catch (e) { return ''; }
+  });
+  ok('the erased list is gone from storage too', left.indexOf('עסק אחר לגמרי') === -1);
+
+  /* --- the uniform format is named, not mis-read --- */
+  await readPaste(['A100000000001', 'B110000000001', 'B110000000002', 'C100000000003'].join('\n'));
+  const uni = await page.textContent('#mapwrap');
+  ok('the uniform format file is recognised', uni.includes('מבנה אחיד'));
+  ok('and the page refuses to guess its field positions', uni.includes('לא לנחש'));
+  eq('no mapping is offered for it', (await page.$$('#usebtn')).length, 0);
+
+  /* --- a real file: the Hebrew code page, and a UTF-8 BOM --- */
+  const cp1255 = (text) => {
+    const out = [];
+    for (const ch of text) {
+      const c = ch.codePointAt(0);
+      if (c <= 0x7f) out.push(c);
+      else if (c >= 0x05d0 && c <= 0x05ea) out.push(c - 0x05d0 + 0xe0);  /* א–ת */
+      else if (c === 0x20aa) out.push(0xa4);                              /* ₪ */
+      else out.push(0x3f);
+    }
+    return Buffer.from(out);
+  };
+  const ansi = join(tmp, 'clients-1255.csv');
+  await writeFile(ansi, cp1255('שם לקוח,טלפון\nעסק בעברית,050-1111111\nעוד עסק,050-2222222\n'));
+  await reset();
+  await page.setInputFiles('#pickfile', ansi);
+  await page.waitForSelector('#usebtn');
+  ok('a Windows-1255 file is decoded, not mangled',
+     (await page.textContent('#mapwrap')).includes('עסק בעברית'));
+  await useNow();
+  eq('the hebrew code page file loads its rows', (await page.$$('#rows li')).length, 2);
+  eq('and the hebrew name is intact', (await names())[0], 'עסק בעברית');
+
+  const bom = join(tmp, 'clients-bom.csv');
+  await writeFile(bom, '﻿' + 'שם לקוח,טלפון\nעסק עם BOM,050-1111111\n', 'utf8');
+  await reset();
+  await page.setInputFiles('#pickfile', bom);
+  await page.waitForSelector('#usebtn');
+  await useNow();
+  eq('a UTF-8 BOM does not end up inside the first value', (await names())[0], 'עסק עם BOM');
+
+  /* --- the cap --- */
+  const many = ['שם'].concat(Array.from({ length: 2100 }, (_, i) => 'עסק מספר ' + (i + 1))).join('\n');
+  await readPaste(many);
+  ok('a list over the cap says what it cut', (await page.textContent('#mapwrap')).includes('לא נכנסו'));
+  await useNow();
+  eq('the cap holds', (await page.$$('#rows li')).length, 2000);
+
+  /* --- through all of that, not one network request --- */
+  eq('the importer never touches the network', requests.length, 0, requests.join(' | '));
+  eq('the importer raises no error', errors.length, 0, errors.join(' | '));
+  await ctx.close();
+  await rm(tmp, { recursive: true, force: true });
 }
 
 await browser.close();

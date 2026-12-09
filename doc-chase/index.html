@@ -117,6 +117,37 @@
   .grid2{display:flex;gap:10px;flex-wrap:wrap}
   .grid2 label.fld{flex:1 1 44%;min-width:130px}
 
+  /* the office's own list */
+  textarea{width:100%;min-height:148px;background:var(--card);color:var(--ink);
+    border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit;
+    font-size:.9rem;line-height:1.5;resize:vertical}
+  textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+  input[type=file]{width:100%;background:var(--card);color:var(--ink);
+    border:1px solid var(--line);border-radius:9px;padding:9px 10px;font:inherit;font-size:.84rem}
+  select{width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);
+    border-radius:9px;padding:8px 9px;font:inherit;font-size:.88rem}
+  .maprow{display:flex;gap:8px;align-items:center;margin:0 0 8px;flex-wrap:wrap}
+  .maprow .colname{flex:1 1 40%;min-width:118px;font-size:.86rem;font-weight:600}
+  .maprow .colpick{flex:1 1 45%;min-width:140px}
+  .samp{font-size:.76rem;color:var(--muted);display:block;font-weight:400;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .srcbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+    background:var(--accent-soft);border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;margin:0 0 14px;font-size:.86rem}
+  .srcbar.own{background:var(--good-soft)}
+  .srcbar span{flex:1 1 60%;min-width:160px}
+  .srcbar button{background:transparent;color:var(--accent);border:1px solid var(--accent);
+    border-radius:8px;padding:5px 11px;font:inherit;font-size:.82rem;cursor:pointer;font-weight:600}
+  .docs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+  .docs button{background:var(--chip);color:var(--muted);border:1px solid var(--line);
+    border-radius:99px;padding:5px 11px;font:inherit;font-size:.8rem;cursor:pointer}
+  .docs button[aria-pressed="true"]{background:var(--late-soft);color:var(--late);
+    border-color:transparent;font-weight:600}
+  .priv{border-inline-start:3px solid var(--good);background:var(--good-soft);
+    border-radius:0 10px 10px 0;padding:10px 12px;margin:10px 0;font-size:.86rem}
+  .bad{border-inline-start:3px solid var(--late);background:var(--late-soft);
+    border-radius:0 10px 10px 0;padding:10px 12px;margin:10px 0;font-size:.86rem}
+
   table{width:100%;border-collapse:collapse;font-size:.88rem}
   th,td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line)}
   th{color:var(--muted);font-weight:600;font-size:.8rem}
@@ -143,19 +174,19 @@
 <div class="wrap">
 
 <h1>המרדף אחרי המסמכים</h1>
-<p class="sub">משרד הנהלת חשבונות, <span class="num">220</span> תיקי לקוח. הלוח למטה מראה
-<span class="num">24</span> תיקים לדוגמה &mdash; מי חייב מה, מה זה עולה, ומה שולחים לו עוד מעט.
-הנתונים בעמוד הם דוגמה, לא לקוחות אמיתיים.</p>
+<p class="sub" id="lead"></p>
 
 <nav class="tabs" role="tablist" aria-label="מסכים">
   <button role="tab" id="tab-board" aria-controls="s-board" aria-selected="true">הלוח</button>
   <button role="tab" id="tab-chase" aria-controls="s-chase" aria-selected="false">המרדף</button>
+  <button role="tab" id="tab-mine"  aria-controls="s-mine"  aria-selected="false">הרשימה שלכם</button>
   <button role="tab" id="tab-cost"  aria-controls="s-cost"  aria-selected="false">המספר</button>
   <button role="tab" id="tab-ask"   aria-controls="s-ask"   aria-selected="false">לפני שמראים</button>
 </nav>
 
 <!-- ============ board ============ -->
 <section id="s-board" role="tabpanel" aria-labelledby="tab-board">
+  <div class="srcbar" id="srcbar"></div>
   <div class="clock" id="clock"></div>
   <div class="card tight" id="gatecard"></div>
   <h2>מי חייב מה</h2>
@@ -169,6 +200,42 @@
   <p class="sub">כל פנייה כתובה לפי מה שחסר באמת לאותו תיק, בערוץ שהלקוח עונה בו,
   ובשלב שמתאים ליום בחודש. לוחצים &rdquo;העתק&ldquo; ושולחים.</p>
   <div id="chaselist"></div>
+</section>
+
+<!-- ============ the office's own list ============ -->
+<section id="s-mine" role="tabpanel" aria-labelledby="tab-mine" hidden>
+  <h2>תכניסו את הרשימה שלכם</h2>
+  <p class="sub">הלוח שפתחתם הוא דוגמה שהומצאה. כאן הוא נהפך לרשימת הלקוחות האמיתית
+  שלכם, בלי התקנה ובלי חשבון. מדביקים עמודה מאקסל או מהתוכנה, או טוענים קובץ
+  <span class="num">CSV</span>, והלוח, המרדף והמספר עוברים לעבוד על התיקים שלכם.</p>
+
+  <div class="priv" id="privnote"></div>
+
+  <div class="card">
+    <h3 style="margin-top:0">הדבקה</h3>
+    <p class="note" style="margin:0 0 8px">
+    שורה לכל לקוח. אפשר שם בלבד, ואפשר גם טלפון, מייל וסוג תיק &mdash;
+    מופרדים בטאב (כמו העתקה מאקסל), בפסיק, או בנקודה-פסיק. שורת כותרות בעברית
+    מזוהה לבד.</p>
+    <label class="fld"><span>הדביקו כאן</span>
+      <textarea id="paste" spellcheck="false" placeholder="שם לקוח&#9;איש קשר&#9;טלפון&#9;מייל&#9;סוג&#10;מסגרייה כלשהי&#9;אלון&#9;050-0000000&#9;&#9;עוסק מורשה"></textarea></label>
+    <div class="btnrow">
+      <button class="btn" id="readbtn" type="button">קראו את זה</button>
+      <button class="btn ghost" id="clearpaste" type="button">נקו</button>
+    </div>
+    <h3>או קובץ</h3>
+    <p class="note" style="margin:0 0 8px">קובץ <span class="num">CSV</span> או
+    <span class="num">TXT</span> מהתוכנה או מאקסל. גם קובץ בקידוד העברי הישן
+    (<span class="num">Windows-1255</span>) נקרא נכון. הקובץ לא נשלח לשום מקום
+    &mdash; הדפדפן קורא אותו במכשיר.</p>
+    <input type="file" id="pickfile" accept=".csv,.txt,.tsv,text/csv,text/plain">
+  </div>
+
+  <div id="mapwrap"></div>
+  <div id="mineout"></div>
+
+  <h2>מה הרשימה שלכם לא מביאה איתה</h2>
+  <div id="minelimits"></div>
 </section>
 
 <!-- ============ cost ============ -->
@@ -276,8 +343,10 @@ var KINDS = {
 };
 
 /* ---------- 24 sample files out of 220 ----------
-   Names are invented. asks = how many times the office already asked. */
-var FILES = [
+   Names are invented. asks = how many times the office already asked.
+   This is the board the page opens with. The office replaces it with its
+   own list in the "הרשימה שלכם" screen; nothing here is a real client. */
+var SAMPLE = [
   { id:'c01', name:'מסגריית אלון ובניו',      first:'אלון',  kind:'עוסק מורשה', ch:'whatsapp', missing:['invoices','bank','alloc'], allocN:4, asks:3 },
   { id:'c02', name:'ברק הסעות בעמ',            first:'ברק',   kind:'חברה',       ch:'whatsapp', missing:['bank','alloc'],            allocN:2, asks:2 },
   { id:'c03', name:'קפה נעמי',                 first:'נעמי',  kind:'עוסק מורשה', ch:'whatsapp', missing:['cash','invoices'],         allocN:0, asks:2 },
@@ -304,9 +373,15 @@ var FILES = [
   { id:'c24', name:'לירון קונדיטוריה',         first:'לירון', kind:'עוסק זעיר',  ch:'whatsapp', missing:['f101','cash'],             allocN:0, asks:1 }
 ];
 
-/* ---------- state that survives a reload (per viewer, best effort) ---------- */
+/* The board in use: either SAMPLE, or the office's own imported list.
+   Everything below reads FILES and never SAMPLE directly. */
+var FILES = SAMPLE;
+
+/* ---------- state that survives a reload (per viewer, best effort) ----------
+   Everything here lives in this browser only. The office's own client list
+   is part of it, which is why the page offers a button that erases it. */
 var LS_KEY = 'doc-chase.v1';
-var state = { status: {}, cost: {}, tab: 'board' };
+var state = { status: {}, cost: {}, docs: {}, own: null, tab: 'board' };
 
 function loadState() {
   try {
@@ -316,28 +391,55 @@ function loadState() {
     if (o && typeof o === 'object') {
       if (o.status && typeof o.status === 'object') state.status = o.status;
       if (o.cost && typeof o.cost === 'object') state.cost = o.cost;
+      if (o.docs && typeof o.docs === 'object') state.docs = o.docs;
+      if (o.own && o.own.rows && o.own.rows.length) state.own = o.own;
     }
   } catch (e) { /* private window, blocked storage, bad JSON — run without it */ }
 }
 function saveState() {
-  try { window.localStorage.setItem(LS_KEY, JSON.stringify({ status: state.status, cost: state.cost })); }
-  catch (e) { /* never let a failed write break the page */ }
+  try {
+    window.localStorage.setItem(LS_KEY, JSON.stringify({
+      status: state.status, cost: state.cost, docs: state.docs, own: state.own
+    }));
+  } catch (e) { /* never let a failed write break the page — a full quota must not
+                   take the board down, and an imported list is re-pastable */ }
 }
 
-function statusOf(f) { return state.status[f.id] || (f.missing.length ? 'open' : 'in'); }
+/* What a file is missing. The office can tick it by hand on any file, and
+   an imported list usually arrives with nothing ticked at all. */
+function missingOf(f) {
+  var o = state.docs[f.id];
+  return o && o.length !== undefined ? o : (f.missing || []);
+}
+function setMissing(id, arr) { state.docs[id] = arr.slice(); saveState(); }
+/* How many invoices above the threshold arrived with no allocation number.
+   Known only when the list says so; never invented. */
+function allocOf(f) { return f.allocN > 0 ? f.allocN : 0; }
+
+/* An imported list that says nothing about documents leaves every file in a
+   third state: not checked yet. That is not the same as "owes nothing", and
+   showing it as a tidy green board would be a lie about 200 client files. */
+function isUnchecked(f) {
+  return !!f.unchecked && !state.status[f.id] && !state.docs[f.id];
+}
+function statusOf(f) {
+  if (state.status[f.id]) return state.status[f.id];
+  if (isUnchecked(f)) return 'new';
+  return missingOf(f).length ? 'open' : 'in';
+}
 function setStatus(id, v) { state.status[id] = v; saveState(); }
 
 /* ---------- severity ---------- */
 function isBlocking(f) {
   if (statusOf(f) === 'in') return false;
-  for (var i = 0; i < f.missing.length; i++) {
-    if (KINDS[f.missing[i]] && KINDS[f.missing[i]].core) return true;
+  for (var i = 0; i < missingOf(f).length; i++) {
+    if (KINDS[missingOf(f)[i]] && KINDS[missingOf(f)[i]].core) return true;
   }
   return false;
 }
 function missingLabels(f) {
-  return f.missing.map(function (k) {
-    if (k === 'alloc' && f.allocN) return KINDS[k].label + ' (' + f.allocN + ')';
+  return missingOf(f).map(function (k) {
+    if (k === 'alloc' && allocOf(f)) return KINDS[k].label + ' (' + allocOf(f) + ')';
     return KINDS[k] ? KINDS[k].label : k;
   });
 }
@@ -367,30 +469,36 @@ function draft(f, step, c) {
   var gate = ddmm(c.gate);
   var cut = ddmm(c.ourCutoff);
   var m = c.closingName;
-  var hasAlloc = f.missing.indexOf('alloc') !== -1;
-  var hasBank = f.missing.indexOf('bank') !== -1;
-  var hasCash = f.missing.indexOf('cash') !== -1;
+  var who = f.first ? f.first : 'שלום';
+  var hasAlloc = missingOf(f).indexOf('alloc') !== -1;
+  var hasBank = missingOf(f).indexOf('bank') !== -1;
+  var hasCash = missingOf(f).indexOf('cash') !== -1;
   var body;
 
   if (step === 1) {
-    body = 'היי ' + f.first + ', אנחנו סוגרים את ' + m + '.\n\nחסר לנו:\n' + list +
+    body = (f.first ? 'היי ' + f.first : 'שלום') + ', אנחנו סוגרים את ' + m + '.\n\nחסר לנו:\n' + list +
            '\n\nצריך את זה עד ' + cut + ' כדי לדווח בזמן.';
   } else if (step === 2) {
-    body = f.first + ', תזכורת קצרה. עוד חסר:\n' + list +
+    body = who + ', תזכורת קצרה. עוד חסר:\n' + list +
            '\n\nהדיווח ב-' + gate + '. מה שמגיע אחרי ' + cut + ' כבר לא נכנס בשקט.';
   } else if (step === 3) {
     var why = [];
     if (hasAlloc) {
-      why.push((f.allocN || 1) + ' חשבוניות מעל 5,000 ₪ הגיעו בלי מספר הקצאה. ' +
+      /* The count is printed only when the list actually carries one. An
+         imported file arrives without it, and inventing "1" would be a lie
+         in a message the client reads. */
+      var aN = allocOf(f);
+      why.push((aN ? aN + ' חשבוניות' : 'חשבוניות') +
+               ' מעל 5,000 ₪ הגיעו בלי מספר הקצאה. ' +
                'בלי מספר תקין אין ניכוי מס תשומות עליהן. זו חובה מ-1.6.2026.');
     }
     if (hasBank) why.push('בלי דפי בנק אי אפשר להתאים תנועות, והדיווח יוצא חלקי.');
     if (hasCash) why.push('בלי דוח קופה המחזור שמדווח הוא לא המחזור האמיתי שלך.');
     if (!why.length) why.push('מה שלא מגיע בזמן נכנס לדיווח הבא, ואז מתקנים.');
-    body = f.first + ', זה כבר עולה לך כסף.\n\nחסר:\n' + list + '\n\n' +
+    body = who + ', זה כבר עולה לך כסף.\n\nחסר:\n' + list + '\n\n' +
            why.join('\n') + '\n\nהדיווח ב-' + gate + '.';
   } else {
-    body = f.first + ', הדיווח ב-' + gate + ' ועוד חסר:\n' + list +
+    body = who + ', הדיווח ב-' + gate + ' ועוד חסר:\n' + list +
            '\n\nאני מעדיף לא לדווח לך חלקי. תתקשר אליי היום, או תכתוב לי מתי להתקשר אליך.';
   }
 
@@ -409,9 +517,9 @@ function esc(s) {
    word inside .num — that is the bug this guard exists to stop. */
 function n(x) { return '<span class="num">' + esc(x) + '</span>'; }
 function missingHTML(f) {
-  return f.missing.map(function (k) {
+  return missingOf(f).map(function (k) {
     var lbl = KINDS[k] ? KINDS[k].label : k;
-    if (k === 'alloc' && f.allocN) return esc(lbl) + ' ' + n(f.allocN);
+    if (k === 'alloc' && allocOf(f)) return esc(lbl) + ' ' + n(allocOf(f));
     return esc(lbl);
   }).join(' · ');
 }
@@ -432,8 +540,9 @@ function renderClock() {
   var c = clockState();
   var blocking = FILES.filter(isBlocking).length;
   var docs = FILES.reduce(function (a, f) {
-    return a + (statusOf(f) === 'in' ? 0 : f.missing.length);
+    return a + (statusOf(f) === 'in' ? 0 : missingOf(f).length);
   }, 0);
+  var unchecked = FILES.filter(function (f) { return statusOf(f) === 'new'; }).length;
   var cls = c.daysToGate <= 3 ? 'bad' : c.daysToGate <= 7 ? 'warn' : 'ok';
   el('clock').innerHTML =
     '<div class="box ' + cls + '"><span class="big">' + n(c.daysToGate) + '</span>' +
@@ -441,7 +550,11 @@ function renderClock() {
     '<div class="box ' + (blocking ? 'bad' : 'ok') + '"><span class="big">' + n(blocking) + '</span>' +
       '<span class="lbl">תיקים שחוסמים את הדיווח</span></div>' +
     '<div class="box"><span class="big">' + n(docs) + '</span>' +
-      '<span class="lbl">מסמכים שעוד חסרים</span></div>';
+      '<span class="lbl">מסמכים שעוד חסרים</span></div>' +
+    (unchecked
+      ? '<div class="box warn"><span class="big">' + n(unchecked) + '</span>' +
+        '<span class="lbl">תיקים שעוד לא נבדקו</span></div>'
+      : '');
 
   el('gatecard').innerHTML =
     '<p style="margin:0 0 6px"><b>החודש שנסגר: ' + esc(c.closingName) + '</b></p>' +
@@ -452,26 +565,37 @@ function renderClock() {
 
 function renderRows() {
   var c = clockState();
+  /* blocking first, then whoever owes something, then the files nobody has
+     looked at yet, and the closed ones last. */
+  var rank = function (f) {
+    if (isBlocking(f)) return 0;
+    var st = statusOf(f);
+    if (st === 'in') return 3;
+    if (st === 'new') return 2;
+    return 1;
+  };
   var sorted = FILES.slice().sort(function (a, b) {
-    var ba = isBlocking(a) ? 0 : 1, bb = isBlocking(b) ? 0 : 1;
-    if (ba !== bb) return ba - bb;
+    var ra = rank(a), rb = rank(b);
+    if (ra !== rb) return ra - rb;
     if (b.asks !== a.asks) return b.asks - a.asks;
-    return b.missing.length - a.missing.length;
+    return missingOf(b).length - missingOf(a).length;
   });
   var html = sorted.map(function (f) {
     var st = statusOf(f);
     var step = stepForDay(c.day, f.asks);
     var pill;
     if (st === 'in') pill = '<span class="pill good">הגיע הכל</span>';
+    else if (st === 'new') pill = '<span class="pill">לא נבדק</span>';
     else if (st === 'sent') pill = '<span class="pill warn">נשלחה פנייה</span>';
     else if (isBlocking(f)) pill = '<span class="pill block">חוסם דיווח</span>';
     else pill = '<span class="pill">לא חוסם</span>';
     var asksTxt = f.asks ? 'ביקשנו ' + n(f.asks) + ' פעמים' : 'עוד לא ביקשנו';
     return '<li data-id="' + f.id + '" class="' + (st === 'in' ? 'done' : '') + '" tabindex="0" role="button">' +
       '<div class="rowtop"><span class="who">' + esc(f.name) + '</span>' + pill + '</div>' +
-      '<div class="missing">' + (f.missing.length ? missingHTML(f) : 'אין חוב מסמכים') + '</div>' +
+      '<div class="missing">' + (missingOf(f).length ? missingHTML(f)
+        : (st === 'new' ? 'עוד לא בדקנו מה חסר בתיק הזה' : 'אין חוב מסמכים')) + '</div>' +
       '<div class="meta">' + esc(f.kind) + ' · ' + esc(chName(f.ch)) + ' · ' + asksTxt +
-      (f.missing.length ? ' · שלב ' + n(step) : '') + '</div></li>';
+      (missingOf(f).length ? ' · שלב ' + n(step) : '') + '</div></li>';
   }).join('');
   el('rows').innerHTML = html;
 }
@@ -486,7 +610,7 @@ function openFile(id) {
   var c = clockState();
   openId = id;
   openStep = stepForDay(c.day, f.asks);
-  if (!f.missing.length) openStep = 1;
+  if (!missingOf(f).length) openStep = 1;
   drawFile();
   el('drawer').hidden = false;
 }
@@ -508,8 +632,9 @@ function drawFile() {
   var msg = (d.subject ? 'נושא: ' + d.subject + '\n\n' : '') + d.body;
   var head = '<h2>' + esc(f.name) + '</h2>' +
     '<p class="sub">' + esc(f.kind) + ' · ' + esc(chName(f.ch)) + ' · ' +
-    (f.missing.length ? 'חסר: ' + missingHTML(f) : 'אין חוב מסמכים') + '</p>';
-  var closed = !f.missing.length || st === 'in';
+    (missingOf(f).length ? 'חסר: ' + missingHTML(f)
+      : (st === 'new' ? 'עוד לא נבדק' : 'אין חוב מסמכים')) + '</p>';
+  var closed = !missingOf(f).length || st === 'in';
   var body = !closed
     ? '<div class="step">' + steps + '</div>' +
       '<div class="msgbox" id="msgbox">' + esc(msg) + '</div>' +
@@ -520,19 +645,35 @@ function drawFile() {
           (st === 'sent' ? 'נשלח ✓' : 'סמן כנשלח') + '</button>' +
         '<button class="btn ghost" id="inbtn" type="button">הגיע הכל</button>' +
       '</div>'
-    : '<p>התיק הזה סגור לחודש הזה. אין מה לשלוח.</p>' +
-      (f.missing.length
+    : (st === 'new'
+        ? '<p>עוד לא בדקנו מה חסר בתיק הזה. סמנו למעלה מה חסר, והפנייה תיכתב לבד.</p>'
+        : '<p>התיק הזה סגור לחודש הזה. אין מה לשלוח.</p>') +
+      (missingOf(f).length
         ? '<div class="btnrow"><button class="btn ghost" id="reopenbtn" type="button">פתח מחדש</button></div>'
         : '');
-  el('panel').innerHTML = head + body +
+  el('panel').innerHTML = head + ticks(f) + body +
     '<div class="btnrow"><button class="btn ghost" id="closebtn" type="button">סגור</button></div>';
+}
+
+/* The document ticks. A real client list arrives with names and phone
+   numbers and nothing about what is missing — so whoever looks at the file
+   says it here, and the draft, the sort and the board follow immediately. */
+function ticks(f) {
+  var have = missingOf(f);
+  var btns = Object.keys(KINDS).map(function (k) {
+    var on = have.indexOf(k) !== -1;
+    return '<button type="button" data-doc="' + k + '" aria-pressed="' +
+      (on ? 'true' : 'false') + '">' + esc(KINDS[k].label) + '</button>';
+  }).join('');
+  return '<p class="note" style="margin:0 0 6px">מה חסר בתיק הזה &mdash; לחיצה מסמנת ומבטלת:</p>' +
+         '<div class="docs" id="docs">' + btns + '</div>';
 }
 
 /* ================= chase ================= */
 function renderChase() {
   var c = clockState();
   var open = FILES.filter(function (f) {
-    return f.missing.length && statusOf(f) !== 'in';
+    return missingOf(f).length && statusOf(f) !== 'in';
   }).sort(function (a, b) {
     var ba = isBlocking(a) ? 0 : 1, bb = isBlocking(b) ? 0 : 1;
     if (ba !== bb) return ba - bb;
@@ -606,7 +747,15 @@ var ASK_OFFICE = [
   ['באיזו תוכנה אתם עובדים, ומי מחבר אותה?',
    'בלי התשובה הזו אי אפשר לדעת אם בכלל אפשר לקרוא ולכתוב לשם.'],
   ['מה הדבר שהכי מעצבן אותך בסגירת חודש?',
-   'השאלה הפתוחה היחידה. היא מגלה אם רדיפת מסמכים היא בכלל העבודה הנכונה.']
+   'השאלה הפתוחה היחידה. היא מגלה אם רדיפת מסמכים היא בכלל העבודה הנכונה.'],
+  ['כמה אנשים במשרד, וכמה תיקים על כל מנהלת חשבונות?',
+   'המסך הזה בנוי למשרד קטן, שבו לוח אחד מספיק. משרד גדול הוא מוצר אחר: ' +
+   'צוותים, העברת תיק בין אנשים, ומי בכלל רואה את הלקוחות של מי.'],
+  ['מי מאשר שרשימת הלקוחות יוצאת מהמשרד, ולאן היא יוצאת?',
+   'סודיות הלקוח היא חובה מקצועית, ולהעברת נתונים לספק חיצוני יש דרישות משל ' +
+   'עצמן בתקנות אבטחת המידע. עמוד שלא שולח כלום לשום מקום נראה אחרת מספק ' +
+   'שמחזיק את הנתונים אצלו — אבל מה בדיוק מותר בכל אחד מהמצבים זו שאלה לעורך דין, ' +
+   'לא לעמוד הזה.']
 ];
 
 var ASK_PARTNER = [
@@ -627,6 +776,9 @@ var NOT_PROVEN = [
    'המועדים ' + '15' + ', ' + '16' + ', ' + '19' + ', ' + '23' + ' ומספר ההקצאה מעל 5,000 ₪ מ-1.6.2026 נבדקו במקור. הכל השאר הוא הצעה.'],
   ['יכול להיות שזו תכונה, לא עסק.',
    'יצרניות התוכנה יכולות להוסיף את זה. בחו"ל עשרות חברות עושות איסוף מסמכים ורק מעטות הגיעו לכסף אמיתי.'],
+  ['הרשימה שמדביקים כאן היא רשימה, לא חיבור.',
+   'עמודה מאקסל היא לא המערכת. כל עוד אין חיבור אמיתי לתוכנה, מצב התיק מסומן ביד, ' +
+   'והאוטומציה האמיתית לא נבדקה בכלל.'],
   ['אחוז האוטומציה הוא הנחה.',
    'מי שלא ענה לשלוש פניות עובר לאדם. אין מספר שנמדד לכמה מהתיקים זה קורה.']
 ];
@@ -648,8 +800,440 @@ function renderAsk() {
   el('notproven').innerHTML = qa(NOT_PROVEN);
 }
 
+/* ================= the office's own list =================
+   A real office has its client list in its accounting software or in an
+   Excel sheet. This page cannot read that software, and it never asks the
+   network for anything — so the list arrives the only two ways that work
+   with no account and no install: a paste, or a local file the browser
+   reads itself. Everything here stays in this browser. */
+
+var ROLES = [
+  ['skip',    '— לא בשימוש —'],
+  ['name',    'שם הלקוח'],
+  ['contact', 'איש קשר (שם פרטי)'],
+  ['phone',   'טלפון'],
+  ['email',   'מייל'],
+  ['kind',    'סוג תיק'],
+  ['miss',    'מה חסר'],
+  ['alloc',   'חשבוניות בלי מספר הקצאה (מספר)']
+];
+
+/* Header words seen on client-list exports and on hand-made sheets.
+   Matching is loose on purpose: a sheet says "שם לקוח", the next says
+   "שם הלקוח", a third says "לקוח". */
+var HEADER_HINTS = [
+  ['name',    ['שם לקוח', 'שם הלקוח', 'שם חשבון', 'שם העסק', 'שם חברה', 'שם הכרטיס',
+               'לקוח', 'שם', 'name', 'customer', 'client', 'business']],
+  ['contact', ['איש קשר', 'שם פרטי', 'פרטי', 'נציג', 'contact', 'first']],
+  ['phone',   ['טלפון נייד', 'נייד', 'טלפון', 'טל', 'פלאפון', 'phone', 'mobile', 'cell', 'tel']],
+  ['email',   ['דואר אלקטרוני', 'דואל', 'אימייל', 'מייל', 'email', 'mail', 'e-mail']],
+  ['kind',    ['סוג תיק', 'סוג עוסק', 'סוג לקוח', 'סוג', 'type', 'kind']],
+  ['miss',    ['מסמכים חסרים', 'חוב מסמכים', 'חסרים', 'חסר', 'missing', 'docs']],
+  ['alloc',   ['מספר הקצאה', 'בלי הקצאה', 'הקצאה', 'alloc']]
+];
+/* Column titles that are real in an export and useless here: the card key,
+   the business number, the balance. Named so they are set aside on purpose
+   instead of being guessed into the wrong role. */
+var SKIP_HINTS = ['מפתח חשבון', 'מספר כרטיס', 'כרטיס', 'מספר חשבון', 'קוד', 'חפ', 'עמ',
+                  'מס עוסק', 'מספר עוסק', 'תז', 'יתרה', 'חובה', 'זכות', 'כתובת', 'עיר',
+                  'id', 'code', 'balance', 'address', 'city'];
+
+/* Words that name a missing document, in the order they must be tested:
+   "חשבוניות מעל 5,000 בלי מספר הקצאה" is the allocation line, not the
+   plain invoices line. */
+var MISS_WORDS = [
+  [/הקצא/, 'alloc'],
+  [/בנק/, 'bank'],
+  [/קופ|סליק/, 'cash'],
+  [/שכר|משכור/, 'payroll'],
+  [/ניכוי/, 'withholding'],
+  [/101/, 'f101'],
+  [/חשבונ|חשבוניו/, 'invoices']
+];
+
+var ROW_CAP = 2000;
+var pending = null;   /* what the last paste or file produced, before mapping */
+
+function normHead(s) {
+  return String(s)
+    .replace(/[‎‏ ]/g, ' ')
+    .replace(/["'`.׳״]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+function detectDelim(lines) {
+  var probe = lines.slice(0, 12).join('\n');
+  if (probe.indexOf('\t') !== -1) return '\t';
+  var semi = (probe.match(/;/g) || []).length;
+  var comma = (probe.match(/,/g) || []).length;
+  var pipe = (probe.match(/\|/g) || []).length;
+  if (pipe > semi && pipe > comma) return '|';
+  if (semi >= comma && semi > 0) return ';';
+  if (comma > 0) return ',';
+  return null;   /* one column: names only */
+}
+/* Quote-aware split, because a client name can hold the delimiter. */
+function splitLine(line, d) {
+  if (!d) return [line.trim()];
+  var out = [], cur = '', q = false, i;
+  for (i = 0; i < line.length; i++) {
+    var ch = line.charAt(i);
+    if (q) {
+      if (ch === '"') {
+        if (line.charAt(i + 1) === '"') { cur += '"'; i++; }
+        else q = false;
+      } else cur += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === d) { out.push(cur.trim()); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+function looksPhone(s) { return /^[+0-9][0-9\-+() .]{6,}$/.test(String(s).trim()); }
+function looksEmail(s) { return String(s).indexOf('@') > 0; }
+function looksKind(s) { return /עוסק|חברה|מורשה|זעיר|פטור|שותפות|מלכ/.test(String(s)); }
+
+function headerRole(cell) {
+  var h = normHead(cell);
+  if (!h) return null;
+  var i, j;
+  for (i = 0; i < SKIP_HINTS.length; i++) if (h === SKIP_HINTS[i]) return 'skip';
+  for (i = 0; i < HEADER_HINTS.length; i++) {
+    var hints = HEADER_HINTS[i][1];
+    for (j = 0; j < hints.length; j++) if (h === hints[j]) return HEADER_HINTS[i][0];
+  }
+  for (i = 0; i < HEADER_HINTS.length; i++) {
+    var hs = HEADER_HINTS[i][1];
+    for (j = 0; j < hs.length; j++) if (h.indexOf(hs[j]) !== -1) return HEADER_HINTS[i][0];
+  }
+  return null;
+}
+/* A first row is a header when it names columns and holds no data: a row
+   with a phone number or an e-mail address in it is a client, not a title. */
+function looksLikeHeader(cells) {
+  var named = 0, i;
+  for (i = 0; i < cells.length; i++) {
+    if (looksPhone(cells[i]) || looksEmail(cells[i])) return false;
+    if (headerRole(cells[i])) named++;
+  }
+  return named >= 1 && named >= Math.min(2, cells.length) - 1;
+}
+/* No header row: read the column's own values. */
+function guessByValues(col) {
+  var vals = col.filter(function (v) { return v !== ''; }).slice(0, 25);
+  if (!vals.length) return 'skip';
+  var hit = function (fn) {
+    var k = vals.filter(fn).length;
+    return k / vals.length >= 0.6;
+  };
+  if (hit(looksEmail)) return 'email';
+  if (hit(looksPhone)) return 'phone';
+  if (hit(looksKind)) return 'kind';
+  return null;
+}
+
+function parseText(text) {
+  var raw = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+  var lines = raw.split(/\r\n|\r|\n/).filter(function (l) { return l.trim() !== ''; });
+  if (!lines.length) return null;
+  var d = detectDelim(lines);
+  var rows = lines.map(function (l) { return splitLine(l, d); });
+  var w = 1, i;
+  for (i = 0; i < rows.length; i++) if (rows[i].length > w) w = rows[i].length;
+  for (i = 0; i < rows.length; i++) while (rows[i].length < w) rows[i].push('');
+
+  var hasHeader = rows.length > 1 && looksLikeHeader(rows[0]);
+  var map = [], used = {};
+  for (i = 0; i < w; i++) {
+    var role = null;
+    if (hasHeader) role = headerRole(rows[0][i]);
+    if (!role) {
+      var col = rows.slice(hasHeader ? 1 : 0).map(function (r) { return r[i]; });
+      role = guessByValues(col);
+    }
+    if (role && role !== 'skip' && used[role]) role = null;
+    if (role && role !== 'skip') used[role] = true;
+    map.push(role || 'skip');
+  }
+  /* Something has to be the name. The first unassigned text column wins. */
+  if (map.indexOf('name') === -1) {
+    for (i = 0; i < w; i++) {
+      if (map[i] === 'skip') {
+        var c2 = rows.slice(hasHeader ? 1 : 0).map(function (r) { return r[i]; });
+        var any = c2.filter(function (v) { return v !== '' && !looksPhone(v) && !looksEmail(v); });
+        if (any.length) { map[i] = 'name'; break; }
+      }
+    }
+  }
+  return { rows: rows, map: map, hasHeader: hasHeader, delim: d, width: w };
+}
+
+function parseMissing(s) {
+  var txt = String(s || '').trim();
+  if (!txt) return [];
+  /* A comma between digits belongs to the number, not to the list.
+     "חשבוניות מעל 5,000 בלי מספר הקצאה" is ONE item; split on that comma
+     and the page reads two missing documents where the office wrote one. */
+  txt = txt.replace(/(\d)[,·](\d)/g, '$1\u0001$2');
+  var out = [];
+  txt.split(/[,;|\/·\n]+/).forEach(function (tok0) {
+    var t = tok0.replace(/\u0001/g, ',').trim();
+    if (!t) return;
+    for (var i = 0; i < MISS_WORDS.length; i++) {
+      if (MISS_WORDS[i][0].test(t)) {
+        if (out.indexOf(MISS_WORDS[i][1]) === -1) out.push(MISS_WORDS[i][1]);
+        return;
+      }
+    }
+  });
+  return out;
+}
+
+function buildRows(p) {
+  /* Does this list say anything at all about documents? If it does not, every
+     file it brings is "not checked yet", never "owes nothing". */
+  var saysDocs = p.map.indexOf('miss') !== -1 || p.map.indexOf('alloc') !== -1;
+  var body = p.hasHeader ? p.rows.slice(1) : p.rows;
+  var cut = 0;
+  if (body.length > ROW_CAP) { cut = body.length - ROW_CAP; body = body.slice(0, ROW_CAP); }
+  var out = [], skipped = 0, withMiss = 0;
+  body.forEach(function (cells, i) {
+    var get = function (role) {
+      for (var j = 0; j < p.map.length; j++) {
+        if (p.map[j] === role) return String(cells[j] == null ? '' : cells[j]).trim();
+      }
+      return '';
+    };
+    var name = get('name');
+    if (!name) { skipped++; return; }
+    var miss = parseMissing(get('miss'));
+    var aN = parseInt(String(get('alloc')).replace(/[^0-9]/g, ''), 10);
+    if (!isFinite(aN) || aN < 0) aN = 0;
+    if (aN > 0 && miss.indexOf('alloc') === -1) miss.push('alloc');
+    if (miss.length) withMiss++;
+    var email = get('email'), phone = get('phone');
+    out.push({
+      id: 'o' + (i + 1),
+      name: name,
+      first: get('contact'),
+      kind: get('kind') || 'תיק לקוח',
+      ch: (email && !phone) ? 'email' : 'whatsapp',
+      missing: miss,
+      allocN: aN,
+      asks: 0,
+      own: true,
+      unchecked: !saysDocs
+    });
+  });
+  return { rows: out, skipped: skipped, cut: cut, withMiss: withMiss };
+}
+
+/* Statuses and ticks are keyed by file id. A new import reuses o1, o2 …,
+   so last import's marks must go, or they land on the wrong client. */
+function dropOwnMarks() {
+  [state.status, state.docs].forEach(function (o) {
+    Object.keys(o).forEach(function (k) { if (k.charAt(0) === 'o') delete o[k]; });
+  });
+}
+
+function useOwn(rows) {
+  dropOwnMarks();
+  state.own = { rows: rows, at: ddmm(new Date()) };
+  FILES = rows;
+  /* The cost screen stops guessing 220 the moment a real count exists —
+     and goes back to the sample's number when the list is erased, unless
+     the office typed a count of its own in the meantime. */
+  state.cost.files = rows.length;
+  state.cost.fromList = true;
+  var inp = el('in-files');
+  if (inp) inp.value = String(rows.length);
+  saveState();
+  renderAll();
+}
+var SAMPLE_FILE_COUNT = 220;
+function useSample() {
+  FILES = SAMPLE;
+  state.own = null;
+  if (state.cost.fromList) {
+    state.cost.files = SAMPLE_FILE_COUNT;
+    delete state.cost.fromList;
+    var fi = el('in-files');
+    if (fi) fi.value = String(SAMPLE_FILE_COUNT);
+  }
+  dropOwnMarks();
+  saveState();
+  renderAll();
+  renderMine();
+}
+function eraseOwn() {
+  pending = null;
+  el('paste').value = '';
+  el('mapwrap').innerHTML = '';
+  useSample();
+  toast('הרשימה נמחקה מהמכשיר');
+}
+
+/* ---------- the import screen ---------- */
+function renderPriv() {
+  el('privnote').innerHTML =
+    '<b>איפה הרשימה נמצאת.</b> בדפדפן הזה, במכשיר הזה. העמוד לא שולח בקשת רשת ' +
+    'אחת &mdash; אין לאן לשלוח, אין שרת ואין חשבון. הרשימה נשמרת כדי שתשרוד רענון ' +
+    'של הדף, וכפתור אחד מוחק אותה. בדיקה שלכם: פתחו את העמוד במטוס או בלי רשת ' +
+    '&mdash; הוא עובד בדיוק אותו דבר.';
+}
+function renderMap() {
+  if (!pending) { el('mapwrap').innerHTML = ''; return; }
+  var p = pending;
+  var sampleRow = p.hasHeader ? (p.rows[1] || []) : (p.rows[0] || []);
+  var cols = [];
+  for (var i = 0; i < p.width; i++) {
+    var title = p.hasHeader ? (p.rows[0][i] || ('עמודה ' + (i + 1))) : ('עמודה ' + (i + 1));
+    var opts = ROLES.map(function (r) {
+      return '<option value="' + r[0] + '"' + (p.map[i] === r[0] ? ' selected' : '') + '>' +
+        esc(r[1]) + '</option>';
+    }).join('');
+    cols.push(
+      '<div class="maprow">' +
+        '<div class="colname">' + esc(title) +
+          '<span class="samp">' + esc(sampleRow[i] ? 'לדוגמה: ' + sampleRow[i] : 'ריק') + '</span></div>' +
+        '<div class="colpick"><select data-col="' + i + '" aria-label="' + esc(title) + '">' +
+          opts + '</select></div>' +
+      '</div>');
+  }
+  var preview = buildRows(p);
+  var warn = '';
+  if (!preview.rows.length) {
+    warn = '<div class="bad">אף שורה לא נקראה. בדקו שעמודה אחת מסומנת כ&rdquo;שם הלקוח&ldquo;.</div>';
+  }
+  el('mapwrap').innerHTML =
+    '<div class="card">' +
+      '<h3 style="margin-top:0">מה כל עמודה</h3>' +
+      '<p class="note" style="margin:0 0 10px">' +
+        esc(p.hasHeader ? 'שורת הכותרות זוהתה ולא נספרת כלקוח.' :
+            'לא נמצאה שורת כותרות, אז השורה הראשונה נספרת כלקוח.') + ' ' +
+        'מפריד: ' + n(p.delim === '\t' ? 'TAB' : (p.delim || 'עמודה אחת')) + '.</p>' +
+      cols.join('') +
+      warn +
+      '<div class="btnrow">' +
+        '<button class="btn" id="usebtn" type="button">' +
+          'בנו את הלוח מ-' + n(preview.rows.length) + ' תיקים</button>' +
+        '<button class="btn ghost" id="cancelbtn" type="button">בטלו</button>' +
+      '</div>' +
+      '<p class="note">' +
+        (preview.skipped ? 'שורות בלי שם שלא נקראו: ' + n(preview.skipped) + '. ' : '') +
+        (preview.cut ? 'מעל ' + n(ROW_CAP) + ' שורות &mdash; נקראו הראשונות, ' +
+          n(preview.cut) + ' לא נכנסו. ' : '') +
+        (preview.withMiss ? 'תיקים שהרשימה אומרת מה חסר בהם: ' + n(preview.withMiss) + '.'
+          : 'הרשימה לא אומרת מה חסר בכל תיק. מסמנים את זה בלוח, לקוח-לקוח.') +
+      '</p>' +
+    '</div>';
+}
+function renderMine() {
+  var own = state.own;
+  el('mineout').innerHTML = own
+    ? '<div class="card"><b>הלוח עובד על הרשימה שלכם.</b>' +
+      '<p class="note" style="margin:6px 0 0">' + n(own.rows.length) +
+      ' תיקים, נטענו ב-' + n(own.at) + '. הכל במכשיר הזה.</p>' +
+      '<div class="btnrow">' +
+        '<button class="btn ghost" id="tosample" type="button">חזרו לדוגמה</button>' +
+        '<button class="btn ghost" id="erasebtn" type="button">מחקו את הרשימה</button>' +
+      '</div></div>'
+    : '';
+  el('minelimits').innerHTML = [
+    ['רשימת לקוחות לא אומרת מה חסר.',
+     'היא מביאה שמות וטלפונים. מה חסר בכל תיק מסומן בלוח ביד, או מגיע בעמודת ' +
+     '"מה חסר" אם יש לכם אחת. בלי זה הלוח לא יודע כלום על החודש הזה.'],
+    ['מי שרדפתם אחריו כבר שלוש פעמים — זה לא בקובץ.',
+     'הסולם זז לפי היום בחודש בלבד עד שמישהו מסמן. ההיסטוריה הזאת יושבת בוואטסאפ ' +
+     'ובמייל, לא ברשימת הלקוחות.'],
+    ['אילו חשבוניות הגיעו בלי מספר הקצאה — גם לא.',
+     'זה נמצא בתוכנת ההנהלת חשבונות, לא ברשימה. עד שיש חיבור אמיתי, המספר מוקלד ' +
+     'או שהעמוד לא כותב מספר בכלל. הוא לא ממציא אותו.'],
+    ['העמוד לא קורא את התוכנה שלכם.',
+     'אין כאן חיבור לריווחית, לחשבשבת או לכל מערכת אחרת. יש הדבקה וקובץ. חיבור ' +
+     'אמיתי הוא עבודה אחרת לגמרי, והוא מתחיל בשאלה מי מרשה אותו.']
+  ].map(function (p) {
+    return '<div class="q"><b>' + esc(p[0]) + '</b><span class="note">' + esc(p[1]) + '</span></div>';
+  }).join('');
+}
+
+/* ---------- a local file, decoded correctly ----------
+   Hebrew exports still come out as Windows-1255 often enough that a page
+   which only reads UTF-8 shows a screen of nonsense. So: try UTF-8
+   strictly, and fall back to the Hebrew code page when it is not valid. */
+function decodeBytes(buf) {
+  var bytes = new Uint8Array(buf);
+  try {
+    var strict = new TextDecoder('utf-8', { fatal: true });
+    return strict.decode(bytes);
+  } catch (e) { /* not UTF-8 — almost always the Hebrew code page */ }
+  try {
+    return new TextDecoder('windows-1255').decode(bytes);
+  } catch (e2) { /* decoder missing: last resort, lossy UTF-8 */ }
+  try {
+    return new TextDecoder('utf-8').decode(bytes);
+  } catch (e3) { return ''; }
+}
+function readFile(file) {
+  if (!file) return;
+  if (file.size > 4 * 1024 * 1024) { toast('הקובץ גדול מדי'); return; }
+  var done = function (text) {
+    el('paste').value = text.length > 200000 ? text.slice(0, 200000) : text;
+    takePaste();
+  };
+  if (file.arrayBuffer) {
+    file.arrayBuffer().then(function (buf) { done(decodeBytes(buf)); },
+                            function () { toast('לא הצלחתי לקרוא את הקובץ'); });
+    return;
+  }
+  try {
+    var fr = new FileReader();
+    fr.onload = function () { done(decodeBytes(fr.result)); };
+    fr.onerror = function () { toast('לא הצלחתי לקרוא את הקובץ'); };
+    fr.readAsArrayBuffer(file);
+  } catch (e) { toast('לא הצלחתי לקרוא את הקובץ'); }
+}
+/* The uniform format (מבנה אחיד / OPENFORMAT): BKMVDATA.TXT, fixed-width
+   records, where B110 is an account — a customer among them. Every package
+   registered with the Tax Authority must be able to produce it, so it is the
+   one file any office can hand over whatever software it runs.
+   It is NOT parsed here. A fixed-width record is only readable with the
+   field positions from the Tax Authority's own specification, and those were
+   not verified first-hand tonight. Reading it on a guess would put the wrong
+   client name next to the wrong number, so the page says what it is holding
+   and stops. */
+function looksUniform(text) {
+  var lines = String(text).split(/\r\n|\r|\n/).filter(function (l) { return l.trim() !== ''; });
+  if (lines.length < 2) return false;
+  var hits = 0, i;
+  for (i = 0; i < Math.min(lines.length, 20); i++) {
+    if (/^[ABCDM]\d{3}/.test(lines[i]) && lines[i].indexOf('\t') === -1) hits++;
+  }
+  return hits >= Math.min(lines.length, 20) * 0.6;
+}
+function showUniformNote() {
+  pending = null;
+  el('mapwrap').innerHTML =
+    '<div class="bad"><b>זה נראה כמו קובץ מבנה אחיד (<span class="num">BKMVDATA</span>).</b>' +
+    '<p class="note" style="margin:6px 0 0">זה הקובץ שכל תוכנה רשומה אצל רשות המסים ' +
+    'יודעת להוציא, ולכן הוא הדרך הכי טובה להכניס רשימה אמיתית &mdash; אבל העמוד ' +
+    'לא קורא אותו הערב. השדות שם יושבים במקומות קבועים בשורה, ואת המקומות האלה צריך ' +
+    'לקרוא מהמפרט של רשות המסים ולא לנחש. ניחוש כאן מדביק שם של לקוח אחד למספר ' +
+    'של אחר. עד אז: הוציאו רשימת לקוחות לאקסל והדביקו אותה כאן.</p></div>';
+}
+
+function takePaste() {
+  var txt = el('paste').value;
+  if (!txt || !txt.trim()) { pending = null; el('mapwrap').innerHTML = ''; toast('אין מה לקרוא'); return; }
+  if (looksUniform(txt)) { showUniformNote(); return; }
+  pending = parseText(txt);
+  renderMap();
+}
+
 /* ================= tabs ================= */
-var TABS = ['board', 'chase', 'cost', 'ask'];
+var TABS = ['board', 'chase', 'mine', 'cost', 'ask'];
 function showTab(name) {
   TABS.forEach(function (t) {
     var btn = el('tab-' + t), sec = el('s-' + t);
@@ -660,6 +1244,7 @@ function showTab(name) {
   state.tab = name;
   if (name === 'chase') renderChase();
   if (name === 'cost') renderCost();
+  if (name === 'mine') renderMine();
 }
 
 /* ================= copy ================= */
@@ -695,26 +1280,114 @@ function textFor(id) {
   return (d.subject ? 'נושא: ' + d.subject + '\n\n' : '') + d.body;
 }
 
+/* ================= the line at the top, and the source of the board ================= */
+function renderLead() {
+  var own = state.own;
+  el('lead').innerHTML = own
+    ? 'הלוח עובד על <b>הרשימה שלכם</b>: ' + n(own.rows.length) + ' תיקי לקוח, ' +
+      'שנטענו במכשיר הזה ב-' + n(own.at) + '. אין כאן מחיר, ואין בקשת רשת אחת.'
+    : 'משרד הנהלת חשבונות, ' + n('220') + ' תיקי לקוח. הלוח למטה מראה ' + n('24') +
+      ' תיקים לדוגמה &mdash; מי חייב מה, מה זה עולה, ומה שולחים לו עוד מעט. ' +
+      'הנתונים בעמוד הם דוגמה, לא לקוחות אמיתיים.';
+}
+function renderSrcBar() {
+  var own = state.own;
+  var bar = el('srcbar');
+  bar.className = 'srcbar' + (own ? ' own' : '');
+  bar.innerHTML = own
+    ? '<span>הרשימה שלכם &mdash; ' + n(own.rows.length) + ' תיקים, במכשיר הזה בלבד.</span>' +
+      '<button type="button" id="gomine">החליפו</button>'
+    : '<span>אלה נתוני דוגמה שהומצאו. כדי לראות את הלוח האמיתי שלכם, הדביקו את רשימת הלקוחות.</span>' +
+      '<button type="button" id="gomine">הרשימה שלכם</button>';
+}
+function renderAll() {
+  renderLead();
+  renderSrcBar();
+  renderClock();
+  renderRows();
+  if (state.tab === 'chase') renderChase();
+  if (state.tab === 'cost') renderCost();
+  if (state.tab === 'mine') renderMine();
+}
+
 /* ================= footer ================= */
 function renderFooter() {
   var c = clockState();
   el('foot').innerHTML =
-    'doc-chase · ליל ' + n('1') + ' מתוך ' + n('5') + ' · נבנה בלילה של ' + n('08.12.2026') + '.<br>' +
-    'דוגמה בלבד. אין כאן לקוחות אמיתיים, אין מחיר, ואין בקשת רשת אחת. ' +
-    'היום לפי השעון של הדפדפן: ' + n(ddmm(c.today)) + '.';
+    'doc-chase · ליל ' + n('2') + ' מתוך ' + n('5') + ' · נבנה בלילות של ' +
+    n('08') + '&ndash;' + n('09.12.2026') + '.<br>' +
+    'דוגמה בלבד עד שמדביקים רשימה אמיתית. אין כאן לקוחות אמיתיים, אין מחיר, ' +
+    'ואין בקשת רשת אחת. היום לפי השעון של הדפדפן: ' + n(ddmm(c.today)) + '.';
 }
 
 /* ================= wiring ================= */
 function boot() {
   loadState();
+  /* A list imported on an earlier visit is still the office's board. */
+  if (state.own && state.own.rows && state.own.rows.length) FILES = state.own.rows;
+  renderLead();
+  renderSrcBar();
   renderClock();
   renderRows();
   renderAsk();
+  renderPriv();
+  renderMine();
   renderFooter();
   showTab('board');
 
   TABS.forEach(function (t) {
     el('tab-' + t).addEventListener('click', function () { showTab(t); });
+  });
+
+  /* ---- the office's own list ---- */
+  el('srcbar').addEventListener('click', function (e) {
+    if (e.target.id === 'gomine') showTab('mine');
+  });
+  el('readbtn').addEventListener('click', takePaste);
+  el('clearpaste').addEventListener('click', function () {
+    el('paste').value = '';
+    pending = null;
+    el('mapwrap').innerHTML = '';
+  });
+  el('pickfile').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    readFile(f);
+  });
+  el('mapwrap').addEventListener('change', function (e) {
+    var ci = e.target.getAttribute && e.target.getAttribute('data-col');
+    if (ci === null || ci === undefined || !pending) return;
+    var i = parseInt(ci, 10);
+    var role = e.target.value;
+    /* One column per role: taking a role frees whoever held it. */
+    if (role !== 'skip') {
+      for (var j = 0; j < pending.map.length; j++) {
+        if (j !== i && pending.map[j] === role) pending.map[j] = 'skip';
+      }
+    }
+    pending.map[i] = role;
+    renderMap();
+  });
+  el('mapwrap').addEventListener('click', function (e) {
+    if (e.target.id === 'cancelbtn') {
+      pending = null;
+      el('mapwrap').innerHTML = '';
+      return;
+    }
+    if (e.target.id === 'usebtn' && pending) {
+      var res = buildRows(pending);
+      if (!res.rows.length) { toast('אין שורה עם שם לקוח'); return; }
+      pending = null;
+      el('mapwrap').innerHTML = '';
+      el('paste').value = '';
+      useOwn(res.rows);
+      renderMine();
+      showTab('board');
+      toast(res.rows.length + ' תיקים נטענו');
+    }
+  });
+  el('mineout').addEventListener('click', function (e) {
+    if (e.target.id === 'erasebtn') return eraseOwn();
+    if (e.target.id === 'tosample') { useSample(); toast('חזרנו לדוגמה'); }
   });
 
   el('rows').addEventListener('click', function (e) {
@@ -739,6 +1412,21 @@ function boot() {
     }
     if (t.id === 'inbtn') { setStatus(openId, 'in'); drawFile(); renderRows(); renderClock(); return; }
     if (t.id === 'reopenbtn') { setStatus(openId, 'open'); drawFile(); renderRows(); renderClock(); return; }
+    var doc = t.getAttribute && t.getAttribute('data-doc');
+    if (doc) {
+      var f = FILES.filter(function (x) { return x.id === openId; })[0];
+      if (!f) return;
+      var have = missingOf(f).slice();
+      var at = have.indexOf(doc);
+      if (at === -1) have.push(doc); else have.splice(at, 1);
+      setMissing(openId, have);
+      /* A file that was marked received and now owes something again is open. */
+      if (have.length && state.status[openId] === 'in') setStatus(openId, 'open');
+      if (!have.length) setStatus(openId, 'in');
+      openStep = stepForDay(clockState().day, f.asks);
+      drawFile(); renderRows(); renderClock();
+      return;
+    }
     var s = t.getAttribute && t.getAttribute('data-step');
     if (s) { openStep = parseInt(s, 10); drawFile(); }
   });
@@ -761,6 +1449,7 @@ function boot() {
        must survive a reload. */
     var keep = function () {
       var v = parseFloat(inp.value);
+      if (k === 'files') delete state.cost.fromList;
       state.cost[k] = isFinite(v) ? v : 0;
       saveState();
       renderCost();
