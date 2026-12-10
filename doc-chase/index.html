@@ -147,9 +147,23 @@
     border-radius:0 10px 10px 0;padding:10px 12px;margin:10px 0;font-size:.86rem}
   .bad{border-inline-start:3px solid var(--late);background:var(--late-soft);
     border-radius:0 10px 10px 0;padding:10px 12px;margin:10px 0;font-size:.86rem}
+  .warnbox{border-inline-start:3px solid var(--warn);background:var(--warn-soft);
+    border-radius:0 10px 10px 0;padding:10px 12px;margin:10px 0;font-size:.86rem}
+
+  /* who handles which file */
+  .viewbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+  .viewbar .vlbl{flex:1 1 100%;font-size:.82rem;color:var(--muted);margin:0}
+  .viewbar select{flex:1 1 60%;min-width:170px}
+  .awaybtn{background:var(--chip);color:var(--muted);border:1px solid var(--line);
+    border-radius:99px;padding:3px 9px;font:inherit;font-size:.76rem;cursor:pointer;
+    white-space:nowrap}
+  .awaybtn[aria-pressed="true"]{background:var(--warn-soft);color:var(--warn);
+    border-color:transparent;font-weight:600}
+  tr.off td:first-child{color:var(--warn)}
 
   table{width:100%;border-collapse:collapse;font-size:.88rem}
   th,td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line)}
+  tfoot th{white-space:nowrap}
   th{color:var(--muted);font-weight:600;font-size:.8rem}
   td.n{direction:ltr;unicode-bidi:isolate;text-align:left;font-variant-numeric:tabular-nums}
 
@@ -179,6 +193,7 @@
 <nav class="tabs" role="tablist" aria-label="מסכים">
   <button role="tab" id="tab-board" aria-controls="s-board" aria-selected="true">הלוח</button>
   <button role="tab" id="tab-chase" aria-controls="s-chase" aria-selected="false">המרדף</button>
+  <button role="tab" id="tab-team"  aria-controls="s-team"  aria-selected="false">הצוות</button>
   <button role="tab" id="tab-mine"  aria-controls="s-mine"  aria-selected="false">הרשימה שלכם</button>
   <button role="tab" id="tab-cost"  aria-controls="s-cost"  aria-selected="false">המספר</button>
   <button role="tab" id="tab-ask"   aria-controls="s-ask"   aria-selected="false">לפני שמראים</button>
@@ -187,6 +202,8 @@
 <!-- ============ board ============ -->
 <section id="s-board" role="tabpanel" aria-labelledby="tab-board">
   <div class="srcbar" id="srcbar"></div>
+  <div class="viewbar" id="viewbar" hidden></div>
+  <div id="awaynote"></div>
   <div class="clock" id="clock"></div>
   <div class="card tight" id="gatecard"></div>
   <h2>מי חייב מה</h2>
@@ -200,6 +217,17 @@
   <p class="sub">כל פנייה כתובה לפי מה שחסר באמת לאותו תיק, בערוץ שהלקוח עונה בו,
   ובשלב שמתאים ליום בחודש. לוחצים &rdquo;העתק&ldquo; ושולחים.</p>
   <div id="chaselist"></div>
+</section>
+
+<!-- ============ the team ============ -->
+<section id="s-team" role="tabpanel" aria-labelledby="tab-team" hidden>
+  <h2>מי נושא מה</h2>
+  <p class="sub">הלוח של ליל אחד ושתיים היה לוח אחד, שטוח. זה נכון למשרד של
+  שלושה אנשים. במשרד גדול השאלה הראשונה היא לא מה חסר, אלא של מי התיק הזה,
+  ומי אמור לראות אותו. המסך הזה עונה על הראשונה.</p>
+  <div id="teamout"></div>
+  <h2>מה המסך הזה לא</h2>
+  <div id="teamlimits"></div>
 </section>
 
 <!-- ============ the office's own list ============ -->
@@ -344,33 +372,35 @@ var KINDS = {
 
 /* ---------- 24 sample files out of 220 ----------
    Names are invented. asks = how many times the office already asked.
+   hand = which bookkeeper carries the file. Uneven on purpose: in a real
+   office one person ends up holding most of what blocks the filing.
    This is the board the page opens with. The office replaces it with its
    own list in the "הרשימה שלכם" screen; nothing here is a real client. */
 var SAMPLE = [
-  { id:'c01', name:'מסגריית אלון ובניו',      first:'אלון',  kind:'עוסק מורשה', ch:'whatsapp', missing:['invoices','bank','alloc'], allocN:4, asks:3 },
-  { id:'c02', name:'ברק הסעות בעמ',            first:'ברק',   kind:'חברה',       ch:'whatsapp', missing:['bank','alloc'],            allocN:2, asks:2 },
-  { id:'c03', name:'קפה נעמי',                 first:'נעמי',  kind:'עוסק מורשה', ch:'whatsapp', missing:['cash','invoices'],         allocN:0, asks:2 },
-  { id:'c04', name:'דנה שיווק דיגיטלי',        first:'דנה',   kind:'עוסק מורשה', ch:'email',    missing:['invoices'],                allocN:0, asks:1 },
-  { id:'c05', name:'אלקטרה טק התקנות',         first:'יוסי',  kind:'חברה',       ch:'whatsapp', missing:['invoices','payroll'],      allocN:0, asks:2 },
-  { id:'c06', name:'סטודיו ליאת עיצוב',        first:'ליאת',  kind:'עוסק זעיר',  ch:'whatsapp', missing:['invoices','bank'],         allocN:0, asks:1 },
-  { id:'c07', name:'מרכז הצמיגים רמלה',        first:'עומר',  kind:'עוסק מורשה', ch:'whatsapp', missing:['cash'],                    allocN:0, asks:1 },
-  { id:'c08', name:'גל הנדסת מיזוג בעמ',       first:'גל',    kind:'חברה',       ch:'email',    missing:['alloc','withholding'],     allocN:3, asks:2 },
-  { id:'c09', name:'אורלי טיפוח ויופי',        first:'אורלי', kind:'עוסק זעיר',  ch:'whatsapp', missing:['cash','invoices'],         allocN:0, asks:3 },
-  { id:'c10', name:'שחר לוגיסטיקה',            first:'שחר',   kind:'חברה',       ch:'email',    missing:['bank'],                    allocN:0, asks:1 },
-  { id:'c11', name:'פיצוחי השוק',              first:'רמי',   kind:'עוסק מורשה', ch:'whatsapp', missing:['cash','bank','invoices'],  allocN:0, asks:4 },
-  { id:'c12', name:'נטע ייעוץ ארגוני',         first:'נטע',   kind:'עוסק זעיר',  ch:'email',    missing:[],                          allocN:0, asks:0 },
-  { id:'c13', name:'אבי שיפוצים',              first:'אבי',   kind:'עוסק מורשה', ch:'whatsapp', missing:['invoices','alloc'],        allocN:1, asks:2 },
-  { id:'c14', name:'מעדני תימן',               first:'סיגל',  kind:'חברה',       ch:'whatsapp', missing:['payroll','cash'],          allocN:0, asks:1 },
-  { id:'c15', name:'טל אדריכלות',              first:'טל',    kind:'עוסק מורשה', ch:'email',    missing:['invoices'],                allocN:0, asks:1 },
-  { id:'c16', name:'רן מוצרי חשמל בעמ',        first:'רן',    kind:'חברה',       ch:'whatsapp', missing:['alloc'],                   allocN:6, asks:3 },
-  { id:'c17', name:'מיכל קליניקה',             first:'מיכל',  kind:'עוסק זעיר',  ch:'whatsapp', missing:[],                          allocN:0, asks:0 },
-  { id:'c18', name:'עידו צילום אירועים',       first:'עידו',  kind:'עוסק מורשה', ch:'whatsapp', missing:['invoices','bank'],         allocN:0, asks:2 },
-  { id:'c19', name:'ורד פרחים ומשלוחים',       first:'ורד',   kind:'עוסק מורשה', ch:'whatsapp', missing:['cash'],                    allocN:0, asks:1 },
-  { id:'c20', name:'קבוצת זהר נדלן בעמ',       first:'זהר',   kind:'חברה',       ch:'email',    missing:['bank','withholding'],      allocN:0, asks:2 },
-  { id:'c21', name:'אסף מחשוב ותמיכה',         first:'אסף',   kind:'עוסק מורשה', ch:'whatsapp', missing:['invoices'],                allocN:0, asks:1 },
-  { id:'c22', name:'שירה גרפיקה',              first:'שירה',  kind:'עוסק זעיר',  ch:'email',    missing:[],                          allocN:0, asks:0 },
-  { id:'c23', name:'מוסך אחים דרעי',           first:'משה',   kind:'חברה',       ch:'whatsapp', missing:['invoices','bank','cash'],  allocN:0, asks:5 },
-  { id:'c24', name:'לירון קונדיטוריה',         first:'לירון', kind:'עוסק זעיר',  ch:'whatsapp', missing:['f101','cash'],             allocN:0, asks:1 }
+  { id:'c01', name:'מסגריית אלון ובניו',      first:'אלון',  kind:'עוסק מורשה', ch:'whatsapp', missing:['invoices','bank','alloc'], allocN:4, asks:3 , hand:'אורית' },
+  { id:'c02', name:'ברק הסעות בעמ',            first:'ברק',   kind:'חברה',       ch:'whatsapp', missing:['bank','alloc'],            allocN:2, asks:2 , hand:'אורית' },
+  { id:'c03', name:'קפה נעמי',                 first:'נעמי',  kind:'עוסק מורשה', ch:'whatsapp', missing:['cash','invoices'],         allocN:0, asks:2 , hand:'חן' },
+  { id:'c04', name:'דנה שיווק דיגיטלי',        first:'דנה',   kind:'עוסק מורשה', ch:'email',    missing:['invoices'],                allocN:0, asks:1 , hand:'פנינה' },
+  { id:'c05', name:'אלקטרה טק התקנות',         first:'יוסי',  kind:'חברה',       ch:'whatsapp', missing:['invoices','payroll'],      allocN:0, asks:2 , hand:'חן' },
+  { id:'c06', name:'סטודיו ליאת עיצוב',        first:'ליאת',  kind:'עוסק זעיר',  ch:'whatsapp', missing:['invoices','bank'],         allocN:0, asks:1 , hand:'פנינה' },
+  { id:'c07', name:'מרכז הצמיגים רמלה',        first:'עומר',  kind:'עוסק מורשה', ch:'whatsapp', missing:['cash'],                    allocN:0, asks:1 , hand:'חן' },
+  { id:'c08', name:'גל הנדסת מיזוג בעמ',       first:'גל',    kind:'חברה',       ch:'email',    missing:['alloc','withholding'],     allocN:3, asks:2 , hand:'אורית' },
+  { id:'c09', name:'אורלי טיפוח ויופי',        first:'אורלי', kind:'עוסק זעיר',  ch:'whatsapp', missing:['cash','invoices'],         allocN:0, asks:3 , hand:'חן' },
+  { id:'c10', name:'שחר לוגיסטיקה',            first:'שחר',   kind:'חברה',       ch:'email',    missing:['bank'],                    allocN:0, asks:1 , hand:'פנינה' },
+  { id:'c11', name:'פיצוחי השוק',              first:'רמי',   kind:'עוסק מורשה', ch:'whatsapp', missing:['cash','bank','invoices'],  allocN:0, asks:4 , hand:'אורית' },
+  { id:'c12', name:'נטע ייעוץ ארגוני',         first:'נטע',   kind:'עוסק זעיר',  ch:'email',    missing:[],                          allocN:0, asks:0 , hand:'יובל' },
+  { id:'c13', name:'אבי שיפוצים',              first:'אבי',   kind:'עוסק מורשה', ch:'whatsapp', missing:['invoices','alloc'],        allocN:1, asks:2 , hand:'אורית' },
+  { id:'c14', name:'מעדני תימן',               first:'סיגל',  kind:'חברה',       ch:'whatsapp', missing:['payroll','cash'],          allocN:0, asks:1 , hand:'יובל' },
+  { id:'c15', name:'טל אדריכלות',              first:'טל',    kind:'עוסק מורשה', ch:'email',    missing:['invoices'],                allocN:0, asks:1 , hand:'פנינה' },
+  { id:'c16', name:'רן מוצרי חשמל בעמ',        first:'רן',    kind:'חברה',       ch:'whatsapp', missing:['alloc'],                   allocN:6, asks:3 , hand:'אורית' },
+  { id:'c17', name:'מיכל קליניקה',             first:'מיכל',  kind:'עוסק זעיר',  ch:'whatsapp', missing:[],                          allocN:0, asks:0 , hand:'יובל' },
+  { id:'c18', name:'עידו צילום אירועים',       first:'עידו',  kind:'עוסק מורשה', ch:'whatsapp', missing:['invoices','bank'],         allocN:0, asks:2 , hand:'פנינה' },
+  { id:'c19', name:'ורד פרחים ומשלוחים',       first:'ורד',   kind:'עוסק מורשה', ch:'whatsapp', missing:['cash'],                    allocN:0, asks:1 , hand:'חן' },
+  { id:'c20', name:'קבוצת זהר נדלן בעמ',       first:'זהר',   kind:'חברה',       ch:'email',    missing:['bank','withholding'],      allocN:0, asks:2 , hand:'יובל' },
+  { id:'c21', name:'אסף מחשוב ותמיכה',         first:'אסף',   kind:'עוסק מורשה', ch:'whatsapp', missing:['invoices'],                allocN:0, asks:1 , hand:'פנינה' },
+  { id:'c22', name:'שירה גרפיקה',              first:'שירה',  kind:'עוסק זעיר',  ch:'email',    missing:[],                          allocN:0, asks:0 , hand:'פנינה' },
+  { id:'c23', name:'מוסך אחים דרעי',           first:'משה',   kind:'חברה',       ch:'whatsapp', missing:['invoices','bank','cash'],  allocN:0, asks:5 , hand:'אורית' },
+  { id:'c24', name:'לירון קונדיטוריה',         first:'לירון', kind:'עוסק זעיר',  ch:'whatsapp', missing:['f101','cash'],             allocN:0, asks:1 , hand:'חן' }
 ];
 
 /* The board in use: either SAMPLE, or the office's own imported list.
@@ -381,7 +411,8 @@ var FILES = SAMPLE;
    Everything here lives in this browser only. The office's own client list
    is part of it, which is why the page offers a button that erases it. */
 var LS_KEY = 'doc-chase.v1';
-var state = { status: {}, cost: {}, docs: {}, own: null, tab: 'board' };
+var state = { status: {}, cost: {}, docs: {}, own: null, tab: 'board',
+              view: '', away: {}, hand: {} };
 
 function loadState() {
   try {
@@ -393,13 +424,17 @@ function loadState() {
       if (o.cost && typeof o.cost === 'object') state.cost = o.cost;
       if (o.docs && typeof o.docs === 'object') state.docs = o.docs;
       if (o.own && o.own.rows && o.own.rows.length) state.own = o.own;
+      if (o.away && typeof o.away === 'object') state.away = o.away;
+      if (o.hand && typeof o.hand === 'object') state.hand = o.hand;
+      if (typeof o.view === 'string') state.view = o.view;
     }
   } catch (e) { /* private window, blocked storage, bad JSON — run without it */ }
 }
 function saveState() {
   try {
     window.localStorage.setItem(LS_KEY, JSON.stringify({
-      status: state.status, cost: state.cost, docs: state.docs, own: state.own
+      status: state.status, cost: state.cost, docs: state.docs, own: state.own,
+      away: state.away, hand: state.hand, view: state.view
     }));
   } catch (e) { /* never let a failed write break the page — a full quota must not
                    take the board down, and an imported list is re-pastable */ }
@@ -535,14 +570,65 @@ function toast(msg) {
   toastTimer = setTimeout(function () { t.hidden = true; }, 1800);
 }
 
+/* ================= who handles which file =================
+   A real office has people in it. Nights 1 and 2 were one flat board,
+   which is a small-office answer; the firm behind the live door is much
+   larger, and there the first question is not what is missing but whose
+   client this is and who may see it.
+   The handler is read off a column the office's own list already has. It
+   is never invented: a list that says nothing about people leaves the
+   board exactly as it was, one office view. */
+var NO_HAND = 'ללא מטפל/ת';
+function handOf(f) {
+  var h = state.hand[f.id];
+  if (h !== null && h !== undefined) return String(h).trim();
+  return String(f.hand || '').trim();
+}
+function groupOf(f) { return handOf(f) || NO_HAND; }
+function setHand(id, v) { state.hand[id] = v; saveState(); }
+function hasHandlers() {
+  for (var i = 0; i < FILES.length; i++) { if (handOf(FILES[i]) !== '') return true; }
+  return false;
+}
+function handlers() {
+  var seen = {}, out = [];
+  FILES.forEach(function (f) {
+    var h = groupOf(f);
+    if (!seen[h]) { seen[h] = 1; out.push(h); }
+  });
+  out.sort(function (a, b) {
+    if (a === NO_HAND) return 1;
+    if (b === NO_HAND) return -1;
+    return a.localeCompare(b, 'he');
+  });
+  return out;
+}
+function isAway(h) { return !!state.away[h]; }
+function toggleAway(h) {
+  if (state.away[h]) delete state.away[h]; else state.away[h] = true;
+  saveState();
+}
+/* The board, the chase and the counters work on the chosen view. The team
+   screen and the cost screen always work on the whole office. */
+function view() {
+  if (!state.view || !hasHandlers()) return FILES;
+  return FILES.filter(function (f) { return groupOf(f) === state.view; });
+}
+function setView(v) {
+  state.view = v;
+  saveState();
+  renderAll();
+}
+
 /* ================= board ================= */
 function renderClock() {
   var c = clockState();
-  var blocking = FILES.filter(isBlocking).length;
-  var docs = FILES.reduce(function (a, f) {
+  var inview = view();
+  var blocking = inview.filter(isBlocking).length;
+  var docs = inview.reduce(function (a, f) {
     return a + (statusOf(f) === 'in' ? 0 : missingOf(f).length);
   }, 0);
-  var unchecked = FILES.filter(function (f) { return statusOf(f) === 'new'; }).length;
+  var unchecked = inview.filter(function (f) { return statusOf(f) === 'new'; }).length;
   var cls = c.daysToGate <= 3 ? 'bad' : c.daysToGate <= 7 ? 'warn' : 'ok';
   el('clock').innerHTML =
     '<div class="box ' + cls + '"><span class="big">' + n(c.daysToGate) + '</span>' +
@@ -563,6 +649,58 @@ function renderClock() {
     'היעד שלנו למסמכים הוא ' + n(ddmm(c.ourCutoff)) + ' &mdash; זה כלל של המשרד, לא של החוק.</p>';
 }
 
+function renderViewBar() {
+  var wrap = el('viewbar');
+  if (!hasHandlers()) { wrap.hidden = true; wrap.innerHTML = ''; return; }
+  var hs = handlers();
+  /* A view whose person is no longer on the list goes back to the office. */
+  if (state.view && hs.indexOf(state.view) === -1) { state.view = ''; saveState(); }
+  var count = function (h) {
+    return FILES.filter(function (f) { return groupOf(f) === h; }).length;
+  };
+  var opts = ['<option value=""' + (state.view ? '' : ' selected') + '>' +
+              esc('כל המשרד') + ' (' + FILES.length + ')</option>']
+    .concat(hs.map(function (h) {
+      return '<option value="' + esc(h) + '"' + (state.view === h ? ' selected' : '') +
+        '>' + esc(h) + ' (' + count(h) + ')' + (isAway(h) ? ' · ' + esc('לא כאן היום') : '') +
+        '</option>';
+    })).join('');
+  wrap.hidden = false;
+  wrap.innerHTML =
+    '<p class="vlbl">' + (state.view
+      ? 'התיקים של ' + esc(state.view) + ' בלבד. הלוח, המרדף והמונים למעלה מראים רק אותם.'
+      : 'הלוח של כל המשרד. בחרו אדם כדי לראות רק את התיקים שלו.') + '</p>' +
+    '<select id="viewpick" aria-label="' + esc('איזה תיקים להראות') + '">' + opts + '</select>';
+}
+
+/* Someone is away and nobody is chasing their files. This is the case a
+   single flat board cannot even state. */
+function renderAwayNote() {
+  var box = el('awaynote');
+  box.innerHTML = '';
+  if (!hasHandlers()) return;
+  var off = handlers().filter(isAway);
+  if (!off.length) return;
+  if (state.view) {
+    if (isAway(state.view)) {
+      box.innerHTML = '<div class="warnbox"><b>' + esc(state.view) +
+        ' מסומן/ת כלא כאן היום.</b> התיקים למטה שלה, ואף אחד אחר לא רודף אחריהם ' +
+        'הבוקר. להעביר תיק: פתחו אותו ושנו את מי שמטפל.</div>';
+    }
+    return;
+  }
+  var orphan = FILES.filter(function (f) {
+    return off.indexOf(groupOf(f)) !== -1 && missingOf(f).length && statusOf(f) !== 'in';
+  });
+  if (!orphan.length) return;
+  var blocking = orphan.filter(isBlocking).length;
+  box.innerHTML = '<div class="' + (blocking ? 'bad' : 'warnbox') + '">' +
+    '<b>' + n(orphan.length) + ' תיקים אצל מי שלא כאן היום' +
+    (blocking ? ', ו-' + n(blocking) + ' מהם חוסמים את הדיווח' : '') + '.</b>' +
+    '<p class="note" style="margin:6px 0 0">לא כאן היום: ' + esc(off.join(', ')) +
+    '. פתחו תיק ושנו את מי שמטפל כדי להעביר אותו למישהו שנמצא.</p></div>';
+}
+
 function renderRows() {
   var c = clockState();
   /* blocking first, then whoever owes something, then the files nobody has
@@ -574,7 +712,7 @@ function renderRows() {
     if (st === 'new') return 2;
     return 1;
   };
-  var sorted = FILES.slice().sort(function (a, b) {
+  var sorted = view().slice().sort(function (a, b) {
     var ra = rank(a), rb = rank(b);
     if (ra !== rb) return ra - rb;
     if (b.asks !== a.asks) return b.asks - a.asks;
@@ -590,11 +728,16 @@ function renderRows() {
     else if (isBlocking(f)) pill = '<span class="pill block">חוסם דיווח</span>';
     else pill = '<span class="pill">לא חוסם</span>';
     var asksTxt = f.asks ? 'ביקשנו ' + n(f.asks) + ' פעמים' : 'עוד לא ביקשנו';
+    /* The handler's name is on the row only in the office view: a
+       bookkeeper looking at her own list does not need her own name on
+       every line, and in front of a client it is one name less on screen. */
+    var handTxt = (hasHandlers() && !state.view)
+      ? esc(groupOf(f)) + (isAway(groupOf(f)) ? ' (לא כאן היום)' : '') + ' · ' : '';
     return '<li data-id="' + f.id + '" class="' + (st === 'in' ? 'done' : '') + '" tabindex="0" role="button">' +
       '<div class="rowtop"><span class="who">' + esc(f.name) + '</span>' + pill + '</div>' +
       '<div class="missing">' + (missingOf(f).length ? missingHTML(f)
         : (st === 'new' ? 'עוד לא בדקנו מה חסר בתיק הזה' : 'אין חוב מסמכים')) + '</div>' +
-      '<div class="meta">' + esc(f.kind) + ' · ' + esc(chName(f.ch)) + ' · ' + asksTxt +
+      '<div class="meta">' + handTxt + esc(f.kind) + ' · ' + esc(chName(f.ch)) + ' · ' + asksTxt +
       (missingOf(f).length ? ' · שלב ' + n(step) : '') + '</div></li>';
   }).join('');
   el('rows').innerHTML = html;
@@ -634,6 +777,24 @@ function drawFile() {
     '<p class="sub">' + esc(f.kind) + ' · ' + esc(chName(f.ch)) + ' · ' +
     (missingOf(f).length ? 'חסר: ' + missingHTML(f)
       : (st === 'new' ? 'עוד לא נבדק' : 'אין חוב מסמכים')) + '</p>';
+  /* Handing a file to someone else is the case a flat board cannot hold.
+     Only offered when the office's list said who handles what. */
+  var handBlock = '';
+  if (hasHandlers()) {
+    var cur = groupOf(f);
+    /* "nobody yet" is always on the list, even when every file currently
+       has someone: a file coming back off a person has to land somewhere,
+       and that somewhere is not a guess. */
+    var hs = handlers();
+    if (hs.indexOf(NO_HAND) === -1) hs = hs.concat([NO_HAND]);
+    var hopts = hs.map(function (h) {
+      return '<option value="' + esc(h) + '"' + (cur === h ? ' selected' : '') + '>' +
+        esc(h) + (h !== NO_HAND && isAway(h) ? ' · ' + esc('לא כאן היום') : '') + '</option>';
+    }).join('');
+    handBlock = '<label class="fld"><span>מי מטפל/ת בתיק</span>' +
+      '<select id="handpick" aria-label="' + esc('מי מטפל בתיק') + '">' + hopts +
+      '</select></label>';
+  }
   var closed = !missingOf(f).length || st === 'in';
   var body = !closed
     ? '<div class="step">' + steps + '</div>' +
@@ -651,7 +812,7 @@ function drawFile() {
       (missingOf(f).length
         ? '<div class="btnrow"><button class="btn ghost" id="reopenbtn" type="button">פתח מחדש</button></div>'
         : '');
-  el('panel').innerHTML = head + ticks(f) + body +
+  el('panel').innerHTML = head + handBlock + ticks(f) + body +
     '<div class="btnrow"><button class="btn ghost" id="closebtn" type="button">סגור</button></div>';
 }
 
@@ -672,7 +833,7 @@ function ticks(f) {
 /* ================= chase ================= */
 function renderChase() {
   var c = clockState();
-  var open = FILES.filter(function (f) {
+  var open = view().filter(function (f) {
     return missingOf(f).length && statusOf(f) !== 'in';
   }).sort(function (a, b) {
     var ba = isBlocking(a) ? 0 : 1, bb = isBlocking(b) ? 0 : 1;
@@ -768,6 +929,10 @@ var ASK_PARTNER = [
 ];
 
 var NOT_PROVEN = [
+  ['החלוקה בין אנשים היא תצוגה, לא הרשאה.',
+   'מסך "הצוות" מראה מי נושא מה, ואפשר לראות לוח של אדם אחד &mdash; אבל כל ' +
+   'מי שמחזיק את המכשיר חוזר ל"כל המשרד" בלחיצה. הפרדה אמיתית בין מנהלות ' +
+   'חשבונות היא שרת, חשבונות וכניסה. במשרד גדול זאת לא הערה קטנה, זה המוצר.'],
   ['העמוד הזה לא מוכיח שיש כאן כאב ששווה כסף.',
    'כל הכיוון יושב על משפט אחד משיחה אחת. אף בעל משרד לא נשאל עדיין.'],
   ['המספרים בלוח הם דוגמה שהומצאה.',
@@ -800,6 +965,128 @@ function renderAsk() {
   el('notproven').innerHTML = qa(NOT_PROVEN);
 }
 
+/* ================= the team screen =================
+   The owner's view, never a client's: how the month's pile is spread over
+   the people who carry it. Everything here counts the whole office, not
+   the chosen view. */
+function teamLoad() {
+  return handlers().map(function (h) {
+    var fs = FILES.filter(function (f) { return groupOf(f) === h; });
+    return {
+      name: h,
+      files: fs.length,
+      blocking: fs.filter(isBlocking).length,
+      docs: fs.reduce(function (a, f) {
+        return a + (statusOf(f) === 'in' ? 0 : missingOf(f).length);
+      }, 0),
+      unchecked: fs.filter(function (f) { return statusOf(f) === 'new'; }).length,
+      asks: fs.reduce(function (a, f) { return a + (f.asks || 0); }, 0)
+    };
+  }).sort(function (a, b) {
+    if (b.blocking !== a.blocking) return b.blocking - a.blocking;
+    if (b.docs !== a.docs) return b.docs - a.docs;
+    return b.files - a.files;
+  });
+}
+
+function renderTeam() {
+  var out = el('teamout');
+  if (!hasHandlers()) {
+    out.innerHTML =
+      '<div class="warnbox"><b>הרשימה לא אומרת מי מטפל בכל תיק.</b>' +
+      '<p class="note" style="margin:6px 0 0">אז אין כאן חלוקה. העמוד לא ממציא ' +
+      'אנשים ולא מפזר לקוחות בין מטפלים שלא קיימים &mdash; הלוח נשאר לוח אחד של ' +
+      'כל המשרד, בדיוק כמו קודם. כדי לקבל את המסך הזה: הוסיפו לרשימה עמודה עם ' +
+      'מנהל/ת החשבון של כל תיק, וסמנו אותה במסך &rdquo;הרשימה שלכם&ldquo;.</p></div>';
+    renderTeamLimits(false);
+    return;
+  }
+  var rows = teamLoad();
+  var total = FILES.length;
+  var tBlock = rows.reduce(function (a, r) { return a + r.blocking; }, 0);
+  var tDocs = rows.reduce(function (a, r) { return a + r.docs; }, 0);
+  var tUnch = rows.reduce(function (a, r) { return a + r.unchecked; }, 0);
+  var people = rows.filter(function (r) { return r.name !== NO_HAND; }).length;
+
+  var body = rows.map(function (r) {
+    var off = r.name !== NO_HAND && isAway(r.name);
+    var btn = r.name === NO_HAND
+      ? '<span class="note" style="margin:0">&mdash;</span>'
+      : '<button class="awaybtn" type="button" data-away="' + esc(r.name) + '" aria-pressed="' +
+        (off ? 'true' : 'false') + '">' + (off ? 'לא כאן' : 'כאן') + '</button>';
+    return '<tr' + (off ? ' class="off"' : '') + '>' +
+      '<td>' + esc(r.name) + '</td>' +
+      '<td class="n">' + r.files + '</td>' +
+      '<td class="n">' + r.blocking + '</td>' +
+      '<td class="n">' + r.docs + '</td>' +
+      '<td>' + btn + '</td></tr>';
+  }).join('');
+
+  /* Where the filing risk sits. Two percentages side by side, because one
+     alone reads like a finding when it is only arithmetic: whoever holds
+     the most files will hold the most blocked ones. The page prints both
+     and says which case this is, rather than implying a problem. */
+  var line = '';
+  if (tBlock > 0 && people > 1 && total > 0) {
+    var top = rows[0];
+    var shareB = Math.round(top.blocking / tBlock * 100);
+    var shareF = Math.round(top.files / total * 100);
+    var lopsided = shareB >= shareF + 12;
+    line = '<p style="margin:10px 0 0"><b>' + esc(top.name) + '</b> מחזיק/ה ' +
+      n(top.blocking) + ' מתוך ' + n(tBlock) + ' התיקים שחוסמים את הדיווח (' +
+      n(shareB + '%') + '), ו-' + n(top.files) + ' מתוך ' + n(total) +
+      ' התיקים (' + n(shareF + '%') + ').</p>' +
+      '<p class="note">' + (lopsided
+        ? 'החלק שלה בתיקים החוסמים גדול מהחלק שלה בתיקים. זה המקום להסתכל עליו ' +
+          'קודם &mdash; או עומס, או סוג תיקים אחר.'
+        : 'שתי האחוזים קרובים, כלומר העומס מתחלק פחות או יותר לפי מספר התיקים. ' +
+          'אין כאן אדם אחד שנושא יותר מחלקו.') + '</p>';
+  } else if (tBlock === 0) {
+    line = '<p class="note">אף תיק לא חוסם דיווח כרגע, בכל המשרד.</p>';
+  }
+
+  var guess = tUnch >= total
+    ? '<p class="note">הרשימה הזאת לא אומרת מה חסר באף תיק, אז העמודות ' +
+      '&rdquo;חוסמים דיווח&ldquo; ו&rdquo;מסמכים חסרים&ldquo; הן אפס עד שמסמנים בלוח. ' +
+      'מה שנכון כאן עכשיו זה חלוקת התיקים, לא העומס.</p>'
+    : '';
+
+  out.innerHTML =
+    '<div class="card"><table>' +
+      '<thead><tr><th>מי</th><th>תיקים</th><th>חוסמים דיווח</th>' +
+      '<th>מסמכים חסרים</th><th>היום</th></tr></thead>' +
+      '<tbody>' + body + '</tbody>' +
+      '<tfoot><tr><th>כל המשרד</th><td class="n">' + total + '</td>' +
+      '<td class="n">' + tBlock + '</td><td class="n">' + tDocs + '</td><td></td></tr></tfoot>' +
+    '</table>' + line + guess + '</div>';
+  renderTeamLimits(true);
+}
+
+function renderTeamLimits(live) {
+  var items = [
+    ['זה מסך, לא הרשאה.',
+     'הסינון כאן הוא תצוגה בדפדפן. מי שמחזיק את המכשיר יכול לחזור ל"כל המשרד" ' +
+     'בלחיצה אחת, ולראות את כל הלקוחות. הפרדה אמיתית בין אנשים דורשת שרת, ' +
+     'חשבונות וכניסה עם סיסמה — זה מוצר אחר, והוא מתחיל בשאלה מי מרשה לנתונים ' +
+     'לצאת מהמשרד בכלל.'],
+    ['העמוד לא יודע מי אמור לטפל בתיק.',
+     'הוא קורא רק את העמודה שהרשימה הביאה. תיק שהעמודה שלו ריקה נרשם ' +
+     'כ"ללא מטפל/ת" ולא מוצמד למישהו בניחוש.'],
+    ['"לא כאן היום" הוא סימון שלכם.',
+     'אין כאן יומן, אין חיבור למשאבי אנוש ואין ימי חופשה. מישהו מסמן, והלוח ' +
+     'מראה את התיקים שנשארו בלי מי שירדוף אחריהם הבוקר.'],
+    ['העברת תיק לא מודיעה לאף אחד.',
+     'שינוי המטפל זז בלוח במכשיר הזה ונגמר שם. אף הודעה לא יוצאת, וגם לא ' +
+     'נשמר מי העביר ומתי. בהעברת תיק אמיתית במשרד גדול צריך את שני אלה.']
+  ];
+  if (!live) {
+    items = [items[1], items[0]];
+  }
+  el('teamlimits').innerHTML = items.map(function (p) {
+    return '<div class="q"><b>' + esc(p[0]) + '</b><span class="note">' + esc(p[1]) + '</span></div>';
+  }).join('');
+}
+
 /* ================= the office's own list =================
    A real office has its client list in its accounting software or in an
    Excel sheet. This page cannot read that software, and it never asks the
@@ -814,6 +1101,7 @@ var ROLES = [
   ['phone',   'טלפון'],
   ['email',   'מייל'],
   ['kind',    'סוג תיק'],
+  ['hand',    'מנהל/ת החשבון בתיק'],
   ['miss',    'מה חסר'],
   ['alloc',   'חשבוניות בלי מספר הקצאה (מספר)']
 ];
@@ -828,6 +1116,10 @@ var HEADER_HINTS = [
   ['phone',   ['טלפון נייד', 'נייד', 'טלפון', 'טל', 'פלאפון', 'phone', 'mobile', 'cell', 'tel']],
   ['email',   ['דואר אלקטרוני', 'דואל', 'אימייל', 'מייל', 'email', 'mail', 'e-mail']],
   ['kind',    ['סוג תיק', 'סוג עוסק', 'סוג לקוח', 'סוג', 'type', 'kind']],
+  ['hand',    ['מנהלת חשבונות', 'מנהל חשבונות', 'מנהל החשבון', 'מנהלת החשבון',
+               'מטפל', 'מטפלת', 'אחראי', 'אחראית', 'רואה חשבון מטפל', 'רו ח מטפל',
+               'עובד מטפל', 'שייך ל', 'צוות', 'handler', 'assigned', 'owner',
+               'accountant', 'team']],
   ['miss',    ['מסמכים חסרים', 'חוב מסמכים', 'חסרים', 'חסר', 'missing', 'docs']],
   ['alloc',   ['מספר הקצאה', 'בלי הקצאה', 'הקצאה', 'alloc']]
 ];
@@ -998,7 +1290,7 @@ function buildRows(p) {
   var body = p.hasHeader ? p.rows.slice(1) : p.rows;
   var cut = 0;
   if (body.length > ROW_CAP) { cut = body.length - ROW_CAP; body = body.slice(0, ROW_CAP); }
-  var out = [], skipped = 0, withMiss = 0;
+  var out = [], skipped = 0, withMiss = 0, withHand = 0;
   body.forEach(function (cells, i) {
     var get = function (role) {
       for (var j = 0; j < p.map.length; j++) {
@@ -1013,6 +1305,7 @@ function buildRows(p) {
     if (!isFinite(aN) || aN < 0) aN = 0;
     if (aN > 0 && miss.indexOf('alloc') === -1) miss.push('alloc');
     if (miss.length) withMiss++;
+    if (get('hand')) withHand++;
     var email = get('email'), phone = get('phone');
     out.push({
       id: 'o' + (i + 1),
@@ -1024,22 +1317,24 @@ function buildRows(p) {
       allocN: aN,
       asks: 0,
       own: true,
+      hand: get('hand'),
       unchecked: !saysDocs
     });
   });
-  return { rows: out, skipped: skipped, cut: cut, withMiss: withMiss };
+  return { rows: out, skipped: skipped, cut: cut, withMiss: withMiss, withHand: withHand };
 }
 
 /* Statuses and ticks are keyed by file id. A new import reuses o1, o2 …,
    so last import's marks must go, or they land on the wrong client. */
 function dropOwnMarks() {
-  [state.status, state.docs].forEach(function (o) {
+  [state.status, state.docs, state.hand].forEach(function (o) {
     Object.keys(o).forEach(function (k) { if (k.charAt(0) === 'o') delete o[k]; });
   });
 }
 
 function useOwn(rows) {
   dropOwnMarks();
+  state.view = '';
   state.own = { rows: rows, at: ddmm(new Date()) };
   FILES = rows;
   /* The cost screen stops guessing 220 the moment a real count exists —
@@ -1056,6 +1351,7 @@ var SAMPLE_FILE_COUNT = 220;
 function useSample() {
   FILES = SAMPLE;
   state.own = null;
+  state.view = '';
   if (state.cost.fromList) {
     state.cost.files = SAMPLE_FILE_COUNT;
     delete state.cost.fromList;
@@ -1125,8 +1421,12 @@ function renderMap() {
         (preview.skipped ? 'שורות בלי שם שלא נקראו: ' + n(preview.skipped) + '. ' : '') +
         (preview.cut ? 'מעל ' + n(ROW_CAP) + ' שורות &mdash; נקראו הראשונות, ' +
           n(preview.cut) + ' לא נכנסו. ' : '') +
-        (preview.withMiss ? 'תיקים שהרשימה אומרת מה חסר בהם: ' + n(preview.withMiss) + '.'
-          : 'הרשימה לא אומרת מה חסר בכל תיק. מסמנים את זה בלוח, לקוח-לקוח.') +
+        (preview.withMiss ? 'תיקים שהרשימה אומרת מה חסר בהם: ' + n(preview.withMiss) + '. '
+          : 'הרשימה לא אומרת מה חסר בכל תיק. מסמנים את זה בלוח, לקוח-לקוח. ') +
+        (preview.withHand
+          ? 'תיקים עם מנהל/ת חשבון: ' + n(preview.withHand) +
+            ' &mdash; מסך "הצוות" ייפתח איתם.'
+          : 'אין עמודה עם מנהל/ת החשבון, אז הלוח יישאר לוח אחד של כל המשרד.') +
       '</p>' +
     '</div>';
 }
@@ -1151,6 +1451,15 @@ function renderMine() {
     ['אילו חשבוניות הגיעו בלי מספר הקצאה — גם לא.',
      'זה נמצא בתוכנת ההנהלת חשבונות, לא ברשימה. עד שיש חיבור אמיתי, המספר מוקלד ' +
      'או שהעמוד לא כותב מספר בכלל. הוא לא ממציא אותו.'],
+    ['קובץ מבנה אחיד לא יעזור כאן.',
+     'הוא הספרים של עסק אחד לתקופה אחת, עם מספר עוסק אחד בכותרת ובכל שורה. ' +
+     'משרד מוציא אחד כזה לכל לקוח בנפרד, אז אין בו רשימת לקוחות של משרד. ' +
+     'מה הוא כן יכול לתת על לקוח בודד זאת שאלה אחרת, ומספר ההקצאה חדש בהרבה ' +
+     'מגרסה 1.31 של המבנה, אז אין להניח שהוא נמצא שם בכלל.'],
+    ['מי מטפל בכל תיק — רק אם יש עמודה כזאת.',
+     'סמנו עמודה כ"מנהל/ת החשבון בתיק" ומסך "הצוות" נפתח: כמה תיקים על כל ' +
+     'אדם, וכמה מהם חוסמים דיווח. בלי העמודה הזאת הלוח נשאר לוח אחד, והעמוד ' +
+     'לא ממציא חלוקה.'],
     ['העמוד לא קורא את התוכנה שלכם.',
      'אין כאן חיבור לריווחית, לחשבשבת או לכל מערכת אחרת. יש הדבקה וקובץ. חיבור ' +
      'אמיתי הוא עבודה אחרת לגמרי, והוא מתחיל בשאלה מי מרשה אותו.']
@@ -1196,14 +1505,23 @@ function readFile(file) {
   } catch (e) { toast('לא הצלחתי לקרוא את הקובץ'); }
 }
 /* The uniform format (מבנה אחיד / OPENFORMAT): BKMVDATA.TXT, fixed-width
-   records, where B110 is an account — a customer among them. Every package
-   registered with the Tax Authority must be able to produce it, so it is the
-   one file any office can hand over whatever software it runs.
-   It is NOT parsed here. A fixed-width record is only readable with the
-   field positions from the Tax Authority's own specification, and those were
-   not verified first-hand tonight. Reading it on a guess would put the wrong
-   client name next to the wrong number, so the page says what it is holding
-   and stops. */
+   records. Night 2 called this "the best way to bring in a real list" and
+   put reading it on the roadmap. Night 3 checked that, and it was wrong.
+   The format is scoped to ONE business: the INI.TXT header record A000
+   carries a single מספר עוסק מורשה, the opening record A100 repeats it, and
+   every data record (B100, B110, C100, D110, D120, M100) carries that same
+   dealer number again in third position. B110 is an accounts record, so the
+   customers in it are that one business's customers, with their own VAT IDs
+   — not an accounting office's client files. An office keeping 250 sets of
+   books produces 250 separate exports, one per client.
+   So this file could never have been the source of the office's client
+   list, whatever we read it with. It stays unparsed, and the page now says
+   the true reason instead of the old one.
+   Evidence, and its weight: three independent third-party transcriptions of
+   instructions 1.31 agree on those header fields, and a bookkeeping tool
+   built for offices states the export runs separately per customer. The Tax
+   Authority's own document was not read — gov.il does not resolve from the
+   machine that builds this page. Good second-hand evidence, not the spec. */
 function looksUniform(text) {
   var lines = String(text).split(/\r\n|\r|\n/).filter(function (l) { return l.trim() !== ''; });
   if (lines.length < 2) return false;
@@ -1216,12 +1534,22 @@ function looksUniform(text) {
 function showUniformNote() {
   pending = null;
   el('mapwrap').innerHTML =
-    '<div class="bad"><b>זה נראה כמו קובץ מבנה אחיד (<span class="num">BKMVDATA</span>).</b>' +
-    '<p class="note" style="margin:6px 0 0">זה הקובץ שכל תוכנה רשומה אצל רשות המסים ' +
-    'יודעת להוציא, ולכן הוא הדרך הכי טובה להכניס רשימה אמיתית &mdash; אבל העמוד ' +
-    'לא קורא אותו הערב. השדות שם יושבים במקומות קבועים בשורה, ואת המקומות האלה צריך ' +
-    'לקרוא מהמפרט של רשות המסים ולא לנחש. ניחוש כאן מדביק שם של לקוח אחד למספר ' +
-    'של אחר. עד אז: הוציאו רשימת לקוחות לאקסל והדביקו אותה כאן.</p></div>';
+    '<div class="bad"><b>זה קובץ מבנה אחיד (<span class="num">BKMVDATA</span>), והוא לא ' +
+    'הרשימה שחיפשתם.</b>' +
+    '<p class="note" style="margin:6px 0 0">הקובץ הזה הוא הספרים של <b>עסק אחד</b> ' +
+    'לתקופה אחת. בכותרת שלו יושב מספר עוסק אחד, וכל שורה בפנים חוזרת על אותו מספר. ' +
+    'משרד שמנהל ' + n('250') + ' תיקים מוציא ' + n('250') + ' קבצים כאלה, אחד לכל ' +
+    'לקוח &mdash; אז אין בו רשימת לקוחות של משרד, ולא היה בו אף פעם.</p>' +
+    '<p class="note" style="margin:6px 0 0">בליל ' + n('2') + ' כתוב כאן שזאת הדרך ' +
+    'הטובה להכניס רשימה. זה היה לא נכון, וזה תוקן הלילה.</p>' +
+    '<p class="note" style="margin:6px 0 0">מה שעובד: הוציאו מהתוכנה דוח לקוחות ' +
+    'לאקסל, והדביקו אותו למעלה. אם יש בו עמודה של מנהל/ת החשבון &mdash; סמנו גם ' +
+    'אותה, ומסך &rdquo;הצוות&ldquo; נפתח.</p>' +
+    '<p class="note" style="margin:6px 0 0"><b>איך זה נבדק.</b> שלושה תמלולים ' +
+    'עצמאיים של הוראות ' + n('1.31') + ' מסכימים על שדות הכותרת, ותוכנה שמשרדים ' +
+    'עובדים בה כותבת שהייצוא נעשה לקוח-לקוח. את המסמך של רשות המסים עצמו לא קראנו ' +
+    '&mdash; האתר שלה לא נפתח מהמכונה שבונה את העמוד. זאת עדות טובה ממקור שני, ' +
+    'לא המפרט.</p></div>';
 }
 
 function takePaste() {
@@ -1233,7 +1561,7 @@ function takePaste() {
 }
 
 /* ================= tabs ================= */
-var TABS = ['board', 'chase', 'mine', 'cost', 'ask'];
+var TABS = ['board', 'chase', 'team', 'mine', 'cost', 'ask'];
 function showTab(name) {
   TABS.forEach(function (t) {
     var btn = el('tab-' + t), sec = el('s-' + t);
@@ -1243,6 +1571,7 @@ function showTab(name) {
   });
   state.tab = name;
   if (name === 'chase') renderChase();
+  if (name === 'team') renderTeam();
   if (name === 'cost') renderCost();
   if (name === 'mine') renderMine();
 }
@@ -1303,9 +1632,12 @@ function renderSrcBar() {
 function renderAll() {
   renderLead();
   renderSrcBar();
+  renderViewBar();
+  renderAwayNote();
   renderClock();
   renderRows();
   if (state.tab === 'chase') renderChase();
+  if (state.tab === 'team') renderTeam();
   if (state.tab === 'cost') renderCost();
   if (state.tab === 'mine') renderMine();
 }
@@ -1314,8 +1646,8 @@ function renderAll() {
 function renderFooter() {
   var c = clockState();
   el('foot').innerHTML =
-    'doc-chase · ליל ' + n('2') + ' מתוך ' + n('5') + ' · נבנה בלילות של ' +
-    n('08') + '&ndash;' + n('09.12.2026') + '.<br>' +
+    'doc-chase · ליל ' + n('3') + ' מתוך ' + n('5') + ' · נבנה בלילות של ' +
+    n('08') + '&ndash;' + n('10.12.2026') + '.<br>' +
     'דוגמה בלבד עד שמדביקים רשימה אמיתית. אין כאן לקוחות אמיתיים, אין מחיר, ' +
     'ואין בקשת רשת אחת. היום לפי השעון של הדפדפן: ' + n(ddmm(c.today)) + '.';
 }
@@ -1327,11 +1659,14 @@ function boot() {
   if (state.own && state.own.rows && state.own.rows.length) FILES = state.own.rows;
   renderLead();
   renderSrcBar();
+  renderViewBar();
+  renderAwayNote();
   renderClock();
   renderRows();
   renderAsk();
   renderPriv();
   renderMine();
+  renderTeam();
   renderFooter();
   showTab('board');
 
@@ -1390,6 +1725,22 @@ function boot() {
     if (e.target.id === 'tosample') { useSample(); toast('חזרנו לדוגמה'); }
   });
 
+  /* ---- who handles which file ---- */
+  el('viewbar').addEventListener('change', function (e) {
+    if (e.target.id !== 'viewpick') return;
+    setView(e.target.value);
+  });
+  el('teamout').addEventListener('click', function (e) {
+    var who = e.target.getAttribute && e.target.getAttribute('data-away');
+    if (!who) return;
+    toggleAway(who);
+    renderTeam();
+    renderViewBar();
+    renderAwayNote();
+    renderRows();
+    toast(isAway(who) ? who + ' — לא כאן היום' : who + ' — כאן');
+  });
+
   el('rows').addEventListener('click', function (e) {
     var li = e.target.closest('li[data-id]');
     if (li) openFile(li.getAttribute('data-id'));
@@ -1400,6 +1751,18 @@ function boot() {
     if (li) { e.preventDefault(); openFile(li.getAttribute('data-id')); }
   });
 
+  el('panel').addEventListener('change', function (e) {
+    if (e.target.id !== 'handpick' || !openId) return;
+    var v = e.target.value;
+    setHand(openId, v === NO_HAND ? '' : v);
+    drawFile();
+    renderViewBar();
+    renderAwayNote();
+    renderClock();
+    renderRows();
+    if (state.tab === 'team') renderTeam();
+    toast(v === NO_HAND ? 'התיק עבר ל"ללא מטפל/ת"' : 'התיק עבר ל' + v);
+  });
   el('panel').addEventListener('click', function (e) {
     var t = e.target;
     if (t.id === 'closebtn') return closeFile();

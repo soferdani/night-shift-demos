@@ -10,7 +10,7 @@ This is that chase, running on a phone.
 Nothing to install. One file, no network request of any kind, no server, no
 database, no account. The data is invented — there are no real clients in it.
 
-**Run the checks:** `node tests.mjs` from this folder — 1,375 browser checks at
+**Run the checks:** `node tests.mjs` from this folder — 1,596 browser checks at
 phone and desktop width, light and dark, on four different dates, zero console
 errors, zero network requests. Needs Playwright and Chromium already on the
 machine; this file installs nothing.
@@ -21,6 +21,7 @@ machine; this file installs nothing.
 |---|---|
 | הלוח | Who owes what, today. Sorted by who blocks the filing, not alphabetically. The clock counts days to the real deadline. |
 | המרדף | The message that goes out this morning, per client, written for exactly what that client is missing, in the channel he answers in. Copy and send. |
+| הצוות | Who carries what. One row per bookkeeper: files, how many of them block the filing, how many documents are owed. Mark someone away and the board says which files are left with nobody chasing them. |
 | המספר | What the chase costs the office. The office types its own numbers; nothing is assumed for it. |
 | הרשימה שלכם | The office's own client list, pasted or read from a local file. The board, the chase and the cost screen then run on real client files instead of invented ones. |
 | לפני שמראים | The questions to ask before believing any of this, and a list of what the page does not prove. |
@@ -78,6 +79,72 @@ be read from the Tax Authority's own specification. Those were not verified
 first-hand here, and guessing them would put one client's name next to
 another client's number. That is the next night's work, spec first.
 
+## The office has people in it (night 3)
+
+Nights 1 and 2 were one flat board. That is a small-office answer, and the
+office this was built against is not small.
+
+So the handler comes off the office's own list — one more column, marked
+`מנהל/ת החשבון בתיק` in the import screen. Then:
+
+- **A view per person.** The board, the morning drafts and the counters at the
+  top narrow to one bookkeeper's files. In her own view her name leaves every
+  row; in front of a client that is one name less on screen.
+- **Who carries what.** One table, whole office: files, blocked files, document
+  debt. It prints two percentages next to each other — a person's share of the
+  blocked files and their share of all files — because one alone reads like a
+  finding when it is usually just arithmetic. When they are close the page says
+  so, instead of implying a problem.
+- **Someone is away.** Mark it, and the board says how many files are left with
+  nobody chasing them this morning, and how many of those block the filing.
+  This is the case a single flat board cannot even state.
+- **Handing a file over.** One dropdown in the file's drawer. A file can also be
+  left with nobody — that state has a name, `ללא מטפל/ת`, and is never filled in
+  by guess.
+
+Four refusals, each printed on the screen itself:
+
+1. **A view filter is not a permission.** Whoever holds the phone taps back to
+   "the whole office" and sees every client. Real separation between bookkeepers
+   means a server, accounts and a login — a different product, which starts with
+   the question of who permits the data to leave the office at all.
+2. **A list with no handler column gets no invented one.** The board stays one
+   board and the team screen says why it is empty.
+3. **"Away today" is a mark someone makes.** There is no calendar, no HR system,
+   no leave days.
+4. **Handing a file over tells nobody**, and does not record who moved it or
+   when. A real handover in a large firm needs both.
+
+## מבנה אחיד: night 2 was wrong about it
+
+Night 2 called `BKMVDATA.TXT` "the best way to bring a real list in" and put
+reading it on the roadmap. Night 3 checked that claim, and it does not hold.
+
+The uniform format is scoped to **one business**. The `INI.TXT` header record
+`A000` carries a single `מספר עוסק מורשה`; the opening record `A100` repeats it;
+and every data record — `B100`, `B110`, `C100`, `D110`, `D120`, `M100` — carries
+that same dealer number again in third position. `B110` is an accounts record,
+so the customers in it are that one business's customers, with their own VAT
+IDs. They are not an accounting office's client files.
+
+An office keeping 250 sets of books produces 250 separate exports, one per
+client. So this file could never have been the source of the office's client
+list, whatever we read it with. The page now says that, in place of the old
+reason.
+
+**How well this is known.** Three independent third-party transcriptions of
+instructions 1.31 agree on those header fields, two independent implementations
+are single-business by construction, and a bookkeeping tool built for accounting
+offices states that the export runs separately per customer. The Tax Authority's
+own document was *not* read: `gov.il` does not resolve from the container that
+builds this page, on the twelfth night running. That is good second-hand
+evidence, not the specification, and the page says so on screen.
+
+One open question, deliberately not answered: what the format could give for a
+*single* client is a different question, and the allocation number is much newer
+than version 1.31 of the format, so there is no reason to assume it appears in
+there at all.
+
 ## The clock the office runs on
 
 Verified 2026-12-08 against the Tax Authority's published 2026 dates:
@@ -108,6 +175,10 @@ Written down because it is easy to forget once something looks finished:
    real money.
 4. **The automation share is an assumption.** Whoever ignores three messages
    becomes a phone call by a human. No measurement says how often that happens.
+5. **The split between people is a view, not a permission.** The team screen
+   shows who carries what and the board can be narrowed to one person, but
+   anyone holding the device taps back to the whole office. In a large firm that
+   is not a footnote — it is the product.
 
 The last screen in the page says all of this to whoever is holding the phone,
 not only to whoever reads this file.
@@ -125,21 +196,36 @@ not only to whoever reads this file.
 Each number above was checked on 2026-12-08. Anything in the page that is not in
 this list is either invented sample data or marked on screen as an estimate.
 
+Uniform-format record layout (night 3, **second-hand — the Tax Authority
+document itself could not be reached**): third-party transcriptions of
+instructions 1.31 in `Urigo/accounter-fullstack`
+(`packages/shaam-uniform-format-generator/documentation/`) and
+`Itay-guttman/ERP4` (`docs/regulation/il/unified-file-131.md`), the
+single-business export loop in `asafo/Linet` (`openfrmt.php`), and vendor
+statements that the export runs per customer (Finbot, Hashavshevet/H-ERP),
+reached through search extracts rather than fetched. Checked 2026-12-10.
+
 ## Status
 
-Status: night 2/5 — a real office list goes in (paste or local file, Hebrew
-headers detected, Windows-1255 decoded, nothing sent anywhere), every file can
-be ticked for what it is missing, and the board, the chase and the cost screen
-all run on it. The sample board still opens the page. Built 2026-12-08/09.
+Status: night 3/5 — the office has people in it. The handler comes off the
+office's own list, the board narrows to one bookkeeper, one table shows who
+carries what, someone can be marked away and the files left behind are counted,
+and a file can be handed over or left with nobody. Nights 1–2 still stand: a
+real office list goes in by paste or local file, every file can be ticked for
+what it is missing, and nothing is sent anywhere. Built 2026-12-08/09/10.
 
 Next nights, in the order they matter:
 
-1. **One real month from a real office.** The import exists now; no real list
-   has gone through it. Until it does, this is still a tool nobody has used.
-2. **Read the uniform format properly** — `BKMVDATA.TXT`, record `B110`,
-   field positions taken from the Tax Authority specification and checked
-   against a real file, not inferred. It is the only import path that works
-   whatever software the office runs.
-3. The one thing nobody has measured: how many chases a client needs before the
+1. **One real month from a real office.** The import exists; no real list has
+   gone through it. Until one does, this is still a tool nobody has used. This
+   is the only item on the list that cannot be built — it needs a person.
+2. The one thing nobody has measured: how many chases a client needs before the
    documents arrive. Count it per client and the escalation ladder stops being a
    guess.
+3. **Which of the four refusals a large firm will accept.** The biggest is that
+   the per-person view is not a permission. If a real owner says that is a
+   blocker, the honest next product is a different one, with a server and a
+   login, and that decision belongs to a conversation, not to a night shift.
+
+Removed from this list on night 3: reading the uniform format. It is one
+business's books, not an office's client list — see the section above.

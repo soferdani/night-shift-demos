@@ -104,6 +104,21 @@ ok('the uniform format is recognised, not guessed at', src.includes('looksUnifor
 ok('the row cap exists', /ROW_CAP = \d+/.test(src));
 ok('no file is read over the network', !/fetch\(|XMLHttpRequest|new Image\(/.test(src));
 
+/* Night 3: the office has people in it. The handler is read off the
+   office's own list and never invented, and the page must say in plain
+   words that a view filter is not an access permission. */
+ok('the handler layer exists', /function hasHandlers\(\)/.test(src));
+ok('a file with no handler has a name of its own', /var NO_HAND = /.test(src));
+ok('the team screen exists', src.includes("id=\"s-team\""));
+ok('the board can be narrowed to one person', /function view\(\)/.test(src));
+ok('handing a file over is possible', src.includes('handpick'));
+ok('a view filter is not called a permission',
+   src.includes('זה מסך, לא הרשאה'));
+ok('the page says real separation needs a server and a login',
+   src.includes('שרת') && src.includes('סיסמה'));
+ok('nothing about away days is connected to a calendar',
+   src.includes('אין כאן יומן'));
+
 /* localStorage must always be guarded. */
 const lsHits = (src.match(/localStorage/g) || []).length;
 ok('localStorage is used', lsHits > 0);
@@ -141,6 +156,27 @@ for (const vp of VIEWPORTS) {
          firstRow.includes('חוסם דיווח') || firstRow.includes('נשלחה פנייה'));
       const clean = await page.$$('#rows li.done');
       eq(tag + ' three files owe nothing', clean.length, 3);
+
+      /* --- night 3: the office has people in it --- */
+      ok(tag + ' the view picker is offered', await page.isVisible('#viewpick'));
+      eq(tag + ' one option for the office plus one per person',
+         (await page.$$('#viewbar option')).length, 5);
+      const rowMeta = await page.textContent('#rows li:first-child .meta');
+      ok(tag + " the office view shows whose file it is", /אורית|חן|פנינה|יובל/.test(rowMeta));
+      await page.click('#tab-team');
+      ok(tag + ' the team tab opens', await page.isVisible('#s-team'));
+      eq(tag + ' one table row per person', (await page.$$('#teamout tbody tr')).length, 4);
+      const teamTxt = await page.textContent('#teamout');
+      ok(tag + ' the heaviest carrier sorts first',
+         (await page.textContent('#teamout tbody tr:first-child')).includes('אורית'));
+      ok(tag + ' the office total is printed', teamTxt.includes('24') && teamTxt.includes('21'));
+      ok(tag + ' both percentages are shown, not one',
+         (teamTxt.match(/%/g) || []).length >= 2);
+      ok(tag + ' an even spread is named as even', teamTxt.includes('קרובים'));
+      const teamLim = await page.textContent('#teamlimits');
+      ok(tag + ' the filter is not sold as security', teamLim.includes('לא הרשאה'));
+      ok(tag + ' handing a file over notifies nobody', teamLim.includes('לא מודיעה'));
+      await page.click('#tab-board');
 
       /* --- night 2: the office's own list, in every width/theme/date --- */
       await page.click('#tab-mine');
@@ -546,7 +582,15 @@ for (const vp of VIEWPORTS) {
   await readPaste(['A100000000001', 'B110000000001', 'B110000000002', 'C100000000003'].join('\n'));
   const uni = await page.textContent('#mapwrap');
   ok('the uniform format file is recognised', uni.includes('מבנה אחיד'));
-  ok('and the page refuses to guess its field positions', uni.includes('לא לנחש'));
+  /* Night 3: the reason changed. Not "we have not read the spec" but
+     "this file is one business's books, so it is not your client list". */
+  ok('it says the file belongs to one business', uni.includes('עסק אחד'));
+  ok('it says an office produces one per client', uni.includes('לכל'));
+  ok('it owns up to night 2 having said the opposite',
+     uni.includes('לא נכון') && uni.includes('תוקן'));
+  ok('it marks its evidence as second-hand, not the spec',
+     uni.includes('ממקור שני') && uni.includes('לא המפרט'));
+  ok('it says what to do instead', uni.includes('דוח לקוחות'));
   eq('no mapping is offered for it', (await page.$$('#usebtn')).length, 0);
 
   /* --- a real file: the Hebrew code page, and a UTF-8 BOM --- */
@@ -592,6 +636,167 @@ for (const vp of VIEWPORTS) {
   eq('the importer raises no error', errors.length, 0, errors.join(' | '));
   await ctx.close();
   await rm(tmp, { recursive: true, force: true });
+}
+
+/* ---------- 5. night 3: who handles which file ----------
+   One case at a time: the handler column coming off a real list, the view
+   that narrows the board, the person who is away, and handing a file over. */
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'he-IL' });
+  const page = await ctx.newPage();
+  const errors = [];
+  const requests = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('request', r => { if (!r.url().startsWith('file://')) requests.push(r.url()); });
+  await page.goto(URL);
+  await page.waitForSelector('#rows li');
+  const fresh = async () => {
+    await page.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await page.reload();
+    await page.waitForSelector('#rows li');
+  };
+  const rowCount = () => page.$$eval('#rows li', n => n.length);
+
+  /* --- the sample board, narrowed to one person --- */
+  await page.selectOption('#viewpick', 'יובל');
+  eq('choosing a person narrows the board', await rowCount(), 4);
+  ok('the view says whose files these are',
+     (await page.textContent('#viewbar')).includes('יובל'));
+  ok("a person's own view drops the name from every row",
+     !(await page.textContent('#rows li:first-child .meta')).includes('יובל'));
+  await page.click('#tab-chase');
+  const chaseN = await page.$$eval('#chaselist .q, #chaselist li, #chaselist > div', n => n.length);
+  ok('the morning drafts follow the same view', chaseN > 0 && chaseN <= 4);
+  await page.click('#tab-team');
+  eq('the team screen still counts the whole office',
+     (await page.$$('#teamout tbody tr')).length, 4);
+  ok('and the office total is unchanged by the view',
+     (await page.textContent('#teamout tfoot')).includes('24'));
+  await page.click('#tab-board');
+  await page.selectOption('#viewpick', '');
+  eq('going back to the office restores every file', await rowCount(), 24);
+
+  /* --- the view survives a reload, because it is where he left off --- */
+  await page.selectOption('#viewpick', 'חן');
+  await page.reload();
+  await page.waitForSelector('#rows li');
+  eq('the chosen view survives a reload', await rowCount(), 6);
+  await page.selectOption('#viewpick', '');
+
+  /* --- someone is away --- */
+  await page.click('#tab-team');
+  await page.click('[data-away="אורית"]');
+  eq('the away mark sticks on the button',
+     await page.getAttribute('[data-away="אורית"]', 'aria-pressed'), 'true');
+  await page.click('#tab-board');
+  const away = await page.textContent('#awaynote');
+  ok('the board says files are left with nobody chasing them',
+     away.includes('לא כאן היום'));
+  ok('and says how many of them block the filing', away.includes('7'));
+  await page.selectOption('#viewpick', 'חן');
+  eq('a different person sees no away banner of her own',
+     (await page.textContent('#awaynote')).trim(), '');
+  await page.selectOption('#viewpick', 'אורית');
+  ok('the away person sees it on her own board',
+     (await page.textContent('#awaynote')).includes('אורית'));
+  await page.selectOption('#viewpick', '');
+
+  /* --- handing a file over --- */
+  await page.click('#rows li:first-child');
+  const whoMoved = await page.textContent('#panel h2');
+  ok('the drawer says who handles the file', await page.isVisible('#handpick'));
+  await page.selectOption('#handpick', 'פנינה');
+  await page.click('#closebtn');
+  await page.click('#tab-team');
+  const after = await page.$$eval('#teamout tbody tr', rs =>
+    rs.map(r => Array.from(r.children).map(c => c.textContent.trim())));
+  const orit = after.filter(r => r[0] === 'אורית')[0];
+  const pnina = after.filter(r => r[0] === 'פנינה')[0];
+  eq('the file left the first person', orit[1], '6');
+  eq('and arrived at the second', pnina[1], '8');
+  await page.reload();
+  await page.waitForSelector('#rows li');
+  await page.click('#tab-team');
+  const afterReload = await page.$$eval('#teamout tbody tr td:nth-child(2)', n =>
+    n.map(x => x.textContent.trim()));
+  ok('the handover survives a reload', afterReload.indexOf('8') !== -1);
+
+  /* --- a file can be left with nobody --- */
+  await page.click('#tab-board');
+  await page.click('#rows li:first-child');
+  await page.selectOption('#handpick', 'ללא מטפל/ת');
+  await page.click('#closebtn');
+  await page.click('#tab-team');
+  ok('a file with no handler gets its own line, not a guessed owner',
+     (await page.textContent('#teamout')).includes('ללא מטפל/ת'));
+  ok('and that line is offered no away button',
+     (await page.$$('[data-away="ללא מטפל/ת"]')).length === 0);
+
+  /* --- an office list with a handler column --- */
+  await fresh();
+  await page.click('#tab-mine');
+  await page.fill('#paste', [
+    'שם לקוח\tטלפון\tמנהלת חשבונות\tחסרים',
+    'עסק ראשון\t050-1111111\tרונית\tדפי בנק',
+    'עסק שני\t050-2222222\tרונית\t',
+    'עסק שלישי\t050-3333333\tדליה\tדוח קופה',
+    'עסק רביעי\t050-4444444\t\t'
+  ].join('\n'));
+  await page.click('#readbtn');
+  await page.waitForSelector('#usebtn');
+  const mapTxt = await page.textContent('#mapwrap');
+  ok('a handler column is detected by its Hebrew header', mapTxt.includes('מנהל'));
+  ok('and the count of files that carry one is quoted back', mapTxt.includes('3'));
+  await page.click('#usebtn');
+  await page.waitForSelector('#rows li');
+  eq('the imported list loads', await rowCount(), 4);
+  await page.click('#tab-team');
+  const impTeam = await page.textContent('#teamout');
+  ok('the two real handlers appear', impTeam.includes('רונית') && impTeam.includes('דליה'));
+  ok('the row with an empty handler cell is not given to anyone',
+     impTeam.includes('ללא מטפל/ת'));
+  await page.click('#tab-board');
+  await page.selectOption('#viewpick', 'רונית');
+  eq('the imported board narrows too', await rowCount(), 2);
+
+  /* --- a list with no handler column invents nobody --- */
+  await fresh();
+  await page.click('#tab-mine');
+  await page.fill('#paste', 'שם לקוח\tטלפון\nעסק אחד\t050-1111111\nעסק שני\t050-2222222');
+  await page.click('#readbtn');
+  await page.waitForSelector('#usebtn');
+  ok('a list with no handler column says the board stays one board',
+     (await page.textContent('#mapwrap')).includes('לוח אחד'));
+  await page.click('#usebtn');
+  await page.waitForSelector('#rows li');
+  ok('no view picker appears without handlers', !(await page.isVisible('#viewpick')));
+  await page.click('#tab-team');
+  const noTeam = await page.textContent('#teamout');
+  ok('the team screen says the list is silent about people',
+     noTeam.includes('לא אומרת מי מטפל'));
+  ok('and says plainly that it invents nobody', noTeam.includes('לא ממציא'));
+  eq('no table is drawn out of nothing', (await page.$$('#teamout tbody tr')).length, 0);
+
+  /* --- a second import does not inherit the first one's handovers --- */
+  await page.click('#tab-mine');
+  await page.fill('#paste', [
+    'שם לקוח\tמנהלת חשבונות',
+    'עסק חדש\tשרה',
+    'עוד עסק חדש\tשרה'
+  ].join('\n'));
+  await page.click('#readbtn');
+  await page.waitForSelector('#usebtn');
+  await page.click('#usebtn');
+  await page.waitForSelector('#rows li');
+  await page.click('#tab-team');
+  const second = await page.textContent('#teamout');
+  ok('the new list brings its own people only',
+     second.includes('שרה') && !second.includes('רונית') && !second.includes('דליה'));
+
+  eq('none of this touches the network', requests.length, 0, requests.join(' | '));
+  eq('and none of it raises an error', errors.length, 0, errors.join(' | '));
+  await ctx.close();
 }
 
 await browser.close();
