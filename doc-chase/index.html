@@ -194,6 +194,7 @@
   <button role="tab" id="tab-board" aria-controls="s-board" aria-selected="true">הלוח</button>
   <button role="tab" id="tab-chase" aria-controls="s-chase" aria-selected="false">המרדף</button>
   <button role="tab" id="tab-team"  aria-controls="s-team"  aria-selected="false">הצוות</button>
+  <button role="tab" id="tab-count" aria-controls="s-count" aria-selected="false">המדידה</button>
   <button role="tab" id="tab-mine"  aria-controls="s-mine"  aria-selected="false">הרשימה שלכם</button>
   <button role="tab" id="tab-cost"  aria-controls="s-cost"  aria-selected="false">המספר</button>
   <button role="tab" id="tab-ask"   aria-controls="s-ask"   aria-selected="false">לפני שמראים</button>
@@ -231,6 +232,15 @@
 </section>
 
 <!-- ============ the office's own list ============ -->
+<section id="s-count" role="tabpanel" aria-labelledby="tab-count" hidden>
+  <h2>כמה פעמים באמת צריך לבקש</h2>
+  <p class="sub">הסולם בלוח הוא הרגל עבודה, לא מספר שנמדד. מהלילה העמוד סופר
+  לבד: כל פנייה שמסומנת כנשלחה נרשמת כאן, וכל תיק שנסגר אומר אחרי כמה
+  פניות הוא הגיע ואחרי כמה ימים.</p>
+  <div id="countout"></div>
+  <div id="countlimits"></div>
+</section>
+
 <section id="s-mine" role="tabpanel" aria-labelledby="tab-mine" hidden>
   <h2>תכניסו את הרשימה שלכם</h2>
   <p class="sub">הלוח שפתחתם הוא דוגמה שהומצאה. כאן הוא נהפך לרשימת הלקוחות האמיתית
@@ -412,7 +422,7 @@ var FILES = SAMPLE;
    is part of it, which is why the page offers a button that erases it. */
 var LS_KEY = 'doc-chase.v1';
 var state = { status: {}, cost: {}, docs: {}, own: null, tab: 'board',
-              view: '', away: {}, hand: {} };
+              view: '', away: {}, hand: {}, log: {} };
 
 function loadState() {
   try {
@@ -426,6 +436,7 @@ function loadState() {
       if (o.own && o.own.rows && o.own.rows.length) state.own = o.own;
       if (o.away && typeof o.away === 'object') state.away = o.away;
       if (o.hand && typeof o.hand === 'object') state.hand = o.hand;
+      if (o.log && typeof o.log === 'object') state.log = o.log;
       if (typeof o.view === 'string') state.view = o.view;
     }
   } catch (e) { /* private window, blocked storage, bad JSON — run without it */ }
@@ -434,7 +445,7 @@ function saveState() {
   try {
     window.localStorage.setItem(LS_KEY, JSON.stringify({
       status: state.status, cost: state.cost, docs: state.docs, own: state.own,
-      away: state.away, hand: state.hand, view: state.view
+      away: state.away, hand: state.hand, view: state.view, log: state.log
     }));
   } catch (e) { /* never let a failed write break the page — a full quota must not
                    take the board down, and an imported list is re-pastable */ }
@@ -463,6 +474,101 @@ function statusOf(f) {
   return missingOf(f).length ? 'open' : 'in';
 }
 function setStatus(id, v) { state.status[id] = v; saveState(); }
+
+/* ---------- the chase, counted (night 4) ----------
+   Until tonight the ladder moved on the day of the month and on a number
+   the list carried in with it. Nobody had measured the thing the whole
+   ladder rests on: how many times an office really asks before the
+   documents arrive. No client list can bring that number either — the
+   history sits in WhatsApp and in a mailbox, not in an export.
+   So the page keeps it itself, from the first tick onwards. Every
+   "sent" is a dated line on this device; "everything arrived" closes the
+   round and writes down how many asks it took and how many days it ran.
+   One rule holds the whole screen up: only what somebody marked here is
+   counted. A message sent straight from WhatsApp is invisible to this
+   page, and the page says so instead of pretending otherwise. */
+function isoDay(d) {
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+/* Readers never create an entry — an empty log must stay empty, or 220
+   client files turn into 220 rows of nothing in this browser. */
+function sentDates(f) {
+  var o = state.log[f.id];
+  return (o && o.s && o.s.length !== undefined) ? o.s : [];
+}
+function sentCount(f) { return sentDates(f).length; }
+function roundsOf(f) {
+  var o = state.log[f.id];
+  return (o && o.h && o.h.length !== undefined) ? o.h : [];
+}
+function logOf(id) {
+  var o = state.log[id];
+  if (!o || typeof o !== 'object') { o = { s: [], h: [] }; state.log[id] = o; }
+  if (!o.s || o.s.length === undefined) o.s = [];
+  if (!o.h || o.h.length === undefined) o.h = [];
+  return o;
+}
+function logSend(id) { logOf(id).s.push(isoDay(today())); saveState(); }
+function undoSend(id) { logOf(id).s.pop(); saveState(); }
+function daysBetween(a, b) {
+  var pa = String(a).split('-'), pb = String(b).split('-');
+  var da = Date.UTC(+pa[0], +pa[1] - 1, +pa[2]);
+  var db = Date.UTC(+pb[0], +pb[1] - 1, +pb[2]);
+  return Math.round((db - da) / 86400000);
+}
+/* A round closes. It keeps its own dates, so a mis-tap on "everything
+   arrived" can be undone and the round re-opened with its asks intact. */
+function logArrive(id) {
+  var o = logOf(id);
+  var at = isoDay(today());
+  o.h.push({ at: at, n: o.s.length, d: o.s.length ? daysBetween(o.s[0], at) : 0,
+             s: o.s.slice() });
+  o.s = [];
+  saveState();
+}
+function unArrive(id) {
+  var o = logOf(id);
+  if (!o.h.length) return false;
+  var last = o.h[o.h.length - 1];
+  if (last.at !== isoDay(today())) return false;   /* only today's own mistake */
+  o.h.pop();
+  o.s = (last.s && last.s.length !== undefined) ? last.s.slice() : [];
+  saveState();
+  return true;
+}
+/* How many times this file was asked in the round open now: what the
+   list said when it came in, plus every ask marked here since. */
+function asksOf(f) { return (f.asks || 0) + sentCount(f); }
+
+function median(nums) {
+  if (!nums.length) return 0;
+  var a = nums.slice().sort(function (x, y) { return x - y; });
+  var m = Math.floor(a.length / 2);
+  if (a.length % 2) return a[m];
+  return Math.round((a[m - 1] + a[m]) / 2 * 10) / 10;
+}
+/* What this client's own record says, out of the rounds measured here. */
+function clientStats(f) {
+  var h = roundsOf(f);
+  if (!h.length) return null;
+  var ns = h.map(function (r) { return r.n; });
+  var ds = h.filter(function (r) { return r.n > 0; }).map(function (r) { return r.d; });
+  return { rounds: h.length, med: median(ns), last: h[h.length - 1].n,
+           medDays: ds.length ? median(ds) : null };
+}
+/* A client with a measured habit starts at the rung his own record
+   earns, not at the one the calendar picked. Two closed rounds is the
+   floor for using it at all, and the drawer prints the reason out loud —
+   a ladder that moves for a reason nobody can read is worse than a
+   ladder that does not move. */
+function stepFloor(f) {
+  var st = clientStats(f);
+  if (!st || st.rounds < 2) return 1;
+  return st.med >= 3 ? 3 : 1;
+}
+function stepFor(f, day) {
+  return Math.max(stepForDay(day, asksOf(f)), stepFloor(f));
+}
 
 /* ---------- severity ---------- */
 function isBlocking(f) {
@@ -510,6 +616,17 @@ function draft(f, step, c) {
   var hasCash = missingOf(f).indexOf('cash') !== -1;
   var body;
 
+  /* The one checked fact in the whole page. It was written into step 3
+     only — so from the 11th of the month, when the ladder jumps to the
+     call, the message lost the single sentence that names money. Night 3
+     never saw it: its checks ran on the 10th. Step 4 keeps it now. */
+  var aLine = function () {
+    var aN = allocOf(f);
+    return (aN ? aN + ' חשבוניות' : 'חשבוניות') +
+           ' מעל 5,000 ₪ הגיעו בלי מספר הקצאה. ' +
+           'בלי מספר תקין אין ניכוי מס תשומות עליהן. זו חובה מ-1.6.2026.';
+  };
+
   if (step === 1) {
     body = (f.first ? 'היי ' + f.first : 'שלום') + ', אנחנו סוגרים את ' + m + '.\n\nחסר לנו:\n' + list +
            '\n\nצריך את זה עד ' + cut + ' כדי לדווח בזמן.';
@@ -518,23 +635,19 @@ function draft(f, step, c) {
            '\n\nהדיווח ב-' + gate + '. מה שמגיע אחרי ' + cut + ' כבר לא נכנס בשקט.';
   } else if (step === 3) {
     var why = [];
-    if (hasAlloc) {
-      /* The count is printed only when the list actually carries one. An
-         imported file arrives without it, and inventing "1" would be a lie
-         in a message the client reads. */
-      var aN = allocOf(f);
-      why.push((aN ? aN + ' חשבוניות' : 'חשבוניות') +
-               ' מעל 5,000 ₪ הגיעו בלי מספר הקצאה. ' +
-               'בלי מספר תקין אין ניכוי מס תשומות עליהן. זו חובה מ-1.6.2026.');
-    }
+    /* The count is printed only when the list actually carries one. An
+       imported file arrives without it, and inventing "1" would be a lie
+       in a message the client reads. */
+    if (hasAlloc) why.push(aLine());
     if (hasBank) why.push('בלי דפי בנק אי אפשר להתאים תנועות, והדיווח יוצא חלקי.');
     if (hasCash) why.push('בלי דוח קופה המחזור שמדווח הוא לא המחזור האמיתי שלך.');
     if (!why.length) why.push('מה שלא מגיע בזמן נכנס לדיווח הבא, ואז מתקנים.');
     body = who + ', זה כבר עולה לך כסף.\n\nחסר:\n' + list + '\n\n' +
            why.join('\n') + '\n\nהדיווח ב-' + gate + '.';
   } else {
-    body = who + ', הדיווח ב-' + gate + ' ועוד חסר:\n' + list +
-           '\n\nאני מעדיף לא לדווח לך חלקי. תתקשר אליי היום, או תכתוב לי מתי להתקשר אליך.';
+    body = who + ', הדיווח ב-' + gate + ' ועוד חסר:\n' + list + '\n\n' +
+           (hasAlloc ? aLine() + '\n\n' : '') +
+           'אני מעדיף לא לדווח לך חלקי. תתקשר אליי היום, או תכתוב לי מתי להתקשר אליך.';
   }
 
   if (f.ch === 'email') {
@@ -715,19 +828,24 @@ function renderRows() {
   var sorted = view().slice().sort(function (a, b) {
     var ra = rank(a), rb = rank(b);
     if (ra !== rb) return ra - rb;
-    if (b.asks !== a.asks) return b.asks - a.asks;
+    if (asksOf(b) !== asksOf(a)) return asksOf(b) - asksOf(a);
     return missingOf(b).length - missingOf(a).length;
   });
   var html = sorted.map(function (f) {
     var st = statusOf(f);
-    var step = stepForDay(c.day, f.asks);
+    var step = stepFor(f, c.day);
     var pill;
     if (st === 'in') pill = '<span class="pill good">הגיע הכל</span>';
     else if (st === 'new') pill = '<span class="pill">לא נבדק</span>';
     else if (st === 'sent') pill = '<span class="pill warn">נשלחה פנייה</span>';
     else if (isBlocking(f)) pill = '<span class="pill block">חוסם דיווח</span>';
     else pill = '<span class="pill">לא חוסם</span>';
-    var asksTxt = f.asks ? 'ביקשנו ' + n(f.asks) + ' פעמים' : 'עוד לא ביקשנו';
+    var asks = asksOf(f);
+    var asksTxt = asks ? 'ביקשנו ' + n(asks) + ' פעמים' : 'עוד לא ביקשנו';
+    /* What this file's own record says, when it has one. The number is
+       counted, so it belongs on the row next to the ladder's rung. */
+    var cst = clientStats(f);
+    var memTxt = cst ? ' · נמדד ' + n(cst.med) + ' פניות' : '';
     /* The handler's name is on the row only in the office view: a
        bookkeeper looking at her own list does not need her own name on
        every line, and in front of a client it is one name less on screen. */
@@ -738,7 +856,7 @@ function renderRows() {
       '<div class="missing">' + (missingOf(f).length ? missingHTML(f)
         : (st === 'new' ? 'עוד לא בדקנו מה חסר בתיק הזה' : 'אין חוב מסמכים')) + '</div>' +
       '<div class="meta">' + handTxt + esc(f.kind) + ' · ' + esc(chName(f.ch)) + ' · ' + asksTxt +
-      (missingOf(f).length ? ' · שלב ' + n(step) : '') + '</div></li>';
+      (missingOf(f).length ? ' · שלב ' + n(step) : '') + memTxt + '</div></li>';
   }).join('');
   el('rows').innerHTML = html;
 }
@@ -752,7 +870,7 @@ function openFile(id) {
   if (!f) return;
   var c = clockState();
   openId = id;
-  openStep = stepForDay(c.day, f.asks);
+  openStep = stepFor(f, c.day);
   if (!missingOf(f).length) openStep = 1;
   drawFile();
   el('drawer').hidden = false;
@@ -796,14 +914,21 @@ function drawFile() {
       '</select></label>';
   }
   var closed = !missingOf(f).length || st === 'in';
+  var mem = memLine(f);
+  var floorNote = stepFloor(f) > stepForDay(c.day, asksOf(f)) && openStep === stepFloor(f)
+    ? ' הסולם מתחיל כאן לפי מה שנמדד בתיק הזה, לא לפי היום בחודש.'
+    : '';
   var body = !closed
     ? '<div class="step">' + steps + '</div>' +
       '<div class="msgbox" id="msgbox">' + esc(msg) + '</div>' +
-      '<p class="note">' + esc(STEPS[openStep - 1].name) + ' &mdash; ' + STEPS[openStep - 1].when + '.</p>' +
+      '<p class="note">' + esc(STEPS[openStep - 1].name) + ' &mdash; ' + STEPS[openStep - 1].when + '.' +
+        esc(floorNote) + '</p>' +
       '<div class="btnrow">' +
         '<button class="btn" id="copybtn" type="button">העתק</button>' +
         '<button class="btn ghost" id="sentbtn" type="button">' +
-          (st === 'sent' ? 'נשלח ✓' : 'סמן כנשלח') + '</button>' +
+          (sentCount(f) ? 'עוד פנייה יצאה' : 'סמן כנשלח') + '</button>' +
+        (sentCount(f)
+          ? '<button class="btn ghost" id="undobtn" type="button">בטלו פנייה</button>' : '') +
         '<button class="btn ghost" id="inbtn" type="button">הגיע הכל</button>' +
       '</div>'
     : (st === 'new'
@@ -812,8 +937,45 @@ function drawFile() {
       (missingOf(f).length
         ? '<div class="btnrow"><button class="btn ghost" id="reopenbtn" type="button">פתח מחדש</button></div>'
         : '');
-  el('panel').innerHTML = head + handBlock + ticks(f) + body +
+  el('panel').innerHTML = head + mem + handBlock + ticks(f) + body +
     '<div class="btnrow"><button class="btn ghost" id="closebtn" type="button">סגור</button></div>';
+}
+
+/* What this page has actually seen happen on this file. Marked here, on
+   this device, by a person — never read off a list and never guessed. */
+function memLine(f) {
+  var st = clientStats(f);
+  var sent = sentDates(f);
+  var bits = [];
+  if (sent.length) {
+    bits.push('<b>בסבב הזה סומנו ' + n(sent.length) + ' פניות</b> &mdash; ' +
+      sent.map(function (d) {
+        var p = d.split('-');
+        return '<span class="num">' + esc(p[2] + '.' + p[1]) + '</span>';
+      }).join(' · '));
+  }
+  if (st) {
+    var last = roundsOf(f)[roundsOf(f).length - 1];
+    bits.push('נמדד כאן: ' + n(st.rounds) + ' סבבים שנסגרו, חציון ' +
+      n(st.med) + ' פניות' +
+      (st.medDays !== null ? ', ' + n(st.medDays) + ' ימים' : '') + '. ' +
+      'בפעם האחרונה' + (last.n ? ' הגיע אחרי ' + n(last.n) + ' פניות.'
+                               : ' הגיע בלי שרדפנו בכלל.'));
+  }
+  if (!bits.length) {
+    return '<p class="note">על התיק הזה עוד לא נמדד כאן כלום. מהרגע שמסמנים ' +
+      '&rdquo;סמן כנשלח&ldquo; ו&rdquo;הגיע הכל&ldquo;, העמוד סופר לבד כמה פניות ' +
+      'הוא צריך.</p>';
+  }
+  return '<div class="priv" style="margin:6px 0 12px">' + bits.join('<br>') + '</div>';
+}
+
+/* "Everything arrived" is the only event that closes a round, whether it
+   comes from the button or from un-ticking the last missing document. */
+function markIn(id) {
+  var f = FILES.filter(function (x) { return x.id === id; })[0];
+  if (f && statusOf(f) !== 'in') logArrive(id);
+  setStatus(id, 'in');
 }
 
 /* The document ticks. A real client list arrives with names and phone
@@ -838,14 +1000,14 @@ function renderChase() {
   }).sort(function (a, b) {
     var ba = isBlocking(a) ? 0 : 1, bb = isBlocking(b) ? 0 : 1;
     if (ba !== bb) return ba - bb;
-    return b.asks - a.asks;
+    return asksOf(b) - asksOf(a);
   });
   if (!open.length) {
     el('chaselist').innerHTML = '<div class="card">אין פניות לשלוח. כל התיקים סגורים.</div>';
     return;
   }
   el('chaselist').innerHTML = open.map(function (f) {
-    var step = stepForDay(c.day, f.asks);
+    var step = stepFor(f, c.day);
     var d = draft(f, step, c);
     var msg = (d.subject ? 'נושא: ' + d.subject + '\n\n' : '') + d.body;
     return '<div class="card">' +
@@ -890,7 +1052,12 @@ function renderCost() {
     '<tr><th>שעות שנשארות לאדם</th><td class="n">' + r1(leftH) + '</td></tr>' +
     '</tbody></table>' +
     '<p class="note">החישוב גלוי: תיקים × אחוז מאחרים × פניות × דקות ÷ ' + n('60') +
-    ' × עלות שעה. אין כאן מספר מהעולם &mdash; רק מה שהמשרד הקליד.</p>';
+    ' × עלות שעה. אין כאן מספר מהעולם &mdash; רק מה שהמשרד הקליד.</p>' +
+    (state.cost.roundsMeasured
+      ? '<p class="note">מספר הפניות לתיק מאחר הוא מה שנמדד במסך ' +
+        '&rdquo;המדידה&ldquo; (' + n(state.cost.roundsMeasured) +
+        ' סבבים שנסגרו), לא הערכה. הקלדה בשדה מחזירה אותו להערכה שלכם.</p>'
+      : '');
 }
 
 /* ================= ask ================= */
@@ -945,7 +1112,11 @@ var NOT_PROVEN = [
    'עמודה מאקסל היא לא המערכת. כל עוד אין חיבור אמיתי לתוכנה, מצב התיק מסומן ביד, ' +
    'והאוטומציה האמיתית לא נבדקה בכלל.'],
   ['אחוז האוטומציה הוא הנחה.',
-   'מי שלא ענה לשלוש פניות עובר לאדם. אין מספר שנמדד לכמה מהתיקים זה קורה.']
+   'מי שלא ענה לשלוש פניות עובר לאדם. אין מספר שנמדד לכמה מהתיקים זה קורה.'],
+  ['המדידה רואה רק את מה שסומן בעמוד.',
+   'מסך &rdquo;המדידה&ldquo; סופר פניות שמישהו סימן כאן. וואטסאפ שיצא ישר ' +
+   'מהטלפון לא נספר, אז משרד שמסמן חצי יקבל מדידה של חצי. גם ככה זה המספר ' +
+   'הראשון שיש למשרד על עצמו — עד עכשיו לא היה אף אחד.']
 ];
 
 function renderAsk() {
@@ -980,7 +1151,7 @@ function teamLoad() {
         return a + (statusOf(f) === 'in' ? 0 : missingOf(f).length);
       }, 0),
       unchecked: fs.filter(function (f) { return statusOf(f) === 'new'; }).length,
-      asks: fs.reduce(function (a, f) { return a + (f.asks || 0); }, 0)
+      asks: fs.reduce(function (a, f) { return a + asksOf(f); }, 0)
     };
   }).sort(function (a, b) {
     if (b.blocking !== a.blocking) return b.blocking - a.blocking;
@@ -1085,6 +1256,199 @@ function renderTeamLimits(live) {
   el('teamlimits').innerHTML = items.map(function (p) {
     return '<div class="q"><b>' + esc(p[0]) + '</b><span class="note">' + esc(p[1]) + '</span></div>';
   }).join('');
+}
+
+/* ================= the measurement (night 4) =================
+   The one number the whole ladder rests on, and the one nobody in the
+   office has: how many times a client is asked before the documents
+   arrive. This screen never estimates it. It counts the asks that were
+   marked on this device and prints nothing at all until there are some. */
+function allRounds() {
+  var out = [];
+  FILES.forEach(function (f) {
+    roundsOf(f).forEach(function (r) {
+      out.push({ f: f, n: r.n, d: r.d, at: r.at, demo: !!r.demo });
+    });
+  });
+  return out;
+}
+function inFlight() {
+  var fs = FILES.filter(function (f) { return sentCount(f) > 0; });
+  return { files: fs.length,
+           sends: fs.reduce(function (a, f) { return a + sentCount(f); }, 0) };
+}
+/* An invented month on the sample board, so the screen can be seen with
+   numbers in it before any office has used it. Deterministic, derived
+   from the sample's own "asks" column, marked demo on every round, never
+   offered once a real list is loaded, and one button erases it. */
+function runDemoMonth() {
+  if (state.own) return 0;
+  var t = today();
+  var added = 0;
+  SAMPLE.forEach(function (f, i) {
+    var o = logOf(f.id);
+    [42, 11].forEach(function (back, k) {
+      var base = f.asks ? Math.max(1, f.asks - (k ? (i % 2) : 0))
+                        : (k && i % 3 !== 0 ? 1 : 0);
+      var nn = Math.max(0, Math.min(5, base));
+      var dd = nn ? nn * 3 + (i % 4) : 0;
+      var at = isoDay(new Date(t.getFullYear(), t.getMonth(), t.getDate() - back));
+      var s0 = isoDay(new Date(t.getFullYear(), t.getMonth(), t.getDate() - back - dd));
+      o.h.push({ at: at, n: nn, d: dd, s: nn ? [s0] : [], demo: true });
+      added++;
+    });
+  });
+  saveState();
+  return added;
+}
+function clearDemoMonth() {
+  Object.keys(state.log).forEach(function (id) {
+    var o = state.log[id];
+    if (!o || !o.h || o.h.length === undefined) return;
+    o.h = o.h.filter(function (r) { return !r.demo; });
+  });
+  saveState();
+}
+function hasDemoRounds() {
+  return allRounds().filter(function (r) { return r.demo; }).length > 0;
+}
+
+var DIST_LABEL = { 0: 'הגיע בלי פנייה', 1: 'פנייה אחת', 2: 'שתי פניות',
+                   3: 'שלוש פניות', 4: 'ארבע ומעלה' };
+
+function renderCount() {
+  var rounds = allRounds();
+  var fl = inFlight();
+  var out = el('countout');
+  var demoBtn = state.own ? ''
+    : '<button class="btn ghost" id="demobtn" type="button">הריצו חודש לדוגמה</button>';
+
+  if (!rounds.length) {
+    out.innerHTML =
+      '<div class="card"><b>כאן עוד לא נמדד כלום, וזה נכון.</b>' +
+      '<p class="note" style="margin:6px 0 0">העמוד לא ממציא קצב ולא לוקח מספר ' +
+      'מהעולם. הוא מתחיל לספור ברגע שמסמנים: פתחו תיק בלוח, לחצו ' +
+      '&rdquo;סמן כנשלח&ldquo; על כל פנייה שיוצאת, ובסוף &rdquo;הגיע הכל&ldquo;. ' +
+      'זה כל מה שצריך.</p>' +
+      '<p class="note">אחרי חודש אחד המסך הזה יגיד: אחרי כמה פניות תיק נסגר ' +
+      'אצלכם בפועל, כמה תיקים נסגרים בפנייה אחת, כמה ימים זה לוקח, ואילו ' +
+      'לקוחות דורשים שלוש פניות בכל חודש. הסולם בלוח יתחיל אצלם גבוה יותר.</p>' +
+      (fl.files
+        ? '<p class="note">כבר נרשמו ' + n(fl.sends) + ' פניות על ' + n(fl.files) +
+          ' תיקים בסבב הפתוח. הן ייכנסו למדידה כשהתיק ייסגר.</p>'
+        : '') +
+      (demoBtn ? '<div class="btnrow">' + demoBtn + '</div>' +
+        '<p class="note">הכפתור ממלא את המסך בחודש מומצא על לוח הדוגמה, רק כדי ' +
+        'לראות איך הוא נראה עם נתונים. הוא לא נוגע ברשימה אמיתית, ואפשר למחוק ' +
+        'אותו בלחיצה.</p>' : '') +
+      '</div>';
+    renderCountLimits();
+    return;
+  }
+
+  var ns = rounds.map(function (r) { return r.n; });
+  var ds = rounds.filter(function (r) { return r.n > 0; }).map(function (r) { return r.d; });
+  var med = median(ns);
+  var medD = ds.length ? median(ds) : null;
+  var first = rounds.filter(function (r) { return r.n === 1; }).length;
+  var none = rounds.filter(function (r) { return r.n === 0; }).length;
+  var hard = rounds.filter(function (r) { return r.n >= 3; }).length;
+  var pct = function (x) { return Math.round(x / rounds.length * 100); };
+
+  var dist = [0, 1, 2, 3, 4].map(function (b) {
+    var k = rounds.filter(function (r) {
+      return b === 4 ? r.n >= 4 : r.n === b;
+    }).length;
+    return '<tr><td>' + esc(DIST_LABEL[b]) + '</td><td class="n">' + k +
+      '</td><td class="n">' + (k ? pct(k) + '%' : '—') + '</td></tr>';
+  }).join('');
+
+  /* The files that cost the most asks. Their own record, not a label. */
+  var worst = FILES.map(function (f) {
+    var st = clientStats(f);
+    return st ? { f: f, st: st } : null;
+  }).filter(Boolean).sort(function (a, b) {
+    if (b.st.med !== a.st.med) return b.st.med - a.st.med;
+    return b.st.rounds - a.st.rounds;
+  }).slice(0, 6).map(function (o) {
+    return '<tr><td>' + esc(o.f.name) + '</td><td class="n">' + o.st.rounds +
+      '</td><td class="n">' + o.st.med + '</td><td class="n">' +
+      (o.st.medDays === null ? '—' : o.st.medDays) + '</td></tr>';
+  }).join('');
+
+  var thin = rounds.length < 20;
+  out.innerHTML =
+    (hasDemoRounds()
+      ? '<div class="warnbox"><b>המספרים כאן נמדדו על חודש מומצא.</b>' +
+        '<p class="note" style="margin:6px 0 0">זאת דוגמה כדי לראות מה המסך ' +
+        'אומר, לא מה קורה במשרד. במשרד אמיתי הוא מתחיל ריק ומתמלא ' +
+        'מהסימונים שלכם.</p></div>'
+      : '') +
+    '<div class="clock">' +
+      '<div class="box"><span class="big"><span class="num">' + rounds.length +
+        '</span></span><span class="lbl">סבבים שנסגרו ונמדדו</span></div>' +
+      '<div class="box"><span class="big"><span class="num">' + med +
+        '</span></span><span class="lbl">חציון פניות עד שהגיע</span></div>' +
+      '<div class="box"><span class="big"><span class="num">' +
+        (medD === null ? '—' : medD) + '</span></span><span class="lbl">חציון ימים</span></div>' +
+    '</div>' +
+    '<div class="card"><h3 style="margin-top:0">אחרי כמה פניות תיק נסגר</h3>' +
+      '<table><thead><tr><th>כמה פניות</th><th>תיקים</th><th>חלק</th></tr></thead>' +
+      '<tbody>' + dist + '</tbody></table>' +
+      '<p style="margin:10px 0 0"><b>' + n(pct(first + none) + '%') +
+      '</b> מהסבבים נסגרו בפנייה אחת או בלי פנייה בכלל, ו-' + n(pct(hard) + '%') +
+      ' דרשו שלוש פניות ומעלה.</p>' +
+      '<p class="note">' + (thin
+        ? 'זה מדגם קטן (' + n(rounds.length) + ' סבבים). זה כיוון, לא הקצב של המשרד.'
+        : 'מדגם של ' + n(rounds.length) + ' סבבים. מספיק כדי לדבר על קצב.') + '</p>' +
+      '<div class="btnrow">' +
+        '<button class="btn ghost" id="userounds" type="button">קחו את ' +
+          Math.max(1, Math.round(med)) + ' למסך המספר</button>' +
+        (hasDemoRounds()
+          ? '<button class="btn ghost" id="cleardemo" type="button">מחקו את חודש הדוגמה</button>'
+          : '') +
+      '</div>' +
+      '<p class="note">במסך &rdquo;המספר&ldquo; יש שדה &rdquo;פניות לתיק מאחר&ldquo; ' +
+      'שהתחיל כהערכה. הכפתור מחליף אותו במה שנמדד כאן.</p>' +
+    '</div>' +
+    (worst
+      ? '<div class="card"><h3 style="margin-top:0">מי דורש הכי הרבה פניות</h3>' +
+        '<table><thead><tr><th>תיק</th><th>סבבים</th><th>חציון פניות</th>' +
+        '<th>חציון ימים</th></tr></thead><tbody>' + worst + '</tbody></table>' +
+        '<p class="note">תיק עם שני סבבים שנמדדו וחציון של שלוש פניות ומעלה ' +
+        'מתחיל בלוח משלב ' + n('3') + ' &mdash; התזכורת שאומרת מה זה עולה לו &mdash; ' +
+        'ולא משלב ' + n('1') + '. הדרוור של התיק כותב את הסיבה.</p></div>'
+      : '') +
+    (fl.files
+      ? '<p class="note">בסבב הפתוח עכשיו: ' + n(fl.sends) + ' פניות על ' +
+        n(fl.files) + ' תיקים. הן ייכנסו למדידה כשכל תיק ייסגר.</p>'
+      : '');
+  renderCountLimits();
+}
+
+function renderCountLimits() {
+  el('countlimits').innerHTML = [
+    ['נספר רק מה שסומן כאן.',
+     'וואטסאפ שנשלח ישר מהטלפון, מייל שיצא מהמשרד, שיחה שהייתה במסדרון — ' +
+     'העמוד לא רואה אותם. מי שמסמן חצי מהפניות יקבל מדידה של חצי. זאת לא ' +
+     'הערכה שאפשר לתקן, זה פשוט מה שהעמוד יודע.'],
+    ['חודש אחד הוא לא קצב.',
+     'מתחת לכעשרים סבבים שנסגרו המספר הוא כיוון. חודש סוגר תיקים אחרת ' +
+     'מחודש: אפריל עם חגים הוא לא נובמבר.'],
+    ['המדידה סופרת פניות, לא סיבות.',
+     'היא לא אומרת למה לקוח מאחר — אם הוא לא מסודר, אם המסמכים אצל מישהו ' +
+     'אחר, או אם הבקשה לא ברורה. את זה שומעים ממנו, לא מהמסך.'],
+    ['המדידה יושבת במכשיר הזה.',
+     'אין שרת ואין חשבון, אז הספירה היא של הדפדפן הזה. אותו משרד בשני ' +
+     'טלפונים הוא שתי מדידות, ומחיקת הרשימה מוחקת גם את ההיסטוריה שלה. ' +
+     'ספירה אחת למשרד שלם דורשת שרת — זה אותו מוצר אחר שמסך הצוות מדבר עליו.']
+  ].map(function (p) {
+    return '<div class="q"><b>' + esc(p[0]) + '</b><span class="note">' + esc(p[1]) + '</span></div>';
+  }).join('');
+}
+
+function afterLog() {
+  if (state.tab === 'count') renderCount();
 }
 
 /* ================= the office's own list =================
@@ -1327,7 +1691,9 @@ function buildRows(p) {
 /* Statuses and ticks are keyed by file id. A new import reuses o1, o2 …,
    so last import's marks must go, or they land on the wrong client. */
 function dropOwnMarks() {
-  [state.status, state.docs, state.hand].forEach(function (o) {
+  /* The measurement goes with the marks. A new import reuses o1, o2 …,
+     so last list's rounds would be counted on the wrong client. */
+  [state.status, state.docs, state.hand, state.log].forEach(function (o) {
     Object.keys(o).forEach(function (k) { if (k.charAt(0) === 'o') delete o[k]; });
   });
 }
@@ -1445,9 +1811,10 @@ function renderMine() {
     ['רשימת לקוחות לא אומרת מה חסר.',
      'היא מביאה שמות וטלפונים. מה חסר בכל תיק מסומן בלוח ביד, או מגיע בעמודת ' +
      '"מה חסר" אם יש לכם אחת. בלי זה הלוח לא יודע כלום על החודש הזה.'],
-    ['מי שרדפתם אחריו כבר שלוש פעמים — זה לא בקובץ.',
-     'הסולם זז לפי היום בחודש בלבד עד שמישהו מסמן. ההיסטוריה הזאת יושבת בוואטסאפ ' +
-     'ובמייל, לא ברשימת הלקוחות.'],
+    ['מי שרדפתם אחריו כבר שלוש פעמים — זה לא בקובץ, אבל מהלילה העמוד סופר.',
+     'ההיסטוריה הזאת יושבת בוואטסאפ ובמייל, ואף ייצוא לא מביא אותה. מהרגע ' +
+     'שמסמנים כאן פנייה שיצאה ותיק שנסגר, העמוד מודד לבד אחרי כמה פניות כל ' +
+     'לקוח עונה — מסך &rdquo;המדידה&ldquo;. מה שלא סומן, לא נספר.'],
     ['אילו חשבוניות הגיעו בלי מספר הקצאה — גם לא.',
      'זה נמצא בתוכנת ההנהלת חשבונות, לא ברשימה. עד שיש חיבור אמיתי, המספר מוקלד ' +
      'או שהעמוד לא כותב מספר בכלל. הוא לא ממציא אותו.'],
@@ -1561,7 +1928,7 @@ function takePaste() {
 }
 
 /* ================= tabs ================= */
-var TABS = ['board', 'chase', 'team', 'mine', 'cost', 'ask'];
+var TABS = ['board', 'chase', 'team', 'count', 'mine', 'cost', 'ask'];
 function showTab(name) {
   TABS.forEach(function (t) {
     var btn = el('tab-' + t), sec = el('s-' + t);
@@ -1572,6 +1939,7 @@ function showTab(name) {
   state.tab = name;
   if (name === 'chase') renderChase();
   if (name === 'team') renderTeam();
+  if (name === 'count') renderCount();
   if (name === 'cost') renderCost();
   if (name === 'mine') renderMine();
 }
@@ -1605,7 +1973,7 @@ function textFor(id) {
   var f = FILES.filter(function (x) { return x.id === id; })[0];
   if (!f) return '';
   var c = clockState();
-  var d = draft(f, stepForDay(c.day, f.asks), c);
+  var d = draft(f, stepFor(f, c.day), c);
   return (d.subject ? 'נושא: ' + d.subject + '\n\n' : '') + d.body;
 }
 
@@ -1638,6 +2006,7 @@ function renderAll() {
   renderRows();
   if (state.tab === 'chase') renderChase();
   if (state.tab === 'team') renderTeam();
+  if (state.tab === 'count') renderCount();
   if (state.tab === 'cost') renderCost();
   if (state.tab === 'mine') renderMine();
 }
@@ -1646,8 +2015,8 @@ function renderAll() {
 function renderFooter() {
   var c = clockState();
   el('foot').innerHTML =
-    'doc-chase · ליל ' + n('3') + ' מתוך ' + n('5') + ' · נבנה בלילות של ' +
-    n('08') + '&ndash;' + n('10.12.2026') + '.<br>' +
+    'doc-chase · ליל ' + n('4') + ' מתוך ' + n('5') + ' · נבנה בלילות של ' +
+    n('08') + '&ndash;' + n('11.12.2026') + '.<br>' +
     'דוגמה בלבד עד שמדביקים רשימה אמיתית. אין כאן לקוחות אמיתיים, אין מחיר, ' +
     'ואין בקשת רשת אחת. היום לפי השעון של הדפדפן: ' + n(ddmm(c.today)) + '.';
 }
@@ -1667,6 +2036,7 @@ function boot() {
   renderPriv();
   renderMine();
   renderTeam();
+  renderCount();
   renderFooter();
   showTab('board');
 
@@ -1720,6 +2090,34 @@ function boot() {
       toast(res.rows.length + ' תיקים נטענו');
     }
   });
+  el('countout').addEventListener('click', function (e) {
+    if (e.target.id === 'demobtn') {
+      var added = runDemoMonth();
+      renderCount(); renderRows(); renderClock();
+      toast(added ? 'חודש לדוגמה נטען' : 'לא נטען — יש רשימה אמיתית');
+      return;
+    }
+    if (e.target.id === 'cleardemo') {
+      clearDemoMonth();
+      renderCount(); renderRows(); renderClock();
+      toast('חודש הדוגמה נמחק');
+      return;
+    }
+    if (e.target.id === 'userounds') {
+      /* The guess in the cost screen is replaced by what was counted
+         here, and the cost screen then says where the number came from. */
+      var rounds = allRounds();
+      var v = Math.max(1, Math.round(median(rounds.map(function (r) { return r.n; }))));
+      state.cost.rounds = v;
+      state.cost.roundsMeasured = rounds.length;
+      var inp = el('in-rounds');
+      if (inp) inp.value = String(v);
+      saveState();
+      renderCost();
+      toast('מסך המספר עובד עכשיו על ' + v + ' פניות לתיק');
+      return;
+    }
+  });
   el('mineout').addEventListener('click', function (e) {
     if (e.target.id === 'erasebtn') return eraseOwn();
     if (e.target.id === 'tosample') { useSample(); toast('חזרנו לדוגמה'); }
@@ -1768,13 +2166,39 @@ function boot() {
     if (t.id === 'closebtn') return closeFile();
     if (t.id === 'copybtn') return copyText(el('msgbox').textContent);
     if (t.id === 'sentbtn') {
-      var cur = FILES.filter(function (x) { return x.id === openId; })[0];
-      setStatus(openId, statusOf(cur) === 'sent' ? 'open' : 'sent');
-      drawFile(); renderRows(); renderClock();
+      /* Every ask is one line with a date on it. That is the whole
+         measurement: the page counts asks, it never estimates them. */
+      logSend(openId);
+      setStatus(openId, 'sent');
+      drawFile(); renderRows(); renderClock(); afterLog();
+      toast('נרשמה פנייה · סה״כ ' + sentCount(FILES.filter(function (x) {
+        return x.id === openId; })[0]) + ' בסבב הזה');
       return;
     }
-    if (t.id === 'inbtn') { setStatus(openId, 'in'); drawFile(); renderRows(); renderClock(); return; }
-    if (t.id === 'reopenbtn') { setStatus(openId, 'open'); drawFile(); renderRows(); renderClock(); return; }
+    if (t.id === 'undobtn') {
+      undoSend(openId);
+      var left = sentCount(FILES.filter(function (x) { return x.id === openId; })[0]);
+      if (!left) setStatus(openId, 'open');
+      drawFile(); renderRows(); renderClock(); afterLog();
+      toast('הפנייה האחרונה נמחקה');
+      return;
+    }
+    if (t.id === 'inbtn') {
+      var before = sentCount(FILES.filter(function (x) { return x.id === openId; })[0]);
+      markIn(openId);
+      drawFile(); renderRows(); renderClock(); afterLog();
+      toast(before ? 'נסגר אחרי ' + before + ' פניות' : 'נסגר · בלי פנייה שנרשמה כאן');
+      return;
+    }
+    if (t.id === 'reopenbtn') {
+      /* Undo for a mis-tap: a round closed by mistake today goes back,
+         with its asks, instead of leaving a wrong number in the count. */
+      var undone = unArrive(openId);
+      setStatus(openId, 'open');
+      drawFile(); renderRows(); renderClock(); afterLog();
+      if (undone) toast('הסבב נפתח מחדש והמדידה שלו בוטלה');
+      return;
+    }
     var doc = t.getAttribute && t.getAttribute('data-doc');
     if (doc) {
       var f = FILES.filter(function (x) { return x.id === openId; })[0];
@@ -1784,9 +2208,15 @@ function boot() {
       if (at === -1) have.push(doc); else have.splice(at, 1);
       setMissing(openId, have);
       /* A file that was marked received and now owes something again is open. */
-      if (have.length && state.status[openId] === 'in') setStatus(openId, 'open');
-      if (!have.length) setStatus(openId, 'in');
-      openStep = stepForDay(clockState().day, f.asks);
+      if (have.length && state.status[openId] === 'in') {
+        unArrive(openId);
+        setStatus(openId, 'open');
+      }
+      /* Un-ticking the last missing document is the same event as the
+         button: everything arrived. It closes the round the same way. */
+      if (!have.length) markIn(openId);
+      afterLog();
+      openStep = stepFor(f, clockState().day);
       drawFile(); renderRows(); renderClock();
       return;
     }
@@ -1813,6 +2243,7 @@ function boot() {
     var keep = function () {
       var v = parseFloat(inp.value);
       if (k === 'files') delete state.cost.fromList;
+      if (k === 'rounds') delete state.cost.roundsMeasured;
       state.cost[k] = isFinite(v) ? v : 0;
       saveState();
       renderCost();

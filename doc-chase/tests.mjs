@@ -799,6 +799,274 @@ for (const vp of VIEWPORTS) {
   await ctx.close();
 }
 
+/* ---------- 6. night 4: the chase counts itself ----------
+   The ladder used to move on the day of the month and on a number the
+   sample list carried. These checks are about the only number that was
+   ever missing: how many asks a file really takes. */
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'he-IL' });
+  const page = await ctx.newPage();
+  const errors = [];
+  const requests = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('request', r => { if (!r.url().startsWith('file://')) requests.push(r.url()); });
+  /* Early in the month, so every rung the page picks has to come from the
+     file's own record and not from the calendar. */
+  await page.addInitScript(() => { window.__DOC_CHASE_TODAY__ = '2026-12-02T09:00:00+02:00'; });
+  await page.goto(URL);
+  await page.waitForSelector('#rows li');
+  const fresh = async () => {
+    await page.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await page.reload();
+    await page.waitForSelector('#rows li');
+  };
+  const openByName = async name => {
+    await page.click('#tab-board');
+    await page.click(`#rows li:has-text("${name}")`);
+    await page.waitForSelector('#panel h2');
+  };
+
+  /* --- an empty measurement says it is empty --- */
+  await fresh();
+  await page.click('#tab-count');
+  const empty = await page.textContent('#countout');
+  ok('a page nobody has used measures nothing', empty.includes('עוד לא נמדד כלום'));
+  ok('and says how it fills itself', empty.includes('סמן כנשלח'));
+  const lim = await page.textContent('#countlimits');
+  ok('the first limit is that only marked asks are counted', lim.includes('נספר רק מה שסומן'));
+  ok('it says a single month is not a rate', lim.includes('חודש אחד הוא לא קצב'));
+  ok('it says the count sits on this device', lim.includes('במכשיר הזה'));
+  eq('nothing is counted yet', (await page.$$('#countout table tbody tr')).length, 0);
+
+  /* --- an ask is one dated line --- */
+  await openByName('קפה נעמי');
+  ok('a file with no record says so', (await page.textContent('#panel')).includes('עוד לא נמדד כאן כלום'));
+  await page.click('#sentbtn');
+  let panel = await page.textContent('#panel');
+  ok('marking sent records the ask', panel.includes('בסבב הזה סומנו'));
+  ok('and carries its date', panel.includes('02.12'));
+  ok('the button now offers another ask', (await page.textContent('#sentbtn')).includes('עוד פנייה'));
+  await page.click('#sentbtn');
+  ok('a second ask is counted, not overwritten',
+     (await page.textContent('#panel')).includes('2'));
+  await page.click('#undobtn');
+  panel = await page.textContent('#panel');
+  ok('a mis-tap is undone', panel.includes('בסבב הזה סומנו') && panel.includes('02.12'));
+  await page.click('#closebtn');
+  ok('the board counts the marked asks with the list\'s own',
+     (await page.textContent('#rows li:has-text("קפה נעמי") .meta')).includes('3'));
+  await page.click('#tab-count');
+  ok('an open round is named but not measured',
+     (await page.textContent('#countout')).includes('כבר נרשמו'));
+
+  /* --- a round closes and becomes the measurement --- */
+  await openByName('קפה נעמי');
+  await page.click('#inbtn');
+  await page.click('#closebtn');
+  await page.click('#tab-count');
+  const one = await page.textContent('#countout');
+  ok('a closed round is measured', one.includes('סבבים שנסגרו ונמדדו'));
+  ok('one ask, one round', one.includes('פנייה אחת'));
+  ok('a small sample says it is small', one.includes('מדגם קטן'));
+
+  /* --- closing a file by mistake is reversible, so is its number --- */
+  await openByName('קפה נעמי');
+  await page.click('#reopenbtn');
+  await page.click('#closebtn');
+  await page.click('#tab-count');
+  ok('reopening the same day takes the round back out of the count',
+     (await page.textContent('#countout')).includes('עוד לא נמדד כלום'));
+
+  /* --- un-ticking the last missing document closes the round too --- */
+  await fresh();
+  await openByName('מרכז הצמיגים רמלה');
+  await page.click('#sentbtn');
+  await page.click('#docs button[data-doc="cash"]');
+  await page.click('#closebtn');
+  await page.click('#tab-count');
+  ok('the last document arriving is the same event as the button',
+     (await page.textContent('#countout')).includes('סבבים שנסגרו ונמדדו'));
+
+  /* --- a client's own record moves his rung ----------------------------
+     Two closed rounds, each taking three asks, a month apart. The file's
+     own record then starts him at the rung that names what it costs him,
+     although the calendar is on the 2nd and would have said "the ask". */
+  await fresh();
+  const threeAsks = async () => {
+    await openByName('דנה שיווק דיגיטלי');
+    await page.click('#sentbtn');
+    await page.click('#sentbtn');
+    await page.click('#sentbtn');
+    await page.click('#inbtn');
+    await page.click('#closebtn');
+  };
+  const setClock = iso => page.evaluate(d => { window.__DOC_CHASE_TODAY__ = d; }, iso);
+  await threeAsks();
+  await setClock('2027-01-05T09:00:00+02:00');
+  await openByName('דנה שיווק דיגיטלי');
+  await page.click('#reopenbtn');        /* a month later: a new round, not an undo */
+  await page.click('#closebtn');
+  await threeAsks();
+  await setClock('2027-02-02T09:00:00+02:00');
+  await openByName('דנה שיווק דיגיטלי');
+  await page.click('#reopenbtn');
+  eq('a client whose record says three asks starts at step 3',
+     await page.getAttribute('#panel .step button[data-step="3"]', 'aria-pressed'), 'true');
+  const whyMoved = await page.textContent('#panel');
+  ok('and the drawer says why the ladder moved', whyMoved.includes('לפי מה שנמדד'));
+  ok('the record itself is on screen, rounds and median',
+     whyMoved.includes('נמדד כאן') && whyMoved.includes('3'));
+  ok('the message at that rung names a cost to the client',
+     (await page.textContent('#msgbox')).includes('עולה לך כסף'));
+  await page.click('#closebtn');
+  await page.click('#tab-count');
+  const two = await page.textContent('#countout');
+  ok('two rounds of three asks read as three', two.includes('שלוש פניות'));
+  await setClock('2026-12-02T09:00:00+02:00');
+
+  /* --- the measurement survives a reload, like everything else here --- */
+  await fresh();
+  await openByName('מרכז הצמיגים רמלה');
+  await page.click('#sentbtn');
+  await page.click('#inbtn');
+  await page.click('#closebtn');
+  await page.reload();
+  await page.waitForSelector('#rows li');
+  await page.click('#tab-count');
+  ok('a measurement survives a reload',
+     (await page.textContent('#countout')).includes('סבבים שנסגרו ונמדדו'));
+
+  eq('counting touches no network', requests.length, 0, requests.join(' | '));
+  eq('and raises no error', errors.length, 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* --- the invented month, and what it is allowed to claim --- */
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'he-IL' });
+  const page = await ctx.newPage();
+  const errors = [];
+  const requests = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('request', r => { if (!r.url().startsWith('file://')) requests.push(r.url()); });
+  await page.addInitScript(() => { window.__DOC_CHASE_TODAY__ = '2026-12-02T09:00:00+02:00'; });
+  await page.goto(URL);
+  await page.waitForSelector('#rows li');
+  await page.click('#tab-count');
+  await page.click('#demobtn');
+  await page.waitForSelector('#userounds');
+  const demo = await page.textContent('#countout');
+  ok('the demo month says out loud that it is invented', demo.includes('חודש מומצא'));
+  ok('it measures two rounds for every sample file', demo.includes('48'));
+  eq('the distribution has a row per bucket', (await page.$$('#countout table tbody tr')).length > 5, true);
+  ok('it names the share that closed on one ask or none', demo.includes('%'));
+  ok('and the files that cost the most asks', demo.includes('מי דורש הכי הרבה פניות'));
+
+  /* the row shows the file's own measured number */
+  await page.click('#tab-board');
+  ok('a measured file carries its number on the board',
+     (await page.textContent('#rows li:first-child .meta')).includes('נמדד'));
+
+  /* the file with the worst record is the one at the top of that table */
+  ok('the heaviest file is named with its own numbers',
+     demo.includes('מוסך אחים דרעי'));
+  await page.click('#rows li:has-text("דנה שיווק דיגיטלי")');
+  await page.waitForSelector('#panel h2');
+  ok('a client who answers early is not escalated by his own record',
+     !(await page.textContent('#panel')).includes('לפי מה שנמדד'));
+  await page.click('#closebtn');
+
+  /* the measured number replaces the guess in the cost screen */
+  await page.click('#tab-count');
+  const offer = (await page.textContent('#userounds')).match(/\d+/)[0];
+  await page.click('#userounds');
+  await page.click('#tab-cost');
+  const rounds = await page.inputValue('#in-rounds');
+  eq('the cost screen takes exactly the number the measurement offered', rounds, offer);
+  ok('and says where it came from', (await page.textContent('#costout')).includes('המדידה'));
+  await page.fill('#in-rounds', '5');
+  await page.dispatchEvent('#in-rounds', 'blur');
+  ok('typing a number of your own takes the label off',
+     !(await page.textContent('#costout')).includes('נמדד במסך'));
+
+  /* and the demo goes away in one tap */
+  await page.click('#tab-count');
+  await page.click('#cleardemo');
+  ok('one button erases the invented month',
+     (await page.textContent('#countout')).includes('עוד לא נמדד כלום'));
+
+  eq('none of this touches the network', requests.length, 0, requests.join(' | '));
+  eq('and none of it raises an error', errors.length, 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* --- the one verified fact must survive every rung, on every date --- */
+for (const clock of CLOCKS) {
+  const { ctx, page, errors, requests } = await newPage(browser, VIEWPORTS[0], 'light', clock.iso);
+  const tag = 'day ' + clock.day + ':';
+  await page.click('#rows li:has-text("מסגריית אלון ובניו")');
+  await page.waitForSelector('#panel h2');
+  for (const step of [3, 4]) {
+    await page.click(`#panel .step button[data-step="${step}"]`);
+    const msg = await page.textContent('#msgbox');
+    ok(tag + ' step ' + step + ' names the allocation number', msg.includes('מספר הקצאה'));
+    ok(tag + ' step ' + step + ' carries the date of the rule', msg.includes('1.6.2026'));
+    ok(tag + ' step ' + step + ' names the count the list brought', msg.includes('4'));
+  }
+  const call = await page.textContent('#msgbox');
+  ok(tag + ' step 4 is still the call', call.includes('תתקשר אליי'));
+  eq(tag + ' no network', requests.length, 0, requests.join(' | '));
+  eq(tag + ' no error', errors.length, 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* --- the office's own list: the measurement belongs to that list --- */
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'he-IL' });
+  const page = await ctx.newPage();
+  const errors = [];
+  const requests = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('request', r => { if (!r.url().startsWith('file://')) requests.push(r.url()); });
+  await page.goto(URL);
+  await page.waitForSelector('#rows li');
+  await page.click('#tab-mine');
+  await page.fill('#paste', ['שם לקוח\tחסרים', 'עסק ראשון\tדפי בנק', 'עסק שני\tדוח קופה'].join('\n'));
+  await page.click('#readbtn');
+  await page.waitForSelector('#usebtn');
+  await page.click('#usebtn');
+  await page.waitForSelector('#rows li');
+  await page.click('#tab-count');
+  ok('a real list is never offered an invented month', !(await page.isVisible('#demobtn')));
+  await page.click('#tab-board');
+  await page.click('#rows li:first-child');
+  await page.waitForSelector('#panel h2');
+  await page.click('#sentbtn');
+  await page.click('#inbtn');
+  await page.click('#closebtn');
+  await page.click('#tab-count');
+  ok('the office measures its own files',
+     (await page.textContent('#countout')).includes('סבבים שנסגרו ונמדדו'));
+
+  /* a second list must not inherit the first list's numbers */
+  await page.click('#tab-mine');
+  await page.fill('#paste', ['שם לקוח\tחסרים', 'עסק חדש\tדפי בנק'].join('\n'));
+  await page.click('#readbtn');
+  await page.waitForSelector('#usebtn');
+  await page.click('#usebtn');
+  await page.waitForSelector('#rows li');
+  await page.click('#tab-count');
+  ok('a new list starts its measurement from zero',
+     (await page.textContent('#countout')).includes('עוד לא נמדד כלום'));
+
+  eq('the import path still touches no network', requests.length, 0, requests.join(' | '));
+  eq('and raises no error', errors.length, 0, errors.join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 
 console.log('');

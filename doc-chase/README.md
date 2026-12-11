@@ -10,7 +10,7 @@ This is that chase, running on a phone.
 Nothing to install. One file, no network request of any kind, no server, no
 database, no account. The data is invented — there are no real clients in it.
 
-**Run the checks:** `node tests.mjs` from this folder — 1,596 browser checks at
+**Run the checks:** `node tests.mjs` from this folder — 1,682 browser checks at
 phone and desktop width, light and dark, on four different dates, zero console
 errors, zero network requests. Needs Playwright and Chromium already on the
 machine; this file installs nothing.
@@ -21,6 +21,7 @@ machine; this file installs nothing.
 |---|---|
 | הלוח | Who owes what, today. Sorted by who blocks the filing, not alphabetically. The clock counts days to the real deadline. |
 | המרדף | The message that goes out this morning, per client, written for exactly what that client is missing, in the channel he answers in. Copy and send. |
+| המדידה | After how many asks a file really closes, counted here. Empty until someone marks a chase as sent, and it says so. |
 | הצוות | Who carries what. One row per bookkeeper: files, how many of them block the filing, how many documents are owed. Mark someone away and the board says which files are left with nobody chasing them. |
 | המספר | What the chase costs the office. The office types its own numbers; nothing is assumed for it. |
 | הרשימה שלכם | The office's own client list, pasted or read from a local file. The board, the chase and the cost screen then run on real client files instead of invented ones. |
@@ -115,6 +116,69 @@ Four refusals, each printed on the screen itself:
 4. **Handing a file over tells nobody**, and does not record who moved it or
    when. A real handover in a large firm needs both.
 
+## The chase counts itself (night 4)
+
+Everything in this page rested on one number nobody had: how many times an
+office asks before the documents arrive. The ladder's four rungs were a
+working habit. The cost screen's "asks per late file" opened at 3 because 3
+is a reasonable-sounding number. No client list can settle it either — that
+history lives in WhatsApp and in a mailbox, and no export carries it.
+
+So the page keeps it itself, from the first tick onwards:
+
+- **Every ask is a dated line.** "סמן כנשלח" records one chase on this
+  device, and the button then offers another. A mis-tap is undone with
+  "בטלו פנייה".
+- **"הגיע הכל" closes the round** and writes down how many asks it took and
+  how many days it ran. Un-ticking the last missing document does exactly the
+  same thing — it is the same event. A round closed by mistake *today* is
+  taken back out of the count when the file is reopened.
+- **A new screen, המדידה**, prints what has accumulated: rounds closed, median
+  asks, median days, the distribution from "arrived with no chase" to "four
+  and more", the share that closed on one ask, and the files that cost the
+  most asks. One button pushes the measured number into the cost screen, which
+  then says where its number came from.
+- **The ladder reads the record.** A file with two closed rounds and a median
+  of three asks or more opens at rung 3 — the reminder that names what it
+  costs him — even on the 2nd of the month, where the calendar would have said
+  "the request". The drawer prints the reason: *הסולם מתחיל כאן לפי מה שנמדד
+  בתיק הזה, לא לפי היום בחודש.*
+
+Four refusals, on the screen itself:
+
+1. **Only what was marked here is counted.** A WhatsApp sent straight from the
+   phone is invisible to this page. An office that marks half gets a
+   measurement of half. That is not an estimate that can be corrected; it is
+   simply what the page knows.
+2. **One month is not a rate.** Under about twenty closed rounds the number is
+   a direction, and the screen says "small sample" in those words.
+3. **It counts asks, not reasons.** Why a client is late is something he tells
+   you, not something the screen can show.
+4. **The count sits on this device**, with the list. Two phones in one office
+   are two measurements, and erasing the list erases its history. One count for
+   a whole office needs a server — the same other product the team screen
+   already points at.
+
+**An invented month, clearly labelled.** On the sample board (never on a real
+list) one button fills the screen with a made-up month, so the screen can be
+seen with numbers in it. It is derived from the sample's own "asks" column,
+every round is flagged, a warning band sits above the numbers, and one button
+erases it.
+
+## A sentence that disappeared on the 11th (night 4)
+
+The one checked fact in this page — an invoice above 5,000 ₪ with no allocation
+number costs the buyer the input VAT, since 1 June 2026 — was written into rung
+3 only. From the 11th of the month the ladder jumps to rung 4, the call, and the
+message lost that sentence: exactly in the days before the filing, when it
+matters most.
+
+Night 3's checks never saw it. They ran on the 10th, and the check that would
+have caught it reads whichever rung the page picks for today. Tonight it failed
+on the first run. Rung 4 now carries the sentence too, and the check walks the
+rungs explicitly on all four test dates instead of taking the one the clock
+hands it.
+
 ## מבנה אחיד: night 2 was wrong about it
 
 Night 2 called `BKMVDATA.TXT` "the best way to bring a real list in" and put
@@ -207,25 +271,28 @@ reached through search extracts rather than fetched. Checked 2026-12-10.
 
 ## Status
 
-Status: night 3/5 — the office has people in it. The handler comes off the
-office's own list, the board narrows to one bookkeeper, one table shows who
-carries what, someone can be marked away and the files left behind are counted,
-and a file can be handed over or left with nobody. Nights 1–2 still stand: a
-real office list goes in by paste or local file, every file can be ticked for
-what it is missing, and nothing is sent anywhere. Built 2026-12-08/09/10.
+Status: night 4/5 — the chase counts itself. Every ask marked here is counted,
+every closed file says how many asks it took and how long it ran, the המדידה
+screen prints the office's own rate instead of a guess, and a client's own
+record moves his rung on the ladder. Nights 1–3 still stand: a real office list
+goes in by paste or local file, every file can be ticked for what it is missing,
+the office's own people carry their own files, and nothing is sent anywhere.
+Built 2026-12-08/09/10/11.
 
 Next nights, in the order they matter:
 
-1. **One real month from a real office.** The import exists; no real list has
-   gone through it. Until one does, this is still a tool nobody has used. This
-   is the only item on the list that cannot be built — it needs a person.
-2. The one thing nobody has measured: how many chases a client needs before the
-   documents arrive. Count it per client and the escalation ladder stops being a
-   guess.
-3. **Which of the four refusals a large firm will accept.** The biggest is that
+1. **One real month from a real office.** The import exists, and now so does the
+   measurement — but no real list has gone through either. Until one does, this
+   is still a tool nobody has used. It is the only item here that cannot be
+   built: it needs a person.
+2. **Which of the four refusals a large firm will accept.** The biggest is that
    the per-person view is not a permission. If a real owner says that is a
    blocker, the honest next product is a different one, with a server and a
    login, and that decision belongs to a conversation, not to a night shift.
+3. The wording of the ladder is still unmeasured. The page can now count how
+   many asks a file takes; it cannot yet say whether rung 3's sentence is what
+   shortens the chase. That needs two versions and a month.
 
-Removed from this list on night 3: reading the uniform format. It is one
-business's books, not an office's client list — see the section above.
+Closed on night 4: counting the asks — item 2 of night 3's list. Removed on
+night 3: reading the uniform format. It is one business's books, not an office's
+client list — see the section above.
