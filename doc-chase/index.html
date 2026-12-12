@@ -197,6 +197,7 @@
   <button role="tab" id="tab-count" aria-controls="s-count" aria-selected="false">המדידה</button>
   <button role="tab" id="tab-mine"  aria-controls="s-mine"  aria-selected="false">הרשימה שלכם</button>
   <button role="tab" id="tab-cost"  aria-controls="s-cost"  aria-selected="false">המספר</button>
+  <button role="tab" id="tab-week" aria-controls="s-week" aria-selected="false">השבוע הראשון</button>
   <button role="tab" id="tab-ask"   aria-controls="s-ask"   aria-selected="false">לפני שמראים</button>
 </nav>
 
@@ -302,6 +303,23 @@
 </section>
 
 <!-- ============ ask ============ -->
+<section id="s-week" role="tabpanel" aria-labelledby="tab-week" hidden>
+  <h2>מה המשרד מקבל בשבוע הראשון</h2>
+  <p class="sub">לא הבטחה &mdash; חשבון, מהמספרים שהמשרד עצמו הקליד במסך
+  &rdquo;המספר&ldquo;. שנו שם כל שדה והשבוע הזה זז איתו.</p>
+  <div class="card">
+    <div class="grid2">
+      <label class="fld"><span>מנהלות חשבונות במשרד</span>
+        <input type="number" id="in-people" min="1" max="500" step="1" value="4"></label>
+    </div>
+    <p class="note">שאר המספרים באים ממסך &rdquo;המספר&ldquo;: כמה תיקים,
+    כמה מהם מאחרים, וכמה דקות עולה פנייה אחת.</p>
+  </div>
+  <div class="card" id="weekout"></div>
+  <div id="weekhave"></div>
+  <div id="weeknot"></div>
+</section>
+
 <section id="s-ask" role="tabpanel" aria-labelledby="tab-ask" hidden>
   <h2>לפני שמראים את זה למישהו</h2>
   <p class="sub">כל העמוד הזה בנוי על משפט אחד משיחה אחת: משרד ראיית חשבון ביקש עזרה עם
@@ -1021,7 +1039,7 @@ function renderChase() {
 }
 
 /* ================= cost ================= */
-var COST_FIELDS = ['files', 'late', 'rounds', 'min', 'rate', 'auto'];
+var COST_FIELDS = ['files', 'late', 'rounds', 'min', 'rate', 'auto', 'people'];
 function costInputs() {
   var o = {};
   COST_FIELDS.forEach(function (k) {
@@ -1058,6 +1076,88 @@ function renderCost() {
         '&rdquo;המדידה&ldquo; (' + n(state.cost.roundsMeasured) +
         ' סבבים שנסגרו), לא הערכה. הקלדה בשדה מחזירה אותו להערכה שלכם.</p>'
       : '');
+}
+
+/* ================= the first week =================
+   What the office actually has after five days, computed from the numbers
+   the office itself typed in the cost screen. Nothing here is a promise and
+   nothing is a saving: it is the same arithmetic as "המספר", stopped at day
+   five, plus a plain list of what is still missing at the end of it. */
+function weekNums() {
+  var v = costInputs();
+  var files = Math.max(0, Math.round(v.files));
+  var people = Math.max(1, Math.round(v.people || 1));
+  var lateFiles = Math.round(files * (v.late / 100));
+  var minutes = Math.round(lateFiles * v.min);
+  var hours = Math.round(lateFiles * v.min / 60 * 10) / 10;
+  return {
+    files: files, people: people, lateFiles: lateFiles,
+    minutes: minutes, hours: hours,
+    perPerson: Math.round(files / people),
+    latePerPerson: Math.round(lateFiles / people * 10) / 10,
+    rounds: Math.max(0, Math.round(v.rounds))
+  };
+}
+function weekCopyText() {
+  var w = weekNums();
+  return [
+    'השבוע הראשון במשרד',
+    '',
+    'יום 1: הרשימה נכנסת. ' + w.files + ' תיקים, מודבקים מאקסל או מקובץ מקומי. הרשימה נשארת על המכשיר.',
+    'יום 2: הסבב הראשון יוצא. ' + w.lateFiles + ' פניות, כל אחת על מה שחסר באותו תיק בדיוק.',
+    'ימים 3 עד 4: מסמנים מה הגיע. כל פנייה נרשמת עם תאריך.',
+    'יום 5: הסבבים הראשונים נסגרים, ומתחיל להיות מספר: אחרי כמה פניות תיק נסגר אצלכם.',
+    '',
+    'מה שיש בסוף השבוע: לוח של ' + w.files + ' תיקים ממוין לפי מי חוסם דיווח, טיוטה לכל תיק מאחר, ו' + w.lateFiles + ' פניות רשומות.',
+    'מה שעוד אין: חציון אמיתי דורש עוד סבבים, והרשימה עדיין מודבקת ולא מחוברת לתוכנה.'
+  ].join('\n');
+}
+function renderWeek() {
+  var w = weekNums();
+  var rowsHTML =
+    '<tr><th>יום ' + n('1') + '<br><span class="note">הרשימה נכנסת</span></th>' +
+    '<td>' + n(w.files) + ' תיקים נכנסים בהדבקה מאקסל או מקובץ מקומי. ' +
+    'הרשימה נשארת על המכשיר, ואין בקשת רשת אחת.</td></tr>' +
+    '<tr><th>יום ' + n('2') + '<br><span class="note">הסבב הראשון יוצא</span></th>' +
+    '<td>' + n(w.lateFiles) + ' פניות, כל אחת על מה שחסר באותו תיק. ' +
+    n(w.minutes) + ' דקות, שהן ' + n(w.hours) + ' שעות לפי הדקות שהקלדתם.</td></tr>' +
+    '<tr><th>ימים ' + n('3') + '&ndash;' + n('4') + '<br><span class="note">מסמנים מה הגיע</span></th>' +
+    '<td>כל פנייה נרשמת עם תאריך. תיק שהכל הגיע בו נסגר, ואומר כמה פניות הוא לקח.</td></tr>' +
+    '<tr><th>יום ' + n('5') + '<br><span class="note">המספר מתחיל</span></th>' +
+    '<td>הסבבים הראשונים שנסגרו נכנסים למסך &rdquo;המדידה&ldquo;. ' +
+    'זה המספר הראשון שיש למשרד על עצמו.</td></tr>';
+  el('weekout').innerHTML =
+    '<table><tbody>' + rowsHTML + '</tbody></table>' +
+    '<p class="note">החישוב גלוי: ' + n(w.files) + ' תיקים × אחוז המאחרים = ' +
+    n(w.lateFiles) + ' פניות בסבב הראשון, × הדקות לפנייה = ' + n(w.hours) +
+    ' שעות. אותו חשבון של מסך &rdquo;המספר&ldquo;, עצור ביום החמישי.</p>' +
+    '<div class="btnrow"><button class="btn ghost" id="weekcopy" type="button">' +
+    'העתיקו את השבוע הראשון</button></div>';
+
+  el('weekhave').innerHTML =
+    '<h2>מה יש בסוף השבוע</h2>' +
+    '<div class="say"><b>ארבעה דברים, כולם על המכשיר</b><br>' +
+    'לוח של ' + n(w.files) + ' תיקים ממוין לפי מי חוסם דיווח, ולא לפי האלף־בית. ' +
+    'טיוטת הודעה לכל תיק מאחר, ' + n(w.lateFiles) + ' במספר. ' +
+    n(w.lateFiles) + ' פניות רשומות עם תאריך. ' +
+    'ובממוצע ' + n(w.perPerson) + ' תיקים לכל מנהלת חשבונות, מתוכם ' +
+    n(w.latePerPerson) + ' מאחרים.</div>';
+
+  el('weeknot').innerHTML =
+    '<h2>מה עוד אין בסוף השבוע</h2>' +
+    '<div class="stop"><b>שלושה דברים, ועדיף לומר אותם מראש</b><br>' +
+    '<b>הקצב של המשרד.</b> המדידה מתחילה לספור ביום הראשון, אבל חציון שאפשר ' +
+    'לסמוך עליו דורש עוד סבבים. אחרי חמישה ימים יש התחלה של מספר, לא קצב. ' +
+    'המסך עצמו אומר על כמה סבבים הוא יושב.<br>' +
+    '<b>חיבור לתוכנה.</b> הרשימה מודבקת, לא מחוברת. מצב התיק מסומן ביד, ' +
+    'וכל עוד זה כך האוטומציה האמיתית לא נבדקה.<br>' +
+    '<b>הפרדה בין אנשים.</b> מסך &rdquo;הצוות&ldquo; מראה מי נושא מה, אבל כל מי ' +
+    'שמחזיק את המכשיר חוזר ללוח של כל המשרד בלחיצה. הפרדה אמיתית היא שרת, ' +
+    'חשבונות וכניסה, וזה מוצר אחר. העמוד הזה נבנה למשרד שלוח אחד מספיק לו; ' +
+    'מאיזה גודל זה מפסיק להספיק &mdash; לא נבדק, וזו שאלה לבעל המשרד.</div>';
+
+  var cb = el('weekcopy');
+  if (cb) cb.addEventListener('click', function () { copyText(weekCopyText()); });
 }
 
 /* ================= ask ================= */
@@ -1113,6 +1213,14 @@ var NOT_PROVEN = [
    'והאוטומציה האמיתית לא נבדקה בכלל.'],
   ['אחוז האוטומציה הוא הנחה.',
    'מי שלא ענה לשלוש פניות עובר לאדם. אין מספר שנמדד לכמה מהתיקים זה קורה.'],
+  ['יש כבר מי שמוכר ליד זה, והבדיקה היתה ממקור שני בלבד.',
+   'פלטפורמת ניהול משרד אמריקאית (Financial Cents) הודיעה ב-' + '25.9.2026' + ' על שלושה ' +
+   'סוכני מסמכים: שינוי שם לקובץ, בדיקה שהקובץ מתאים למה שהתבקש, וניתוב לתיקייה הנכונה. ' +
+   'שלושתם פועלים על קובץ שכבר הגיע, לא על מסמך שעוד לא נשלח. ' +
+   'וחשוב מזה: מערכת אחרת בשוק (TaxDome) כבר מפרסמת זמן ממוצע לסגירת עבודה, ולכן ' +
+   '&rdquo;כמה זמן זה לוקח&ldquo; הוא לא ייחוד. מה שלא מצאנו אף ספק מפרסם הוא אחרי כמה ' +
+   'פניות תיק נסגר. זה היעדר ראיה ולא ראיה להיעדר: אף עמוד של ספק לא נקרא כאן ממקור ' +
+   'ראשון, כי הרשת של המכונה שבנתה את העמוד חסמה את כל האתרים האלה.'],
   ['המדידה רואה רק את מה שסומן בעמוד.',
    'מסך &rdquo;המדידה&ldquo; סופר פניות שמישהו סימן כאן. וואטסאפ שיצא ישר ' +
    'מהטלפון לא נספר, אז משרד שמסמן חצי יקבל מדידה של חצי. גם ככה זה המספר ' +
@@ -1928,7 +2036,7 @@ function takePaste() {
 }
 
 /* ================= tabs ================= */
-var TABS = ['board', 'chase', 'team', 'count', 'mine', 'cost', 'ask'];
+var TABS = ['board', 'chase', 'team', 'count', 'mine', 'cost', 'week', 'ask'];
 function showTab(name) {
   TABS.forEach(function (t) {
     var btn = el('tab-' + t), sec = el('s-' + t);
@@ -1942,6 +2050,7 @@ function showTab(name) {
   if (name === 'count') renderCount();
   if (name === 'cost') renderCost();
   if (name === 'mine') renderMine();
+  if (name === 'week') renderWeek();
 }
 
 /* ================= copy ================= */
@@ -2009,14 +2118,15 @@ function renderAll() {
   if (state.tab === 'count') renderCount();
   if (state.tab === 'cost') renderCost();
   if (state.tab === 'mine') renderMine();
+  if (state.tab === 'week') renderWeek();
 }
 
 /* ================= footer ================= */
 function renderFooter() {
   var c = clockState();
   el('foot').innerHTML =
-    'doc-chase · ליל ' + n('4') + ' מתוך ' + n('5') + ' · נבנה בלילות של ' +
-    n('08') + '&ndash;' + n('11.12.2026') + '.<br>' +
+    'doc-chase · ליל ' + n('5') + ' מתוך ' + n('5') + ' · נבנה בלילות של ' +
+    n('08') + '&ndash;' + n('12.12.2026') + '.<br>' +
     'דוגמה בלבד עד שמדביקים רשימה אמיתית. אין כאן לקוחות אמיתיים, אין מחיר, ' +
     'ואין בקשת רשת אחת. היום לפי השעון של הדפדפן: ' + n(ddmm(c.today)) + '.';
 }

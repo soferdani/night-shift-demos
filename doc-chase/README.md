@@ -10,7 +10,7 @@ This is that chase, running on a phone.
 Nothing to install. One file, no network request of any kind, no server, no
 database, no account. The data is invented — there are no real clients in it.
 
-**Run the checks:** `node tests.mjs` from this folder — 1,682 browser checks at
+**Run the checks:** `node tests.mjs` from this folder — 1,721 browser checks at
 phone and desktop width, light and dark, on four different dates, zero console
 errors, zero network requests. Needs Playwright and Chromium already on the
 machine; this file installs nothing.
@@ -25,6 +25,7 @@ machine; this file installs nothing.
 | הצוות | Who carries what. One row per bookkeeper: files, how many of them block the filing, how many documents are owed. Mark someone away and the board says which files are left with nobody chasing them. |
 | המספר | What the chase costs the office. The office types its own numbers; nothing is assumed for it. |
 | הרשימה שלכם | The office's own client list, pasted or read from a local file. The board, the chase and the cost screen then run on real client files instead of invented ones. |
+| השבוע הראשון | What the office actually holds after five days, computed from its own numbers, and the three things it still does not have. |
 | לפני שמראים | The questions to ask before believing any of this, and a list of what the page does not prove. |
 
 ## The one thing worth knowing
@@ -224,6 +225,90 @@ The page also shows a cutoff on the 10th. **That one is not law.** It is the
 15th minus the days an office needs to process what arrives, and the page says
 so on screen, every time it prints it.
 
+## The first week, from the office's own numbers (night 5)
+
+The job this product was written against ends on one sentence: hand someone a
+screen and say *this is what your firm gets in week one*, instead of describing
+it. Seven screens showed the tool working. None of them answered that sentence.
+
+The eighth screen, **השבוע הראשון**, does. It runs the same arithmetic as
+המספר, stopped at day five, on whatever the office typed there:
+
+| Day | What happens | Where the number comes from |
+|---|---|---|
+| 1 | The list goes in | the office's file count |
+| 2 | The first round goes out | files × the share that arrives late |
+| 3–4 | What arrived gets marked | every ask is one dated line |
+| 5 | The first rounds close | and the measurement starts |
+
+On the sample's own numbers (220 files, 45% late, 7 minutes an ask, 4
+bookkeepers) that is 99 asks, 693 minutes, 11.6 hours, and 55 files each.
+Change any field in המספר and this week moves with it, so the two screens can
+never give two different answers to one question.
+
+It also prints what week one does **not** give, because that is the half a
+demo usually skips:
+
+- **Not a rate.** Five days is the start of a number, not a median. The
+  measurement screen says how many rounds it is standing on.
+- **Not a connection.** The list is pasted, not wired to the accounting
+  software. File status is still marked by hand.
+- **Not a permission.** The team screen shows who carries what; anyone holding
+  the phone taps back to the whole office. Real separation is a server, logins
+  and a different product. **The page does not say at what size one board stops
+  being enough** — that number was never checked, so it is asked, not asserted.
+
+The screen copies out as a short message, and the checks forbid an em dash in
+it: night 4 shipped em dashes in customer-facing text, which breaks the
+project's own writing rule.
+
+## Someone else is already selling next to this (night 5)
+
+Worth knowing before a demo, and **not what we were told**. A vault note of
+2026-12-12 said a *funded* platform had launched agents for "scheduling,
+follow-up, and document chasing" in *December 2026*. Checked tonight, three
+parts of that are wrong:
+
+- **The date is 2026-09-25**, not December — CPA Practice Advisor,
+  `cpapracticeadvisor.com/2026/09/25/financial-cents-launches-ai-agents-to-eliminate-accounting-busywork/190584/`
+  (vendor announcement 2026-09-24). Three months old, not three days.
+- **The agents do not chase anything.** They are AI File Renaming, AI File
+  Validator and AI File Routing. All three act on a file the client has
+  *already uploaded* — renaming it, checking it matches what was asked, filing
+  it in the right folder. None of them asks for a document that has not
+  arrived, and none of them schedules.
+- **"Funded" could not be stood up.** One aggregator claims a $40M round; two
+  others say unfunded or accelerator-backed only. No press release, no Form D.
+  Dropped.
+
+The differentiation that note proposed — *"we show you how many asks it takes;
+their system can't"* — **should not be said in that form.** It is two claims,
+and they do not hold equally:
+
+- **Time-to-close is not ours.** TaxDome's own help centre advertises average
+  days from job creation to completion, and average days from document receipt
+  to completion. Client Hub shows per-request age. Saying this is new will not
+  survive a prospect opening TaxDome's docs.
+- **Asks-per-client we could not find anyone advertising** — not TaxDome,
+  Karbon, Suralink, Content Snare, Liscio or Client Hub. That is the honest
+  claim: *we found no vendor publicly advertising it as of 2026-12-12*, which
+  is absence of evidence, not evidence of absence. Reporting features are
+  often undocumented and live only in-app.
+
+**Everything in this section is second-hand.** Every one of those hosts was
+refused by this container's network tonight, exactly as gov.il was on nights
+3 and 4; it came through search extracts, not a page anyone read. Settling it
+needs a trial of TaxDome reporting and Karbon Analytics, and one support email
+each to Karbon and Suralink.
+
+One more thing found and left alone: the same vendor shipped an MCP server on
+2026-10-20, which is a closer neighbour to the Atidilabs platform work than to
+this page.
+
+The public "follow-ups per client" statistics are junk — 7.3, 6.3, 2.3 and 3.2
+all turned up in one search, from content farms, one of them waving at
+"AICPA-linked research" with no citation. None of them is in this page.
+
 ## What this does not prove
 
 Written down because it is easy to forget once something looks finished:
@@ -271,28 +356,41 @@ reached through search extracts rather than fetched. Checked 2026-12-10.
 
 ## Status
 
-Status: night 4/5 — the chase counts itself. Every ask marked here is counted,
-every closed file says how many asks it took and how long it ran, the המדידה
-screen prints the office's own rate instead of a guess, and a client's own
-record moves his rung on the ladder. Nights 1–3 still stand: a real office list
-goes in by paste or local file, every file can be ticked for what it is missing,
-the office's own people carry their own files, and nothing is sent anywhere.
-Built 2026-12-08/09/10/11.
+Status: night 5/5 — **shipped.** Eight screens. A real office list goes in by
+paste or local file; every file can be ticked for what it is missing; the
+office's own people carry their own files; every ask is a dated line and every
+closed round says what it cost in asks and days; the המדידה screen prints the
+office's own rate instead of a guess; and the new השבוע הראשון screen answers
+the one sentence the job was written against, in the office's own numbers.
+Nothing is sent anywhere, by any screen, on any night.
+Built 2026-12-08/09/10/11/12. 1,721 browser checks, 0 console errors,
+0 network requests.
 
-Next nights, in the order they matter:
+**What is true, and what is only offered.** True: the filing dates, and the
+allocation-number duty above 5,000 ₪ since 1.6.2026. Everything else on the
+page is either the office's own typed number or an invented sample, and the
+page says which, on screen, every time.
 
-1. **One real month from a real office.** The import exists, and now so does the
-   measurement — but no real list has gone through either. Until one does, this
-   is still a tool nobody has used. It is the only item here that cannot be
-   built: it needs a person.
-2. **Which of the four refusals a large firm will accept.** The biggest is that
-   the per-person view is not a permission. If a real owner says that is a
-   blocker, the honest next product is a different one, with a server and a
-   login, and that decision belongs to a conversation, not to a night shift.
-3. The wording of the ladder is still unmeasured. The page can now count how
-   many asks a file takes; it cannot yet say whether rung 3's sentence is what
-   shortens the chase. That needs two versions and a month.
+**What would move this next, in the order it matters.** None of these is a
+night's work; two of them are a person's.
 
-Closed on night 4: counting the asks — item 2 of night 3's list. Removed on
-night 3: reading the uniform format. It is one business's books, not an office's
-client list — see the section above.
+1. **One real month from a real office.** The import exists, the measurement
+   exists, the week-one arithmetic exists. No real list has gone through any of
+   them. Until one does, this is a tool nobody has used. It needs a person, not
+   a night.
+2. **Whether a large firm accepts the four refusals.** The biggest is that the
+   per-person view is not a permission. If a real owner calls that a blocker,
+   the honest answer is a different product — a server and logins — and that
+   decision belongs in a conversation.
+3. **Whether the ladder's wording shortens the chase.** The page can count asks
+   per file; it cannot say that rung 3's sentence is what closed them. Two
+   versions and a month would say.
+4. **Whether anyone else already measures asks per client.** Tonight's check
+   found no vendor advertising it, but every source was refused by this
+   container's network and read second-hand. A TaxDome and Karbon trial settles
+   it in an afternoon.
+
+Closed on night 5: the week-one screen, and the competitor claim corrected
+(see the two sections above). Closed on night 4: counting the asks. Removed on
+night 3: reading the uniform format — it is one business's books, not an
+office's client list.

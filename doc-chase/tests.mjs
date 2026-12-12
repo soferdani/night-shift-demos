@@ -1067,6 +1067,124 @@ for (const clock of CLOCKS) {
   await ctx.close();
 }
 
+/* --- night 5: the first week, computed from the office's own numbers --- */
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'he-IL' });
+  const page = await ctx.newPage();
+  const errors = [];
+  const requests = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('request', r => { if (!r.url().startsWith('file://')) requests.push(r.url()); });
+  await page.addInitScript(() => { window.__DOC_CHASE_TODAY__ = '2026-12-12T21:00:00+02:00'; });
+  await page.goto(URL);
+  await page.waitForSelector('#rows li');
+
+  /* the screen exists and opens */
+  await page.click('#tab-week');
+  ok('the first week has a screen', await page.isVisible('#s-week'));
+  eq('exactly one tab selected on the week screen',
+     (await page.$$('nav.tabs button[aria-selected="true"]')).length, 1);
+
+  /* round numbers so the arithmetic is checkable by hand:
+     200 files, half of them late, 6 minutes an ask, 4 bookkeepers
+     => 100 asks, 600 minutes, 10 hours, 50 files each, 25 late each */
+  const setN = async (id, val) => {
+    await page.fill(id, String(val));
+    await page.dispatchEvent(id, 'input');
+  };
+  await page.click('#tab-cost');
+  await setN('#in-files', 200);
+  await setN('#in-late', 50);
+  await setN('#in-min', 6);
+  await page.click('#tab-week');
+  await setN('#in-people', 4);
+  const w = await page.textContent('#weekout');
+  /* the exact arithmetic, not a substring that 100 would also satisfy */
+  const nums = await page.evaluate(() => weekNums());
+  eq('day one carries the file count', nums.files, 200);
+  eq('the first round is the late files', nums.lateFiles, 100);
+  eq('the minutes are files x minutes', nums.minutes, 600);
+  eq('the hours are the minutes over sixty', nums.hours, 10);
+  eq('files per bookkeeper', nums.perPerson, 50);
+  eq('late files per bookkeeper', nums.latePerPerson, 25);
+  ok('day one prints the file count', w.includes('200'));
+  ok('the arithmetic is shown, not just the answer', w.includes('תיקים ×'));
+  ok('nothing in the week screen is NaN', !w.includes('NaN') && !w.includes('Infinity'));
+
+  const have = await page.textContent('#weekhave');
+  ok('the week says what the office ends up holding', have.includes('ארבעה דברים'));
+  ok('and how many files each bookkeeper carries', have.includes('50'));
+  ok('and how many of those are late', have.includes('25'));
+
+  const not = await page.textContent('#weeknot');
+  ok('the week says a measurement is not yet a rate', not.includes('לא קצב'));
+  ok('the week says the list is pasted, not connected', not.includes('מודבקת, לא מחוברת'));
+  ok('the week says a view is not a permission', not.includes('הפרדה אמיתית'));
+  ok('the week refuses to invent the size where one board stops working',
+     not.includes('לא נבדק'));
+
+  /* the two screens can never give two different figures for one sentence */
+  await page.click('#tab-cost');
+  await setN('#in-files', 300);
+  await page.click('#tab-week');
+  const nums2 = await page.evaluate(() => weekNums());
+  eq('changing the cost screen moves the week with it', nums2.files, 300);
+  eq('and the first round follows it', nums2.lateFiles, 150);
+
+  /* the message that leaves the page: night 4 shipped em dashes in
+     customer-facing text, which his own rule forbids. Never again. */
+  const copy = await page.evaluate(() => weekCopyText());
+  ok('the copied week names the file count', copy.includes('300'));
+  ok('the copied week names the first round', copy.includes('150'));
+  ok('the copied week says what is still missing', copy.includes('עוד אין') || copy.includes('עוד סבבים'));
+  ok('no em dash in the text that goes to a person', !copy.includes('—'));
+  ok('no en dash either', !copy.includes('–'));
+  ok('no price in the copied week', !copy.includes('₪'));
+  ok('the copied week is short enough to read on a phone', copy.length < 700);
+
+  /* an imported list is the file count the week runs on */
+  await page.click('#tab-mine');
+  await page.fill('#paste', ['שם לקוח\tחסרים', 'עסק א\tדפי בנק', 'עסק ב\tדוח קופה', 'עסק ג\t'].join('\n'));
+  await page.click('#readbtn');
+  await page.waitForSelector('#usebtn');
+  await page.click('#usebtn');
+  await page.waitForSelector('#rows li');
+  await page.click('#tab-week');
+  eq('a real list sets the week\'s file count',
+     (await page.evaluate(() => weekNums())).files, 3);
+
+  /* a missing or zero number must not take the screen down */
+  await setN('#in-people', '');
+  const w3 = await page.textContent('#weekout');
+  ok('an empty bookkeeper count does not break the week',
+     !w3.includes('NaN') && !w3.includes('Infinity'));
+  eq('an empty bookkeeper count falls back to one, never zero',
+     (await page.evaluate(() => weekNums())).people, 1);
+  const have3 = await page.textContent('#weekhave');
+  ok('and does not divide by zero', !have3.includes('NaN') && !have3.includes('Infinity'));
+
+  /* the week survives a reload like everything else */
+  await setN('#in-people', 5);
+  await page.reload();
+  await page.waitForSelector('#rows li');
+  await page.click('#tab-week');
+  eq('the bookkeeper count survives a reload', await page.inputValue('#in-people'), '5');
+
+  /* the honesty screen names who else is selling, with the real date */
+  await page.click('#tab-ask');
+  const np = await page.textContent('#notproven');
+  ok('the page names the competitor it found', np.includes('Financial Cents'));
+  ok('with the date of the announcement', np.includes('25.9.2026'));
+  ok('and says those agents act after a file arrives', np.includes('שכבר הגיע'));
+  ok('and refuses to call time-to-close a differentiator', np.includes('TaxDome'));
+  ok('and labels the check as second-hand', np.includes('מקור') && np.includes('שני'));
+
+  eq('the first week touches no network', requests.length, 0, requests.join(' | '));
+  eq('and raises no error', errors.length, 0, errors.join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 
 console.log('');
